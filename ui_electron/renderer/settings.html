@@ -2180,10 +2180,10 @@
     if (hintEl) {
       var enHint = window.POYO_I18N && POYO_I18N.isEn();
       var hintMap = {
-        gemini: enHint ? 'Screen, voice and game companion — the all-rounder, with an official free tier.' : '看屏、语音、陪玩全能，官方自带免费额度。',
-        openai_compat: enHint ? 'Works with the official GPT API, plus multimodal services like Qwen VL, GLM-4V and Doubao Vision, and most relay endpoints.' : '支持 GPT 官方接口，也支持千问 VL / 智谱 GLM-4V / 豆包视觉等国内多模态及各类中转。',
-        deepseek: enHint ? 'Fast, inexpensive direct access — great for typed Q&A and writing (screen viewing not supported yet).' : '国内直连快又便宜，适合打字问答与写稿（暂不支持看屏）。',
-        local: enHint ? 'Runs fully offline for free — no online API quota used.' : '免费离线运行，不消耗在线 API 额度。'
+        gemini: enHint ? 'Screen, voice & game companion — the all-rounder, with an official free tier.' : '看屏、语音、陪玩全能，官方自带免费额度。',
+        openai_compat: enHint ? 'Typed Q&A, screen vision & files via GPT, Qwen VL, GLM-4V, Doubao Vision or relays (F9 voice requires Gemini for now).' : '支持 GPT / 千问 VL / GLM-4V / 豆包视觉等多模态看屏与打字问答（F9 语音目前请选 Gemini，后续版本将支持独立语音 API）。',
+        deepseek: enHint ? 'Fast & affordable text-only engine: typed Q&A, writing, official docs & text files (no F9 voice or screen vision yet).' : '国内直连快又便宜，适合打字问答、写稿、国标公文与文档总结（纯文本接口，暂不支持 F9 语音与看屏）。',
+        local: enHint ? 'Runs 100% offline for free via Ollama (typed Q&A & files; vision works with VL models; no F9 voice yet).' : '免费离线运行，不消耗在线额度（支持打字问答与文档总结；装 VL 模型可看屏，暂不支持 F9 语音）。'
       };
       hintEl.textContent = hintMap[provId] || '';
     }
@@ -2200,6 +2200,15 @@
     document.getElementById('fastModelInp').value = pInfo.fast_model || pInfo.model || '';
     document.getElementById('deepModelInp').value = pInfo.deep_model || '';
     document.getElementById('baseUrlInp').value = pInfo.base_url || '';
+    // 切换引擎时清空上一个引擎遗留的模型下拉与计数提示，杜绝 Gemini 的 4 个模型串台到 DeepSeek！
+    var dlReset = document.getElementById('modelDataList');
+    if (dlReset) dlReset.innerHTML = '';
+    var mhReset = document.getElementById('modelsHint');
+    if (mhReset) {
+      mhReset.textContent = (window.POYO_I18N && POYO_I18N.isEn())
+        ? 'Supports custom model names — click Fetch Models to query live list'
+        : '支持手动填写任意模型名，点击「拉取可选模型」实时查询';
+    }
     var oc = document.getElementById('ollamaGuideCard');
     if (oc) oc.classList.toggle('show', provId === 'local');
   }
@@ -2393,7 +2402,8 @@
     }
     var url = document.getElementById('baseUrlInp').value.trim();
     var fm = document.getElementById('fastModelInp').value.trim();
-    callApi('quota_check', [S.selectedProv, url, fm]).then(function (r) {
+    var unsavedKey = (document.getElementById('apiKeyInp') && document.getElementById('apiKeyInp').value.trim()) || '';
+    callApi('quota_check', [S.selectedProv, url, fm, unsavedKey]).then(function (r) {
       if (!r) return;
       var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
       if (bar) bar.className = 'quota-bar ' + (r.connected ? 'ok' : 'err');
@@ -2696,12 +2706,31 @@
   });
   document.getElementById('refreshModelsBtn').addEventListener('click', function () {
     var hint = document.getElementById('modelsHint');
-    hint.textContent = '正在拉取模型列表…';
-    callApi('models_list', [S.selectedProv, document.getElementById('baseUrlInp').value.trim()]).then(function (r) {
+    var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
+    hint.textContent = isEn ? 'Fetching live model list…' : '正在拉取模型列表…';
+    var url = document.getElementById('baseUrlInp').value.trim();
+    var unsavedKey = (document.getElementById('apiKeyInp') && document.getElementById('apiKeyInp').value.trim()) || '';
+    callApi('models_list', [S.selectedProv, url, unsavedKey]).then(function (r) {
       var dl = document.getElementById('modelDataList'); dl.innerHTML = '';
-      (r.models || []).forEach(function (m) { var o = document.createElement('option'); o.value = m; dl.appendChild(o); });
-      hint.textContent = '已拉取 ' + ((r.models || []).length) + ' 个可选模型';
-    }).catch(function () { hint.textContent = '拉取失败，可直接手填模型名'; });
+      if (!r || r.ok === false) {
+        hint.textContent = (r && r.note) ? r.note : (isEn ? 'Fetch failed — check API key or type model name manually' : '拉取失败，请检查密钥或直接手填模型名');
+        return;
+      }
+      var list = r.models || [];
+      list.forEach(function (m) { var o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+      var preview = list.slice(0, 4).join(', ') + (list.length > 4 ? '…' : '');
+      if (r.source === 'fallback') {
+        hint.textContent = isEn
+          ? ('Live list unavailable — loaded ' + list.length + ' defaults: ' + preview)
+          : ('接口未返回列表，已填入默认推荐 ' + list.length + ' 个：' + preview);
+      } else {
+        hint.textContent = isEn
+          ? ('Fetched ' + list.length + ' live models: ' + preview)
+          : ('已从接口拉取 ' + list.length + ' 个模型：' + preview);
+      }
+    }).catch(function () {
+      hint.textContent = isEn ? 'Fetch failed — type model name manually' : '拉取失败，可直接手填模型名';
+    });
   });
   document.getElementById('probeSpecBtn').addEventListener('click', function () {
     var box = document.getElementById('specResultBox');

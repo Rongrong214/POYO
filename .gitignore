@@ -29,6 +29,7 @@ kill_*.ps1
 list_py.ps1
 
 # ===== 依赖、打包产物、历史遗留与运行时缓存 =====
+POYO.exe
 .venv/
 __pycache__/
 *.py[cod]

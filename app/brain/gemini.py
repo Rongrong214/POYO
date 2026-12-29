@@ -154,7 +154,8 @@ class GeminiProvider(BrainProvider):
         self.deep_model = (self.cfg.get("deep_model") or "gemini-2.5-pro").strip()
         self.model = self.deep_model if self.mode == "deep" else self.fast_model
         self.base = (self.cfg.get("base_url") or "https://generativelanguage.googleapis.com").rstrip("/")
-        self.key = get_api_key(self.cfg.get("api_key_env") or "GEMINI_API_KEY")
+        override_key = str(self.cfg.get("_api_key_override") or "").strip()
+        self.key = override_key or get_api_key(self.cfg.get("api_key_env") or "GEMINI_API_KEY")
         if not self.key:
             raise BrainError("环境变量里没有找到 Gemini API key（只报告缺失，不显示任何值）")
         # 连接保活（2026-12-21 提速 + 2026-12-23 僵尸连接自动换新）：
@@ -1196,6 +1197,8 @@ class GeminiProvider(BrainProvider):
             "gemini-2.0-flash",
         ]
         found = []
+        self.last_models_source = "fallback"
+        self.last_models_error = ""
         try:
             url = "%s/v1beta/models?pageSize=100" % self.base
             req = urllib.request.Request(
@@ -1211,10 +1214,13 @@ class GeminiProvider(BrainProvider):
                     name = name[len("models/"):]
                 if name.startswith("gemini-") and "embedding" not in name:
                     found.append(name)
-        except Exception:
-            pass
+            if found:
+                self.last_models_source = "live"
+        except Exception as e:
+            self.last_models_error = str(e)
         out = []
-        for m in ([self.model] + presets + sorted(found, reverse=True)):
+        src = (sorted(found, reverse=True) if found else ([self.model] + presets))
+        for m in src:
             if m and m not in out:
                 out.append(m)
         return out[:35]

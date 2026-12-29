@@ -17,7 +17,7 @@
   &nbsp;
   <a href="https://rongrong214.github.io/POYO/"><img src="https://img.shields.io/badge/Live_Website_%26_Orb_Studio-Try_Online-38c99d?style=for-the-badge" alt="Live Website" /></a>
   &nbsp;
-  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
+  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.1-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
 </p>
 
 <p align="center">
@@ -85,8 +85,8 @@
 
 > 运行环境：Windows 10 / 11、Python 3.10+（无需独立显卡，也无需安装 Node.js）。
 
-1. 前往 [**GitHub Releases 发布页**](https://github.com/Rongrong214/POYO/releases/latest) 下载 **`POYO-v1.0.0-Windows-Portable.zip`** 并解压到本地文件夹。
-2. 双击目录里的 **`Start_POYO.bat`**，首次运行会自动初始化配置并安装 3 个轻量 Python 依赖（支持国内清华镜像自动回退）。
+1. 前往 [**GitHub Releases 发布页**](https://github.com/Rongrong214/POYO/releases/latest) 下载 **`POYO-v1.0.1-Windows-Portable.zip`** 并解压到本地文件夹。
+2. 双击根目录带圆猫爪图标的 **`POYO.exe`**（或 `Start_POYO.bat`），首次运行会自动初始化配置并安装 3 个轻量 Python 依赖（支持国内清华镜像自动回退）。
 3. 右键桌面悬浮球 → **打开后台设置**，选择 AI 引擎并填一次 API Key（或直接选本地 Ollama 免费离线运行）。
 
 ### 方式二：从源码运行（开发者）

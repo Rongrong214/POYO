@@ -24,6 +24,28 @@ from .gemini import (
 )
 
 
+TEXT_ONLY_SYSTEM = (
+    "你是桌面伙伴 POYO。当前运行在纯文本大模型上（不接收屏幕截图）。硬规则："
+    "1) 先给结论，简洁自然、讲人话，不用 Markdown 符号（不用 ** 或 #）；"
+    "2) 不复述用户的问题，不说「好的」「让我看看」之类客套开场白；"
+    "3) 若用户让你帮写发言、回复或文案正文，只输出可直接发送的纯净正文；"
+    "4) 绝不假装看到了用户的屏幕画面——如果问题明显必须看屏幕内容才能回答，请直接诚实告知需要切换支持视觉的多模态引擎。"
+)
+
+
+def _looks_like_vision_model(model_name):
+    low = str(model_name or "").strip().lower()
+    if not low:
+        return False
+    return any(k in low for k in (
+        "vl", "vision", "llava", "bakllava", "moondream", "minicpm-v",
+        "gemma3", "gemma-3", "llama3.2-vision", "pixtral", "internvl",
+        "gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4", "gemini",
+        "glm-4v", "glm-4.5v", "doubao-1-5-vision", "qwen2.5-vl", "qwen-vl",
+        "qvq", "omni",
+    ))
+
+
 class OpenAICompatProvider(BrainProvider):
     capabilities = {"audio_in": False, "vision": True, "text": True}
 
@@ -44,10 +66,19 @@ class OpenAICompatProvider(BrainProvider):
         self.fast_model = (self.cfg.get("fast_model") or self.cfg.get("model") or def_fast).strip()
         self.deep_model = (self.cfg.get("deep_model") or def_deep).strip()
         self.model = self.deep_model if self.mode == "deep" else self.fast_model
+        # 按实际供应商与模型如实声明能力（避免 DeepSeek/纯文本模型被业务层误当成视觉大脑调用崩溃）
+        if self.name == "deepseek":
+            has_vision = False
+        elif self.name == "local":
+            has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
+        else:
+            has_vision = True
+        self.capabilities = {"audio_in": False, "vision": has_vision, "text": True}
         self.api_key_env = self.cfg.get("api_key_env")
         if self.api_key_env is None:
             self.api_key_env = def_env
-        self.key = get_api_key(self.api_key_env) if self.api_key_env else ""
+        override_key = str(self.cfg.get("_api_key_override") or "").strip()
+        self.key = override_key or (get_api_key(self.api_key_env) if self.api_key_env else "")
         if self.name != "local" and not self.key:
             raise BrainError("还没有配置 %s 密钥，请在后台设置里填一次即可" % (self.api_key_env or self.name))
 
@@ -146,15 +177,65 @@ class OpenAICompatProvider(BrainProvider):
             prefix.append("背景记忆卡：\n" + memory)
         if context:
             prefix.append(context)
-        q_txt = ("\n\n".join(prefix) + "\n\n" if prefix else "") + (question or "屏幕上现在是什么内容？简短说明。")
-        if image_png and self.name != "deepseek":
+        can_see = bool(self.capabilities.get("vision"))
+        q_txt = ("\n\n".join(prefix) + "\n\n" if prefix else "") + (
+            question or ("屏幕上现在是什么内容？简短说明。" if can_see else "你好，有什么可以帮我？")
+        )
+        if image_png and can_see:
             content = [self._image_part(image_png), {"type": "text", "text": q_txt}]
             try:
                 return self._call(content, SEE_SYSTEM, max_tokens=512)
             except BrainError:
                 # 若所选纯文本模型拒绝 image_url，自动降级为纯文字回答
-                return self._call(q_txt, SEE_SYSTEM, max_tokens=512)
-        return self._call(q_txt, SEE_SYSTEM, max_tokens=512)
+                return self._call(q_txt, TEXT_ONLY_SYSTEM, max_tokens=512)
+        return self._call(q_txt, TEXT_ONLY_SYSTEM, max_tokens=512)
+
+    def ask_file_stream(self, file_info=None, question="", memory="", context="", on_delta=None):
+        """拖拽文件直问：所有引擎均支持 Word/Excel/PDF 文本/代码文件总结；视觉引擎额外支持图片。"""
+        if not file_info or not file_info.get("ok"):
+            raise BrainError("没有可读的文件内容")
+        kind = file_info.get("kind")
+        fname = file_info.get("name", "")
+        q = question or "请用大白话帮我总结这份文件的重点。"
+        sys_p = (
+            "你是用户的桌面伙伴 POYO。用户刚把一个文件拖给你看，请直接抓住核心回答问题。\n"
+            "要求：讲人话、分点清晰、简洁利落（控制在 6–10 行以内，别长篇大论）、不要用 Markdown 符号（不用 ** 或 #）。"
+        )
+        prefix = []
+        if memory:
+            prefix.append("背景记忆卡（供理解，不要复述）：\n" + memory)
+        if context:
+            prefix.append(context)
+        hdr = ("\n\n".join(prefix) + "\n\n") if prefix else ""
+
+        if kind == "image" and file_info.get("data_bytes"):
+            if not self.capabilities.get("vision"):
+                ans = "当前引擎暂不支持直接看图片哦～请在设置里切换到「Gemini 全能」或「OpenAI / 更多（多模态）」，就能直接看图讲解啦！"
+                if on_delta:
+                    try:
+                        on_delta(ans)
+                    except Exception:
+                        pass
+                return ans
+            content = [
+                self._image_part(file_info["data_bytes"]),
+                {"type": "text", "text": "%s文件名：%s\n用户的问题：%s" % (hdr, fname, q)},
+            ]
+            ans = self._call(content, sys_p, timeout=45, max_tokens=900, tier="fast")
+        elif kind == "pdf" and not (file_info.get("text") or "").strip():
+            ans = "这份 PDF 似乎是纯图片扫描件，当前引擎暂不支持直接读原生 PDF 图像；切回「Gemini 全能」即可直接看懂扫描 PDF 哦～"
+        else:
+            body_txt = (file_info.get("text") or "")[:36000]
+            if not body_txt.strip():
+                raise BrainError("文件里没有提取到可读文字")
+            prompt = "%s文件名：%s\n文件内容：\n%s\n\n用户的问题：%s" % (hdr, fname, body_txt, q)
+            ans = self._call(prompt, sys_p, timeout=45, max_tokens=900, tier="fast")
+        if on_delta and ans:
+            try:
+                on_delta(ans)
+            except Exception:
+                pass
+        return ans
 
     def polish_text(self, instruction="", original="", memory=""):
         txt = "修改要求：%s\n\n原文：\n%s" % (instruction or "润色一下", original or "")
@@ -330,13 +411,15 @@ class OpenAICompatProvider(BrainProvider):
             return None
 
     def list_models(self):
-        """拉取当前供应商在线/本地可选模型列表。"""
+        """拉取当前供应商在线/本地可选模型列表（在线拉通时严格只返回接口真实模型，不乱拼无关预设）。"""
         presets = {
             "deepseek": ["deepseek-chat", "deepseek-reasoner"],
             "openai_compat": ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
             "local": ["qwen2.5:7b", "llava:latest"],
         }.get(self.name, [])
         found = []
+        self.last_models_source = "fallback"
+        self.last_models_error = ""
         try:
             req = urllib.request.Request(self._models_url(), headers=self._headers(), method="GET")
             with urllib.request.urlopen(req, timeout=12) as resp:
@@ -351,10 +434,13 @@ class OpenAICompatProvider(BrainProvider):
                     mid = str(m.get("id") or "").strip()
                     if mid:
                         found.append(mid)
-        except Exception:
-            pass
+            if found:
+                self.last_models_source = "live"
+        except Exception as e:
+            self.last_models_error = str(e)
         out = []
-        for m in ([self.model] + found + presets):
+        src = found if found else ([self.model] + presets)
+        for m in src:
             if m and m not in out:
                 out.append(m)
         return out[:40]

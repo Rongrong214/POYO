@@ -6,6 +6,9 @@ New-Item -ItemType Directory -Force "$dist\resources\app\renderer\fonts" | Out-N
 New-Item -ItemType Directory -Force "$dist\resources\app\renderer\locales" | Out-Null
 Copy-Item -Recurse -Force "$ui\node_modules\electron\dist\*" $dist
 Rename-Item "$dist\electron.exe" "Poyo.exe"
+if ((Test-Path "$ui\rcedit.exe") -and (Test-Path "$ui\app.ico")) {
+  & "$ui\rcedit.exe" "$dist\Poyo.exe" --set-icon "$ui\app.ico" --set-version-string "ProductName" "POYO Desktop AI Companion" --set-version-string "FileDescription" "POYO Desktop AI Companion"
+}
 Copy-Item -Force "$ui\main.js", "$ui\preload.js", "$ui\package.json" "$dist\resources\app\"
 if (Test-Path "$ui\app.ico") { Copy-Item -Force "$ui\app.ico" "$dist\resources\app\" }
 if (Test-Path "$ui\tray.png") { Copy-Item -Force "$ui\tray.png" "$dist\resources\app\" }

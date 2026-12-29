@@ -1105,12 +1105,62 @@ class BuddyCore:
             log("system_resume 游戏陪玩模式已触发麦克风流重建")
         return {"ok": True}
 
+    def _brain_caps(self, brain=None):
+        br = brain
+        if br is None:
+            try:
+                br = self._need_brain()
+            except Exception:
+                br = None
+        caps = dict(getattr(br, "capabilities", None) or {})
+        prov = str(getattr(br, "name", None) or self.provider or "gemini").lower()
+        if "audio_in" not in caps:
+            caps["audio_in"] = (prov == "gemini")
+        if "vision" not in caps:
+            caps["vision"] = (prov != "deepseek")
+        if "text" not in caps:
+            caps["text"] = True
+        return caps, prov
+
+    def _provider_label(self, prov=None):
+        p = str(prov or self.provider or "gemini").lower()
+        return {
+            "gemini": "Gemini 全能",
+            "deepseek": "DeepSeek 文本",
+            "openai_compat": "OpenAI / 更多",
+            "local": "本地 Ollama",
+        }.get(p, p)
+
+    def _no_audio_msg(self, prov=None):
+        lbl = self._provider_label(prov)
+        return self._tr(
+            "当前引擎（%s）暂不支持直接听语音哦～点悬浮球「打字提问」就能直接用（写稿/公文/翻译/拖文档/秒开软件都能跑）；想用 F9 语音与游戏陪玩可在设置里切到「Gemini 全能」" % lbl,
+            "Current engine (%s) does not support voice audio input yet. Click the orb to type (writing, docs, files & fast-open all work!), or switch to Gemini All-in-One in Settings for F9 voice & game companion." % lbl,
+        )
+
+    def _no_vision_msg(self, feature_zh="看屏", feature_en="screen vision", prov=None):
+        lbl = self._provider_label(prov)
+        return self._tr(
+            "当前引擎（%s）为纯文本模式，暂不支持%s哦～可在设置里切到「Gemini 全能」或「OpenAI / 更多（多模态）」，就能畅快体验！" % (lbl, feature_zh),
+            "Current engine (%s) is text-only and does not support %s yet. Switch to Gemini All-in-One or OpenAI / More (multimodal) in Settings!" % (lbl, feature_en),
+        )
+
     def _ptt_start(self):
         """开始录音（热键按住/F9/麦克风键/ctl 共用）：记台前窗、钉设备开录，
         并挂最长录音自动停计时器（config hotkeys.max_record_s，默认 60 秒）。
         注意：不再在开录瞬间提前递增 _voice_gen，避免误触静音停录后把正在返回的上一条回答静默丢弃！"""
         if self._recorder is not None:
             return {"ok": True, "recording": True, "note": "已在录音中"}
+        # 能力前置拦截：非音频大脑（DeepSeek / OpenAI 兼容 / 本地 Ollama）零崩溃拦住，
+        # 不白录一分钟再报错，立刻友好引导改用打字提问或切换 Gemini！
+        caps, prov = self._brain_caps()
+        if not caps.get("audio_in"):
+            msg = self._no_audio_msg(prov)
+            log("ptt_start 能力门控拦截: provider=%s audio_in=False" % prov)
+            self.push_recording(False)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "recording": False, "unsupported": "audio_in", "note": msg}
         if self._skydive_running:
             self._skydive_gen += 1
             self._cancel.set()
@@ -1698,6 +1748,13 @@ class BuddyCore:
             self._voice_inflight = True
         try:
             brain = self._need_brain()
+            caps, prov = self._brain_caps(brain)
+            if not caps.get("audio_in"):
+                msg = self._no_audio_msg(prov)
+                log("voice_dispatch 能力门控拦截: provider=%s audio_in=False" % prov)
+                self.push_bubble(msg)
+                self.push_activity("idle")
+                return
             # 清理历史残留的 _cancel（仅在本轮录音期间新按的 Esc 才有效，防历史 Esc 静默吃掉后续所有语音！）
             if not from_game_vad:
                 self._cancel.clear()
@@ -2066,6 +2123,12 @@ class BuddyCore:
         4) 1~4 屏打包一笔快模型流式直答，强制过滤话题起点之前的无关历史记录。"""
         import ctypes.wintypes as _wtt
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("上翻看屏", "scroll-read screen vision", prov)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg, "route": "scroll_read"}
         fn = getattr(brain, "ask_multi_screen_stream", None)
         if fn is None:
             return self.ask(question or "请结合当前屏幕内容回答。")
@@ -2446,6 +2509,19 @@ class BuddyCore:
             r["activity"] = "idle"
             return r
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        can_see = bool(caps.get("vision"))
+        if not can_see:
+            doodle_on = bool(self._doodle_proc is not None and self._doodle_proc.poll() is None)
+            if doodle_on or re.search(
+                r"(看.?屏|屏幕上|这.?画面|图里|截.?图|涂鸦|圈里|框里|红框|画.?圈|按钮是啥|这个弹窗)",
+                str(question or ""),
+            ):
+                msg = self._no_vision_msg("看屏/涂鸦识别", "screen/doodle vision", prov)
+                self.push_bubble(msg)
+                self.push_activity("idle")
+                return {"ok": True, "answer": msg, "unsupported": "vision",
+                        "seq": self.ui_store.snapshot()["seq"], "activity": "idle"}
         self._cancel.clear()
         self._busy = True
         self.push_activity("thinking")
@@ -2453,12 +2529,14 @@ class BuddyCore:
         stats = {"streamed": False, "t_first_ms": None,
                  "t_total_ms": None, "chunks": 0}
         try:
-            img = self._voice_shot_peek()
-            if img is not None:
-                self._voice_shot = None
-                log("ask 用停录并行预截屏（提速刀一）")
-            else:
-                img = self._grab_screen_jpeg()
+            img = None
+            if can_see:
+                img = self._voice_shot_peek()
+                if img is not None:
+                    self._voice_shot = None
+                    log("ask 用停录并行预截屏（提速刀一）")
+                else:
+                    img = self._grab_screen_jpeg()
             ans = ""
             stream_fn = getattr(brain, "see_and_answer_stream", None)
             ask_voice = ((self.cfg.get("voice") or {}).get("edge_voice") or "zh-CN-XiaoxiaoNeural")
@@ -2653,6 +2731,12 @@ class BuddyCore:
             self.push_activity("error")
             return {"ok": False, "note": msg}
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("看图录入角色头像", "avatar vision registration", prov)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg}
         loc_fn = getattr(brain, "locate_avatars", None)
         if loc_fn is None:
             msg = "当前模型不支持看图定位头像，切回 Google Gemini 就能一键录入头像啦～"
@@ -3085,6 +3169,12 @@ class BuddyCore:
     # ---------- 二期⑤ 图里取字（提取后进剪贴板＋气泡提示，阿米口径）
     def ocr_screen(self, target_hwnd=None):
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("屏幕取字(OCR)", "screen OCR", prov)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg, "route": "ocr"}
         fn = getattr(brain, "extract_text", None)
         if fn is None:
             self.push_bubble("这个大脑还不会取字")
@@ -3644,6 +3734,12 @@ class BuddyCore:
         安全闸：25ms 全局物理 Esc 急停＋动鼠标抢回急停＋动手前 1.5s 听写预告；
         每步执行前查前台进程，命中禁区（MuMu/鸣潮）立刻停手；高风险暂停等「确认继续」。"""
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("视觉电脑操控", "visual computer use", prov)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg, "route": "computer_use"}
         plan_fn = getattr(brain, "plan_action", None)
         goal = (goal or "").strip()
         if plan_fn is None:
@@ -4047,6 +4143,12 @@ class BuddyCore:
 
     def doodle(self):
         import subprocess
+        caps, prov = self._brain_caps()
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("涂鸦画圈提问", "doodle screen Q&A", prov)
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg, "route": "doodle"}
         env = dict(os.environ)
         quit_file = os.path.join(ROOT, "logs", "doodle_quit.flag")
         try:
@@ -4174,6 +4276,22 @@ class BuddyCore:
     def set_game_companion(self, active, silent=False):
         want = bool(active)
         if want:
+            caps, prov = self._brain_caps()
+            if not (caps.get("audio_in") and caps.get("vision")):
+                lbl = self._provider_label(prov)
+                note = self._tr(
+                    "游戏陪玩需要同时支持「语音听写 + 看屏视觉」，当前引擎（%s）暂不支持哦～请在后台设置切到「Gemini 全能」后再开启！" % lbl,
+                    "Game Companion requires both audio input and screen vision, which %s does not support yet. Switch to Gemini All-in-One in Settings first!" % lbl,
+                )
+                self.game_companion = False
+                try:
+                    self.push_game_companion(False)
+                except Exception:
+                    pass
+                if not silent:
+                    self.push_bubble(note)
+                    self.push_activity("idle")
+                return {"ok": False, "active": False, "unsupported": "game_companion", "note": note}
             self.game_companion = True
             if self.game_quiet:
                 self.set_game_quiet(False)
@@ -4758,7 +4876,7 @@ class BuddyCore:
             "base_url") or "http://127.0.0.1:11434"
         return sys_probe.detect_system_and_recommend(ollama_base=local_url)
 
-    def _build_temp_brain(self, provider=None, base_url=None, model=None):
+    def _build_temp_brain(self, provider=None, base_url=None, model=None, api_key=None):
         bcfg = self.cfg.get("brain") or {}
         p = str(provider or bcfg.get("provider") or "gemini").strip().lower()
         p_cfg = dict(((bcfg.get("providers") or {}).get(p)) or {})
@@ -4766,22 +4884,27 @@ class BuddyCore:
             p_cfg["base_url"] = str(base_url).strip().rstrip("/")
         if model:
             p_cfg["model"] = str(model).strip()
+        if api_key and str(api_key).strip():
+            # 仅内存用于「保存前测试连接 / 拉取模型」，绝不落盘、绝不进日志
+            p_cfg["_api_key_override"] = str(api_key).strip()
         return p, make_brain({"provider": p, "providers": {p: p_cfg}})
 
-    def list_provider_models(self, provider=None, base_url=None):
+    def list_provider_models(self, provider=None, base_url=None, api_key=None):
         try:
-            p, br = self._build_temp_brain(provider=provider, base_url=base_url)
+            p, br = self._build_temp_brain(provider=provider, base_url=base_url, api_key=api_key)
             fn = getattr(br, "list_models", None)
             models = fn() if fn else []
-            return {"ok": True, "provider": p, "models": models}
+            source = str(getattr(br, "last_models_source", "live") or "live")
+            err = str(getattr(br, "last_models_error", "") or "")
+            return {"ok": True, "provider": p, "models": models, "source": source, "note": err}
         except Exception as e:
             return {"ok": False, "provider": provider or self.provider,
-                    "models": [], "note": str(e)}
+                    "models": [], "source": "error", "note": str(e)}
 
-    def check_provider_quota(self, provider=None, base_url=None, model=None):
+    def check_provider_quota(self, provider=None, base_url=None, model=None, api_key=None):
         p_name = str(provider or self.provider or "gemini").strip().lower()
         try:
-            p, br = self._build_temp_brain(provider=p_name, base_url=base_url, model=model)
+            p, br = self._build_temp_brain(provider=p_name, base_url=base_url, model=model, api_key=api_key)
             fn = getattr(br, "check_quota", None)
             if fn:
                 r = fn()
@@ -5085,6 +5208,16 @@ class BuddyCore:
                 "stats": dict(self._watch_stats)}
 
     def start_watch(self):
+        caps, prov = self._brain_caps()
+        if not caps.get("vision"):
+            msg = self._no_vision_msg("自动陪看模式", "Watch Mode", prov)
+            try:
+                self.push_watch_state(False)
+            except Exception:
+                pass
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "active": False, "unsupported": "vision", "note": msg, "route": "watch_start"}
         with self._watch_lock:
             if self._watch_active:
                 self.push_bubble("已经在陪你看啦，想停就说「退出陪看」")
@@ -5612,10 +5745,12 @@ def _api_lookup(core, bridge, name):
         "settings_tab_ui": lambda *a: (PUSH.push("buddySettingsTab", str(a[0] if a else "brain")), {"ok": True})[1],
         "system_specs": lambda *a: core.detect_system_specs(),
         "models_list": lambda *a: core.list_provider_models(
-            a[0] if len(a) > 0 else None, a[1] if len(a) > 1 else None),
+            a[0] if len(a) > 0 else None,
+            a[1] if len(a) > 1 else None,
+            a[2] if len(a) > 2 else None),
         "quota_check": lambda *a: core.check_provider_quota(
             a[0] if len(a) > 0 else None, a[1] if len(a) > 1 else None,
-            a[2] if len(a) > 2 else None),
+            a[2] if len(a) > 2 else None, a[3] if len(a) > 3 else None),
         "open_safe_url": lambda *a: core.open_safe_url(a[0] if a else ""),
         "memory_list": lambda *a: core.memory_list(),
         "memory_add": lambda *a: core.memory_add(a[0] if a else ""),

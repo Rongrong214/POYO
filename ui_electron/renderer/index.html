@@ -1562,7 +1562,13 @@
     } else {
       setState({ activity: 'listening', panel: S.panel === 'menu' ? 'none' : S.panel });
       a.ptt_toggle().then(function (r) {
-        if (r && r.ok === false) showError(r.note || '麦克风没打开');
+        if (r && r.ok === false) {
+          if (r.unsupported) {
+            setState({ activity: 'idle', panel: 'bubble', bubble: bubbleSafe(r.note || '当前引擎暂不支持语音') });
+          } else {
+            showError(r.note || '麦克风没打开');
+          }
+        }
       }).catch(function (e) { showError('麦克风没打开：' + e.message); });
     }
   }
