@@ -42,7 +42,7 @@
 
 ---
 
-## Six Flagship Highlights (v1.0)
+## Six Flagship Highlights (v1.0.1)
 
 ### 1. Single-Orb Floating Companion · 6 Original Themes · 5×5 Kinetic Shapes
 - Rests cleanly as a minimalist floating orb on your desktop and renders replies in a **razor-sharp ClearType scrollable translucent bubble** (live 11px–17px font slider). Click to expand the Dynamic Island toolbar, right-click for quick actions, and drag anywhere with auto-saved positioning.
@@ -137,12 +137,15 @@ skills/
 
 ---
 
-## Roadmap (`v1.0` → `v1.5` → `v2.0`)
+## Roadmap (`v1.0.1` → `v1.1` → `v1.5` → `v2.0`)
 
-- **✅ v1.0 (Current Release) — Layer-1 Solid Foundation & Zero-GPU Polish**
+- **✅ v1.0.1 (Current Release) — Layer-1 Solid Foundation, Native `POYO.exe` & Zero-GPU Polish**
   - DPI-aware Windows native UIA control tree + millisecond local direct engines (fast-open, macros, 0.18s formatted `.docx`) + Smart Scroll-Read + hands-free zero-injection Game Companion Mode + 6 original skins & 5×5 orb studio.
-  - Strict safety gates (CAPTCHA instant-stop, WeChat PC read-only shield, zero game injection, zero-leak verification) with a 3-package CPU-only footprint.
-- **🚧 v1.5 — Model-Agnostic `skills/` Trajectory Playbooks**
+  - Strict safety gates (CAPTCHA instant-stop, WeChat PC read-only shield, zero game injection, multi-provider capability guards, zero-leak verification) + root native `POYO.exe` launcher with embedded circular cat-paw icon and a 3-package CPU-only footprint.
+- **🚧 v1.1 (Next Up) — Decoupled LLM / ASR / TTS & Lightweight Local Tuning**
+  - Split **LLM (chat / vision)**, **ASR (speech-to-text)**, and **TTS (speech output)** into independent configurable APIs so domestic text/vision models (e.g., DeepSeek, Qwen VL, Doubao) can pair seamlessly with standalone ASR + free neural TTS.
+  - Explore token-saving lightweight local vision/chat presets tailored for mainstream 8GB-VRAM and integrated-graphics Windows laptops.
+- **🧩 v1.5 — Model-Agnostic `skills/` Trajectory Playbooks**
   - Dynamic `skills/` loader and in-app visual skill manager.
   - Reusable multi-step workflow playbooks that transfer across Gemini, DeepSeek, OpenAI-compatible APIs, and local Ollama.
 - **🔭 v2.0 — Pluggable Lightweight Local Vision Grounding ("Small Brain")**
