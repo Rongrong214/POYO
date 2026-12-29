@@ -1,0 +1,108 @@
+{
+  "audio": {
+    "device": "",
+    "output_device": "",
+    "sample_rate": 16000
+  },
+  "brain": {
+    "mode": "auto",
+    "provider": "gemini",
+    "providers": {
+      "deepseek": {
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "base_url": "https://api.deepseek.com",
+        "fast_model": "deepseek-chat",
+        "deep_model": "deepseek-reasoner",
+        "model": "deepseek-chat"
+      },
+      "gemini": {
+        "api_key_env": "GEMINI_API_KEY",
+        "base_url": "https://generativelanguage.googleapis.com",
+        "fast_model": "gemini-2.5-flash",
+        "deep_model": "gemini-2.5-pro",
+        "model": "gemini-2.5-flash"
+      },
+      "local": {
+        "api_key_env": "",
+        "base_url": "http://127.0.0.1:11434",
+        "fast_model": "qwen2.5:7b",
+        "deep_model": "qwen2.5:14b",
+        "model": "qwen2.5:7b"
+      },
+      "openai_compat": {
+        "api_key_env": "OPENAI_API_KEY",
+        "base_url": "https://api.openai.com",
+        "fast_model": "gpt-4o-mini",
+        "deep_model": "gpt-4o",
+        "model": "gpt-4o-mini"
+      }
+    }
+  },
+  "hotkeys": {
+    "doodle_key": "CommandOrControl+Shift+D",
+    "magic_key": "CommandOrControl+Shift+Q",
+    "max_record_s": 60,
+    "ptt_combo": [
+      "ctrl",
+      "alt",
+      "space"
+    ],
+    "start_key": "F9",
+    "stop_key": "F10"
+  },
+  "safety": {
+    "blocked_processes": [
+      "client-win64-shipping.exe",
+      "wuthering waves.exe"
+    ]
+  },
+  "ui": {
+    "lang": "auto",
+    "bubble_seconds": 6,
+    "collapse_after_s": 18,
+    "daily_token_limit": 100000,
+    "skin": "a1",
+    "shape": "paw",
+    "icon_style": "matte_light",
+    "bubble_font_size": 15,
+    "bubble_auto_close_s": 20,
+    "bubble_auto_close_game_only": false,
+    "game_companion_wakeword": true,
+    "persona": {
+      "preset": "warm",
+      "custom_prompt": ""
+    },
+    "pos": [
+      760,
+      24
+    ],
+    "theme": {
+      "preset": "strawberry",
+      "color": "#ff9ec0"
+    }
+  },
+  "macros": [
+    {
+      "id": "work",
+      "trigger": "工作模式",
+      "actions": [
+        "打开 微信",
+        "打开 下载文件夹"
+      ]
+    }
+  ],
+  "voice": {
+    "edge_voice": "zh-CN-XiaoxiaoNeural",
+    "speak": false
+  },
+  "watch": {
+    "jpeg_quality": 62,
+    "mad_threshold": 14.0,
+    "min_interval_s": 30.0,
+    "jump_interval_s": 10.0,
+    "jump_mad": 32.0,
+    "jump_ratio": 0.48,
+    "poll_interval_s": 2.5,
+    "ratio_threshold": 0.22
+  }
+}

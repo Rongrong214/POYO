@@ -1,0 +1,95 @@
+/* 小小爱桌面搭档 · 玻璃拟态壳（样板，未接功能）
+   路线：WebView2 承载 + DWM acrylic 打底 + CSS backdrop-filter 磨砂。
+   本 CSS 在无头渲染里用页面内背景验证磨砂观感；真窗部署时背景即桌面本身。
+   参考底子（2026-12-20 开源调研后选定，非从零手搓）：
+   - .glass 配方 = Xhoryon/apple-experience-skills 的 apple-liquid-glass-web
+     「Level 1 CSS Glass」基线（MIT，专为悬浮导航条/工具条）：
+     linear-gradient(180deg, 白 .55→.35) + 1px 边 rgba(255,255,255,.4)
+     + saturate(180%) blur(20px) + inset 顶部高光 + 0 10px 30px 柔影；
+   - 另按 danilodoamarall/Compound-Labs-Design 的 glassmorphism 四要素清单
+     补了 inset 底部浅阴影（原文 .12，本壳淡化为 .06 以贴浅色粉调）。
+   本壳改动：圆角改全胶囊 999px；尺寸 384×74 按容容批的概念图；
+   粉调状态球/状态点/三枚玻璃圆钮（SVG 线性图标）/收起态圆球为本项目布局。 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+
+/* ---------- 模拟桌面（仅样板渲染用） ---------- */
+.wallpaper {
+  position: fixed; inset: 0;
+  background: linear-gradient(135deg, #fdeef5 0%, #e9f1fd 48%, #e6fbf3 100%);
+}
+.blob { position: absolute; border-radius: 50%; filter: blur(30px); opacity: .75; }
+.b1 { width: 340px; height: 340px; left: -70px; top: -90px; background: #ffb9d2; }
+.b2 { width: 300px; height: 300px; right: 6%; top: 22%; background: #a9c8ff; }
+.b3 { width: 240px; height: 240px; left: 34%; bottom: -110px; background: #ffe29a; }
+.fake-window {
+  position: absolute; right: 5%; top: 12%; width: 430px; height: 300px;
+  background: rgba(255,255,255,.92); border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(90,70,110,.16); padding: 26px 30px;
+}
+.fw-title { width: 46%; height: 15px; border-radius: 7px; background: #5a4a56; margin-bottom: 22px; }
+.fw-line { height: 9px; border-radius: 5px; background: #9b8b96; margin-bottom: 15px; }
+.w90 { width: 90%; } .w85 { width: 85%; } .w80 { width: 80%; }
+.w75 { width: 75%; } .w70 { width: 70%; } .w60 { width: 60%; }
+
+/* ---------- 玻璃质感 ---------- */
+.glass {
+  background: linear-gradient(180deg, rgba(255,250,252,.21), rgba(255,248,252,.15));
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgba(255,255,255,.4);
+  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset,
+              inset 0 -1px 0 rgba(0,0,0,.06),
+              0 10px 30px rgba(0,0,0,.12);
+}
+
+/* ---------- 展开态胶囊 ---------- */
+.capsule {
+  position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
+  width: 384px; height: 74px; border-radius: 999px;
+  display: none; align-items: center; padding: 0 14px 0 10px; gap: 10px;
+}
+body.show-bar .capsule { display: flex; }
+.avatar { position: relative; width: 48px; height: 48px; flex: 0 0 auto; }
+.ball {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffe9f3 0%, #ffc7dd 52%, #ff9ec4 100%);
+  box-shadow: inset 0 -4px 8px rgba(230,110,160,.35), 0 3px 8px rgba(200,110,150,.30);
+}
+.state-dot {
+  position: absolute; right: 0; top: 1px; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.9);
+}
+.state-dot.ok { background: #5fc96e; }
+.texts { display: flex; flex-direction: column; gap: 3px; }
+.title { font-size: 15px; font-weight: 600; color: #4a3542; letter-spacing: .02em; }
+.hint  { font-size: 11px; color: #8a7382; }
+.spacer { flex: 1; }
+.gbtn {
+  width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.50); border: 1px solid rgba(255,255,255,.70);
+  box-shadow: 0 3px 9px rgba(140,90,120,.16), inset 0 1px 0 rgba(255,255,255,.8);
+  color: #6b5462; cursor: pointer;
+}
+.gbtn svg { width: 19px; height: 19px; }
+.xbtn {
+  width: 24px; height: 24px; border: none; background: transparent; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  color: #b08ca0; cursor: pointer; align-self: flex-start; margin-top: 9px;
+}
+.xbtn svg { width: 13px; height: 13px; }
+
+/* ---------- 收起态圆球 ---------- */
+.orb {
+  position: absolute; right: 30px; top: 26px;
+  width: 56px; height: 56px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+}
+body.show-dot .orb { display: flex; }
+.orb .ball { width: 42px; height: 42px; }
+.orb .state-dot { right: 3px; top: 3px; }

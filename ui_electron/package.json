@@ -1,0 +1,13 @@
+{
+  "name": "poyo-desktop",
+  "version": "1.0.0",
+  "description": "POYO — Minimalist AI desktop voice & vision companion for Windows",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^34.5.8"
+  }
+}

@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>POYO 桌面搭档</title>
+<link rel="stylesheet" href="shell.css">
+<script src="./i18n.js"></script>
+<style>
+  html, body { background: transparent; }
+  :root {
+    --accent: #ff9ec0;
+    --accent-rgb: 255, 158, 192;
+    --bubble-font-size: 13px;
+    --accent-soft: rgba(255, 158, 192, .22);
+    --accent-deep: #d96993;
+    --accent-ink: #4b3a44;
+    --velvet-2: #d6b6ff;
+    --velvet-3: #ffccb8;
+    --capsule-shadow: rgba(24, 24, 36, .14);
+    --sky-pct: 25%;
+    --orb-left: 0px;
+  }
+  button:focus, button:focus-visible { outline: none; }
+  #stage { position: absolute; left: 24px; right: 24px; top: 24px; bottom: 24px; }
+  .state-dot { display: none !important; }
+
+  /* ==================== 悬浮胶囊 & 输入行（随球明暗自动联动，丝滑灵动岛弹性舒展） ==================== */
+  .capsule, .inputrow {
+    background: rgba(255, 255, 255, .93);
+    border: 1.2px solid rgba(255, 255, 255, .86);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92),
+                0 6px 14px var(--capsule-shadow);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    transition: background .24s ease, border-color .24s ease, box-shadow .24s ease, transform .2s ease;
+  }
+  .capsule {
+    left: 50%; top: 0; transform: translateX(-50%);
+    width: 356px; height: 68px; padding: 0 12px 0 9px; gap: 9px;
+    transform-origin: center center;
+  }
+  body.flip-up .capsule { top: auto; bottom: 0; }
+  .avatar { position: relative; width: 48px; height: 48px; flex: 0 0 auto; overflow: visible !important; cursor: pointer; }
+  .avatar:hover .poyo-badge { transform: scale(1.06); }
+  .avatar:active .poyo-badge { transform: scale(.93); }
+
+  /* 暗色球（炭黑 / 星夜流光）自动搭配高级深炭毛玻璃横排条与输入行 */
+  body[data-icon-style="matte_dark"] .capsule,
+  body[data-icon-style="velvet_dark"] .capsule,
+  body[data-icon-style="matte_dark"] .inputrow,
+  body[data-icon-style="velvet_dark"] .inputrow {
+    background: rgba(24, 24, 29, .92);
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 12px 30px rgba(8, 8, 14, .34);
+  }
+  body[data-icon-style="matte_dark"] .capsule .gbtn,
+  body[data-icon-style="velvet_dark"] .capsule .gbtn,
+  body[data-icon-style="matte_dark"] .inputrow .gbtn,
+  body[data-icon-style="velvet_dark"] .inputrow .gbtn {
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .12);
+    box-shadow: none;
+    color: #f4f4f6;
+  }
+  body[data-icon-style="matte_dark"] .capsule .gbtn:hover,
+  body[data-icon-style="velvet_dark"] .capsule .gbtn:hover {
+    background: rgba(255, 255, 255, .18);
+  }
+  body[data-icon-style="matte_dark"] .capsule .xbtn,
+  body[data-icon-style="velvet_dark"] .capsule .xbtn { color: rgba(255, 255, 255, .56); }
+  body[data-icon-style="matte_dark"] .inputrow input,
+  body[data-icon-style="velvet_dark"] .inputrow input { color: #f4f4f6; }
+  body[data-icon-style="matte_dark"] .inputrow input::placeholder,
+  body[data-icon-style="velvet_dark"] .inputrow input::placeholder { color: rgba(255, 255, 255, .48); }
+
+  /* 波普墨边材质同步横排工具条、输入行与快捷菜单（气泡仍保持通透透明边框） */
+  body[data-icon-style="pop_ink"] .capsule,
+  body[data-icon-style="pop_ink"] .inputrow,
+  body[data-icon-style="pop_ink"] .ctx-menu {
+    background: #fffdf6;
+    border: 2.2px solid #16161a;
+    box-shadow: 3.5px 3.5px 0 #16161a;
+  }
+  body[data-icon-style="pop_ink"] .capsule .gbtn {
+    background: #ffffff;
+    border: 1.8px solid #16161a;
+    color: #16161a;
+  }
+  body[data-icon-style="pop_ink"] .capsule .gbtn:hover {
+    background: #f5cf42;
+  }
+
+  /* 气泡轻量富文本样式（去掉原始 ** 星号与 # 井号，读起来清爽高级） */
+  .bubble-text strong { font-weight: 800; color: #18181b; }
+  .bubble-text .b-code {
+    font-family: Consolas, monospace; font-size: 12.2px;
+    background: rgba(24, 24, 34, .06); padding: 1px 6px; border-radius: 6px; color: #3f3f46;
+  }
+  .bubble-text .b-li { display: block; padding-left: 14px; position: relative; margin: 2px 0; }
+  .bubble-text .b-li::before { content: "•"; position: absolute; left: 3px; color: var(--accent-deep); font-weight: 800; }
+  .bubble.is-onboard .bubble-onboard-bar { display: flex; }
+
+  /* 浅色条按钮精修 */
+  .capsule .gbtn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(24, 24, 32, .045); border: 1px solid rgba(24, 24, 32, .06);
+    box-shadow: none; color: #3f3f46;
+    transition: transform .16s cubic-bezier(.34,1.56,.64,1), background .15s ease, color .15s ease;
+  }
+  .capsule .gbtn:hover { transform: translateY(-1.5px) scale(1.06); background: rgba(var(--accent-rgb), .16); color: #18181b; }
+  .capsule .gbtn:active { transform: scale(.93); }
+  .capsule .xbtn { color: #a1a1aa; margin-top: 8px; transition: transform .15s ease, color .15s ease; }
+  .capsule .xbtn:hover { color: #18181b; transform: rotate(90deg); }
+
+  /* ==================== 灵动岛式 Q 弹流体展开 / 收起动效（告别呆板切变） ==================== */
+  @keyframes poyo-pill-bloom {
+    0%   { opacity: .35; transform: translateX(-50%) scaleX(.34) scaleY(.88); }
+    62%  { opacity: 1;   transform: translateX(-50%) scaleX(1.03) scaleY(1.01); }
+    100% { opacity: 1;   transform: translateX(-50%) scaleX(1) scaleY(1); }
+  }
+  @keyframes poyo-btn-pop {
+    0%   { opacity: 0; transform: translateX(-14px) scale(.55); }
+    70%  { opacity: 1; transform: translateX(2px) scale(1.07); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes poyo-pill-tuck {
+    0%   { opacity: 1;  transform: translateX(-50%) scaleX(1) scaleY(1); }
+    100% { opacity: .2; transform: translateX(-50%) scaleX(.32) scaleY(.88); }
+  }
+  @keyframes poyo-orb-land {
+    0%   { transform: scale(.80); }
+    58%  { transform: scale(1.09); }
+    100% { transform: scale(1); }
+  }
+  body.morph-expand .capsule {
+    animation: poyo-pill-bloom .30s cubic-bezier(.32, 1.32, .58, 1) both;
+  }
+  body.morph-expand .capsule .gbtn:nth-of-type(1) { animation: poyo-btn-pop .26s cubic-bezier(.34,1.5,.64,1) .02s both; }
+  body.morph-expand .capsule .gbtn:nth-of-type(2) { animation: poyo-btn-pop .26s cubic-bezier(.34,1.5,.64,1) .05s both; }
+  body.morph-expand .capsule .gbtn:nth-of-type(3) { animation: poyo-btn-pop .26s cubic-bezier(.34,1.5,.64,1) .08s both; }
+  body.morph-expand .capsule .gbtn:nth-of-type(4) { animation: poyo-btn-pop .26s cubic-bezier(.34,1.5,.64,1) .11s both; }
+  body.morph-expand .capsule .gbtn:nth-of-type(5) { animation: poyo-btn-pop .26s cubic-bezier(.34,1.5,.64,1) .14s both; }
+  body.morph-collapse .capsule {
+    animation: poyo-pill-tuck .13s ease-in forwards;
+  }
+  body.morph-land .orb .poyo-badge {
+    animation: poyo-orb-land .28s cubic-bezier(.34, 1.52, .64, 1) both;
+  }
+
+  /* 单圆态容器：58x58，随锚点稳稳钉在原地不横移，带灵动悬停回弹 */
+  .orb {
+    position: absolute;
+    left: var(--orb-left, 0px);
+    right: auto;
+    top: 0;
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    cursor: pointer;
+  }
+  body.flip-up .orb { top: auto; bottom: 0; }
+  .orb:hover .poyo-badge { transform: scale(1.07); }
+  .orb:active .poyo-badge { transform: scale(.92); }
+  .orb .ball, .avatar .ball {
+    width: 100%; height: 100%;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* ==================== 核心图标徽章（5 种纯净质感风格） ==================== */
+  .poyo-badge {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .24s ease, border-color .24s ease, box-shadow .24s ease, transform .2s cubic-bezier(.34,1.56,.64,1);
+  }
+  .poyo-clip {
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .poyo-aura { position: absolute; inset: -14px; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  .poyo-ring {
+    position: absolute; inset: -3.5px; border-radius: 50%; pointer-events: none;
+    opacity: 0; transition: opacity .28s ease;
+  }
+
+  /* 瓷白 */
+  body[data-icon-style="matte_light"] .poyo-badge {
+    background: #ffffff;
+    border: 1.5px solid rgba(255, 255, 255, .94);
+    box-shadow: 0 8px 22px rgba(24, 24, 34, .14), 0 0 0 1px rgba(24, 24, 34, .06);
+  }
+  body[data-icon-style="matte_light"] .poyo-ico svg { color: var(--accent); }
+  body[data-icon-style="matte_light"] .poyo-eq i,
+  body[data-icon-style="matte_light"] .poyo-dots i { background: var(--accent); }
+
+  /* 炭黑 */
+  body[data-icon-style="matte_dark"] .poyo-badge {
+    background: #18181b;
+    border: 1.5px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 10px 24px rgba(10, 10, 14, .30), inset 0 1px 0 rgba(255, 255, 255, .10);
+  }
+  body[data-icon-style="matte_dark"] .poyo-ico svg { color: var(--accent); }
+  body[data-icon-style="matte_dark"] .poyo-eq i,
+  body[data-icon-style="matte_dark"] .poyo-dots i { background: var(--accent); }
+
+  /* 奶油流光 */
+  body[data-icon-style="velvet_light"] .poyo-badge {
+    background: var(--accent);
+    border: 1.8px solid rgba(255, 255, 255, .90);
+    box-shadow: 0 9px 22px rgba(var(--accent-rgb), .34), 0 0 0 1px rgba(255, 255, 255, .35);
+  }
+  body[data-icon-style="velvet_light"] .poyo-aura {
+    opacity: 1;
+    background:
+      radial-gradient(circle at 22% 24%, rgba(255, 255, 255, .42) 0%, transparent 52%),
+      radial-gradient(circle at 80% 78%, var(--velvet-2) 0%, transparent 58%),
+      radial-gradient(circle at 76% 22%, var(--velvet-3) 0%, transparent 52%);
+    filter: blur(6px);
+    animation: poyo-aura-drift 8s ease-in-out infinite;
+  }
+  body[data-icon-style="velvet_light"] .poyo-ico svg { color: #ffffff; filter: drop-shadow(0 2px 5px rgba(80, 36, 58, .16)); }
+  body[data-icon-style="velvet_light"] .poyo-eq i,
+  body[data-icon-style="velvet_light"] .poyo-dots i { background: #ffffff; }
+
+  /* 星夜流光 */
+  body[data-icon-style="velvet_dark"] .poyo-badge {
+    background: #1b1929;
+    border: 1.6px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 10px 26px rgba(18, 16, 34, .36);
+  }
+  body[data-icon-style="velvet_dark"] .poyo-aura {
+    opacity: 1;
+    background:
+      radial-gradient(circle at 24% 26%, rgba(var(--accent-rgb), .78) 0%, transparent 58%),
+      radial-gradient(circle at 78% 78%, rgba(139, 124, 246, .72) 0%, transparent 60%);
+    filter: blur(7px);
+    animation: poyo-aura-drift 7.5s ease-in-out infinite;
+  }
+  body[data-icon-style="velvet_dark"] .poyo-ico svg { color: #ffffff; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .28)); }
+  body[data-icon-style="velvet_dark"] .poyo-eq i,
+  body[data-icon-style="velvet_dark"] .poyo-dots i { background: #ffffff; }
+
+  /* 波普墨边 */
+  body[data-icon-style="pop_ink"] .poyo-badge {
+    background: #ffffff;
+    border: 2.4px solid #16161a;
+    box-shadow: 3px 3px 0 #16161a;
+  }
+  body[data-icon-style="pop_ink"] .poyo-ico svg {
+    color: var(--accent);
+    stroke: #16161a;
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  body[data-icon-style="pop_ink"] .poyo-eq i { background: var(--accent); border: 1.5px solid #16161a; }
+  body[data-icon-style="pop_ink"] .poyo-dots i { background: var(--accent); border: 1.6px solid #16161a; }
+
+  .poyo-ico {
+    position: relative; z-index: 3;
+    width: 72%; height: 72%;
+    display: flex; align-items: center; justify-content: center;
+    animation: poyo-idle-breathe 3.8s ease-in-out infinite;
+    transition: opacity .18s ease, transform .2s ease;
+  }
+  .poyo-ico[data-shape="paw"] { width: 78%; height: 78%; }
+  .poyo-ico svg { width: 100%; height: 100%; overflow: visible; }
+
+  .poyo-eq {
+    position: absolute; z-index: 4;
+    display: flex; align-items: center; justify-content: center; gap: 3.5px;
+    height: 48%;
+    opacity: 0; transform: scale(.72); pointer-events: none;
+    transition: opacity .18s ease, transform .2s ease;
+  }
+  .poyo-eq i { display: block; width: 4.5px; height: 12px; border-radius: 99px; transform-origin: center; }
+  .avatar .poyo-eq { gap: 2.5px; }
+  .avatar .poyo-eq i { width: 3.6px; }
+
+  .poyo-dots {
+    position: absolute; z-index: 4;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    opacity: 0; transform: scale(.72); pointer-events: none;
+    transition: opacity .18s ease, transform .2s ease;
+  }
+  .poyo-dots i { display: block; width: 9px; height: 9px; border-radius: 50%; }
+
+  /* ==================== 5 种运行态动态 ==================== */
+  @keyframes poyo-idle-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+  @keyframes poyo-aura-drift { 0%, 100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.08); } }
+  @keyframes poyo-eq-dance { 0%, 100% { transform: scaleY(.38); } 50% { transform: scaleY(1.25); } }
+  @keyframes poyo-ring-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  @keyframes poyo-think-morph {
+    0%, 100% { transform: scale(.92) rotate(0deg); }
+    35% { transform: scale(1.02, .90) rotate(-6deg); }
+    70% { transform: scale(.91, 1.02) rotate(6deg); }
+  }
+  @keyframes poyo-paw-knead { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-2.8px) scale(1.09); } }
+  @keyframes poyo-dot-hop { 0%, 100% { transform: translateY(2px) scale(.92); } 45% { transform: translateY(-5px) scale(1.12); } }
+  @keyframes poyo-act-hop {
+    0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+    26% { transform: translateY(-3.5px) scale(1.06, .95) rotate(-6deg); }
+    50% { transform: translateY(.5px) scale(.96, 1.03) rotate(0deg); }
+    74% { transform: translateY(-2.5px) scale(1.04, .97) rotate(6deg); }
+  }
+  @keyframes poyo-act-halo {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .24), 0 6px 18px rgba(var(--accent-rgb), .22); }
+    50% { box-shadow: 0 0 0 4.5px rgba(var(--accent-rgb), .40), 0 0 22px rgba(var(--accent-rgb), .38); }
+  }
+  @keyframes poyo-shake-err {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-4px) rotate(-8deg); }
+    45% { transform: translateX(4px) rotate(8deg); }
+    70% { transform: translateX(-2.5px) rotate(-4deg); }
+  }
+
+  body.act-listening .poyo-ico { opacity: 0; transform: scale(.68); }
+  body.act-listening .poyo-eq { opacity: 1; transform: scale(1); }
+  body.act-listening .poyo-eq i:nth-child(1) { height: 14px; animation: poyo-eq-dance .62s ease-in-out infinite 0s; }
+  body.act-listening .poyo-eq i:nth-child(2) { height: 26px; animation: poyo-eq-dance .54s ease-in-out infinite .11s; }
+  body.act-listening .poyo-eq i:nth-child(3) { height: 19px; animation: poyo-eq-dance .68s ease-in-out infinite .22s; }
+  body.act-listening .poyo-eq i:nth-child(4) { height: 24px; animation: poyo-eq-dance .58s ease-in-out infinite .07s; }
+  body.act-listening .poyo-eq i:nth-child(5) { height: 12px; animation: poyo-eq-dance .64s ease-in-out infinite .18s; }
+  body.act-listening .poyo-badge { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .32), 0 8px 22px rgba(var(--accent-rgb), .26); }
+
+  body.act-thinking .poyo-ring {
+    opacity: 1;
+    inset: -3.5px;
+    background: conic-gradient(from 0deg, rgba(var(--accent-rgb), 0) 0deg, rgba(var(--accent-rgb), .38) 50deg, var(--accent) 128deg, rgba(var(--accent-rgb), 0) 136deg 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px));
+    filter: none;
+    animation: poyo-ring-spin 1.05s linear infinite;
+  }
+  body.act-thinking .poyo-ico { animation: poyo-think-morph 1.35s ease-in-out infinite; }
+  body.act-thinking .paw-toe-1 { animation: poyo-paw-knead .9s ease-in-out infinite 0s; transform-box: fill-box; transform-origin: center; }
+  body.act-thinking .paw-toe-2 { animation: poyo-paw-knead .9s ease-in-out infinite .15s; transform-box: fill-box; transform-origin: center; }
+  body.act-thinking .paw-toe-3 { animation: poyo-paw-knead .9s ease-in-out infinite .30s; transform-box: fill-box; transform-origin: center; }
+  body.act-thinking .paw-toe-4 { animation: poyo-paw-knead .9s ease-in-out infinite .45s; transform-box: fill-box; transform-origin: center; }
+  body.act-thinking[data-icon-style^="velvet"] .poyo-aura {
+    background: conic-gradient(from 0deg, var(--accent), rgba(var(--accent-rgb), .52), #ffffff, var(--accent));
+    filter: blur(7px);
+    animation: poyo-ring-spin 1.8s linear infinite;
+  }
+  body.act-thinking[data-icon-style="pop_ink"] .poyo-ring {
+    opacity: 1;
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+    inset: -4.5px;
+    border: 2.4px dashed #16161a;
+    animation: poyo-ring-spin 3.2s linear infinite;
+  }
+
+  body.act-skydive .poyo-ring {
+    opacity: 1;
+    inset: -6px;
+    background: conic-gradient(from 0deg, rgba(236,107,158,0) 0deg, #ff8ec0 115deg, #9a7af6 190deg, #52e0ba 255deg, rgba(82,224,186,0) 305deg 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    filter: drop-shadow(0 0 5px rgba(154, 122, 246, .34));
+    animation: poyo-ring-spin 1.25s linear infinite;
+  }
+  body.act-skydive .avatar .poyo-ring {
+    inset: -5px;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
+  }
+  body.act-skydive[data-icon-style="pop_ink"] .poyo-ring { inset: -7px; }
+  body.act-skydive .poyo-badge { animation: poyo-act-halo 1.35s ease-in-out infinite; }
+  body.act-skydive[data-icon-style="pop_ink"] .poyo-badge {
+    animation: none;
+    box-shadow: 3px 3px 0 #16161a;
+  }
+  body.act-skydive .poyo-ico { animation: poyo-act-hop .88s ease-in-out infinite; }
+
+  body.act-error .poyo-badge { box-shadow: 0 0 0 2.5px #fb7185, 0 8px 20px rgba(244, 63, 94, .26); }
+  body.act-error .poyo-ico { animation: poyo-shake-err .44s ease-in-out 1; }
+
+  body.drag-over .poyo-badge, body.drag-over .capsule {
+    box-shadow: 0 0 0 3.5px var(--accent), 0 12px 26px rgba(var(--accent-rgb), .32) !important;
+  }
+
+  /* ==================== 悬浮毛玻璃快捷菜单（右键触发，与横排条互斥零冲突） ==================== */
+  .ctx-menu {
+    position: absolute;
+    left: 50%; top: 70px; transform: translateX(-50%);
+    width: 262px; padding: 6px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .74);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, .66);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .78), 0 12px 30px rgba(18, 18, 32, .16);
+    display: none; flex-direction: column; gap: 2px;
+    z-index: 20;
+    animation: poyo-pop-in .18s cubic-bezier(.22, 1.25, .45, 1) both;
+  }
+  body.show-bar .ctx-menu { top: 80px; }
+  body.flip-up.show-dot .ctx-menu { top: auto; bottom: 70px; }
+  body.flip-up.show-bar .ctx-menu { top: auto; bottom: 80px; }
+  body.show-menu .ctx-menu { display: flex; }
+
+  body[data-icon-style="matte_dark"] .ctx-menu,
+  body[data-icon-style="velvet_dark"] .ctx-menu {
+    background: rgba(24, 24, 32, .74);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 36px rgba(6, 6, 12, .42);
+  }
+  .ctx-item {
+    width: 100%; border: none; background: transparent;
+    padding: 8px 11px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font: 600 12.8px/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    color: #18181b; cursor: pointer; text-align: left;
+    transition: background .14s ease, color .14s ease;
+  }
+  .ctx-item:hover { background: rgba(var(--accent-rgb), .20); color: #09090b; }
+  .ctx-item .ctx-k { font-size: 11px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
+  .ctx-item.danger { color: #e11d48; }
+  .ctx-item.danger:hover { background: rgba(225, 29, 72, .10); color: #be123c; }
+  .ctx-sep { height: 1px; background: rgba(24, 24, 34, .08); margin: 3px 8px; }
+
+  body[data-icon-style="matte_dark"] .ctx-item,
+  body[data-icon-style="velvet_dark"] .ctx-item { color: #f4f4f6; }
+  body[data-icon-style="matte_dark"] .ctx-item:hover,
+  body[data-icon-style="velvet_dark"] .ctx-item:hover { background: rgba(255, 255, 255, .11); color: #ffffff; }
+  body[data-icon-style="matte_dark"] .ctx-item.danger,
+  body[data-icon-style="velvet_dark"] .ctx-item.danger { color: #fb7185; }
+  body[data-icon-style="matte_dark"] .ctx-sep,
+  body[data-icon-style="velvet_dark"] .ctx-sep { background: rgba(255, 255, 255, .10); }
+
+  @keyframes poyo-pop-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(.94); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  }
+  @keyframes poyo-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ==================== 极清不发虚气泡（纯整数居中 + 实白底解锁 ClearType，滚动条零发糊！） ==================== */
+  .bubble {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    top: 76px;
+    width: 332px;
+    max-width: 94%;
+    box-sizing: border-box;
+    padding: 10px 42px 10px 13px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .74);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, .64);
+    box-shadow: 0 8px 22px rgba(18, 18, 32, .16),
+                0 1px 4px rgba(18, 18, 32, .08);
+    color: #16161c;
+    font: var(--bubble-font-size)/1.56 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: subpixel-antialiased;
+    text-rendering: optimizeLegibility;
+    max-height: 276px;
+    overflow-y: auto;
+    display: none;
+    z-index: 5;
+    animation: poyo-fade-in .14s ease-out;
+  }
+  .bubble-text {
+    display: block;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+  body.show-bar .bubble { top: 80px; }
+  body.show-dot .bubble { top: 70px; }
+  body.flip-up.show-dot .bubble { top: auto; bottom: 70px; }
+  body.flip-up.show-bar .bubble { top: auto; bottom: 80px; }
+  .bubble::-webkit-scrollbar { width: 5px; }
+  .bubble::-webkit-scrollbar-thumb { background: rgba(120, 120, 134, .32); border-radius: 99px; }
+  .bubble::-webkit-scrollbar-track { background: transparent; }
+  body.show-bubble .bubble { display: block; }
+
+  .bubble-x {
+    position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(244, 244, 246, .88);
+    border: 1px solid rgba(255, 255, 255, .9);
+    box-shadow: 0 1px 4px rgba(24, 24, 34, .08);
+    color: #52525b; cursor: pointer; padding: 0;
+    transition: background .16s ease, color .16s ease;
+  }
+  .bubble-tools {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    margin-top: 8px; padding-top: 6px;
+    border-top: 1px solid rgba(24, 24, 34, .06);
+    opacity: .84;
+    transition: opacity .15s ease;
+  }
+  .bubble:hover .bubble-tools, .bubble-tools:focus-within { opacity: 1; }
+  /* 游戏陪玩 / 自动陪看紧凑弹幕态：隐藏底部三按钮，气泡高度瘦身一半不挡字幕，悬停仅轻显小复制键 */
+  body.compact-bubble .bubble {
+    width: 310px;
+    padding: 8px 36px 8px 12px;
+    border-radius: 14px;
+  }
+  body.compact-bubble .bubble-tools {
+    display: none;
+    margin-top: 5px;
+    padding-top: 4px;
+  }
+  body.compact-bubble .bubble:hover .bubble-tools { display: flex; }
+  body.compact-bubble .bubble-paste,
+  body.compact-bubble .bubble-new { display: none; }
+  .bubble.is-reminder .bubble-tools,
+  .bubble.is-skydive .bubble-tools,
+  .bubble.is-file .bubble-tools,
+  .bubble.is-magic .bubble-tools,
+  .bubble.is-onboard .bubble-tools { display: none; }
+  .bubble-copy, .bubble-new, .bubble-paste {
+    height: 23px; border-radius: 99px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: #f4f4f6;
+    border: 1px solid rgba(24, 24, 34, .09);
+    color: #3f3f46; cursor: pointer; padding: 0 9px;
+    font: 600 11px/1 "Microsoft YaHei UI", sans-serif;
+    transition: background .15s ease, color .15s ease;
+  }
+  .bubble-paste {
+    background: rgba(var(--accent-rgb), .18);
+    border-color: rgba(var(--accent-rgb), .42);
+    color: var(--accent-ink);
+  }
+  .bubble-x svg, .bubble-copy svg, .bubble-paste svg { width: 12px; height: 12px; }
+  .bubble-x:hover, .bubble-copy:hover, .bubble-new:hover { background: #ffffff; color: #18181b; }
+  .bubble-paste:hover { background: var(--accent-deep); color: #ffffff; border-color: transparent; }
+
+  .bubble-remind-bar, .bubble-chips-bar {
+    display: none; flex-wrap: wrap; align-items: center; gap: 7px;
+    margin-top: 9px; padding-top: 8px;
+    border-top: 1px solid rgba(24, 24, 34, .07);
+  }
+  .bubble.is-reminder { padding-right: 40px; }
+  .bubble.is-reminder .bubble-remind-bar { display: flex; }
+  .bubble.is-file .bubble-file-bar { display: flex; }
+  .bubble.is-magic .bubble-magic-bar { display: flex; }
+  .rem-btn, .chip-btn {
+    border: 1px solid rgba(24, 24, 34, .10); background: rgba(248, 248, 250, .95);
+    color: #27272a; border-radius: 999px; padding: 4px 11px;
+    font: 600 11.8px/1.25 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    cursor: pointer; transition: transform .12s ease, background .15s ease;
+  }
+  .rem-btn.primary, .chip-btn.primary { background: var(--accent); border-color: transparent; color: #ffffff; }
+  .rem-btn:hover, .chip-btn:hover { transform: translateY(-1px); filter: brightness(.97); }
+
+  .bubble-stop-bar {
+    display: none; flex-direction: column; gap: 6px;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(24, 24, 34, .07);
+  }
+  .bubble.is-skydive .bubble-stop-bar { display: flex; }
+  .sky-prog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #27272a; }
+  .sky-prog-track { width: 100%; height: 6px; border-radius: 99px; background: rgba(24, 24, 34, .08); overflow: hidden; }
+  .sky-prog-fill { height: 100%; width: 12%; border-radius: 99px; background: linear-gradient(90deg, #ff8ec0, #9a7af6, #52e0ba); transition: width .32s ease; }
+  .stop-btn {
+    border: none; background: #ef4444; color: #ffffff;
+    border-radius: 999px; padding: 4px 12px;
+    font: 700 11.8px/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    cursor: pointer; box-shadow: 0 3px 8px rgba(239, 68, 68, .28);
+  }
+  .stop-btn:hover { background: #dc2626; }
+
+  .capsule .gbtn.off { opacity: .42; }
+
+  .inputrow {
+    position: absolute; left: 50%; top: 78px; transform: translateX(-50%);
+    width: 384px; height: 46px;
+    border-radius: 999px; display: none; align-items: center; gap: 8px;
+    padding: 0 8px 0 18px;
+    box-sizing: border-box;
+    animation: poyo-pop-in .18s cubic-bezier(.22, 1.18, .45, 1) both;
+  }
+  body.show-dot .inputrow { top: 70px; }
+  body.flip-up.show-dot .inputrow { top: auto; bottom: 70px; }
+  body.flip-up.show-bar .inputrow { top: auto; bottom: 78px; }
+  body.show-input .inputrow { display: flex; }
+  .inputrow input {
+    flex: 1; border: none; outline: none; background: transparent; min-width: 0;
+    font: 13.8px "Microsoft YaHei UI", "Segoe UI", sans-serif; color: #18181b;
+  }
+  .inputrow input::placeholder { color: #71717a; }
+  .inputrow .send { width: 34px; height: 34px; }
+  .inputrow .send svg { width: 16px; height: 16px; }
+</style>
+</head>
+<body data-icon-style="matte_light">
+ <div id="stage">
+  <div class="capsule" role="toolbar" aria-label="POYO">
+    <div class="avatar" id="capsuleAvatar" title="单击收起成单圆 · 右键快捷菜单 · F9 说话">
+      <div class="ball"></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="gbtn" data-act="ptt" title="说话写字" aria-label="说话写字">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>
+    </button>
+    <button class="gbtn" data-act="ask" title="打字输入" aria-label="打字输入">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+    <button class="gbtn" data-act="doodle" title="涂鸦画板（右键清屏 / Esc 退出）" aria-label="涂鸦画板">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15.5c2-4.5 4 1 6-2.5 1.6-2.8 3.4.6 5.5-1.6 1.5-1.6 3-1 4.5-.4"/><circle cx="6.5" cy="19.5" r="0.6" fill="currentColor"/><circle cx="12" cy="20" r="0.6" fill="currentColor"/><circle cx="17.5" cy="19.5" r="0.6" fill="currentColor"/></svg>
+    </button>
+    <button class="gbtn" data-act="speak" title="播报开关" aria-label="播报开关">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18.2 7a8 8 0 0 1 0 10"/></svg>
+    </button>
+    <button class="gbtn" data-act="settings" title="后台设置与说明书" aria-label="后台设置与说明书">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="xbtn" data-act="collapse" title="收起成单圆" aria-label="收起成单圆">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="inputrow" id="inputrow">
+    <input id="typein" type="text" autocomplete="off"
+           placeholder="直接打字问我，或让我帮你改写、操作电脑…">
+    <button class="gbtn send" id="sendbtn" title="发送" aria-label="发送">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
+    </button>
+  </div>
+
+  <div class="ctx-menu" id="ctxMenu" role="menu">
+    <button class="ctx-item" data-menu="ask" type="button"><span>打字提问</span><span class="ctx-k">回车发送</span></button>
+    <button class="ctx-item" data-menu="magic" type="button"><span>翻译 / 解释选中文字</span><span class="ctx-k">Ctrl+Shift+Q</span></button>
+    <button class="ctx-item" data-menu="toggle_view" type="button"><span id="ctxToggleLbl">展开快捷工具条</span><span class="ctx-k">单击单圆</span></button>
+    <button class="ctx-item" data-menu="doodle" type="button"><span>涂鸦画板</span><span class="ctx-k" id="ctxDoodleKey">Ctrl+Shift+D</span></button>
+    <button class="ctx-item" data-menu="game_companion" type="button"><span>游戏陪玩模式</span><span class="ctx-k" id="ctxGameLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="watch" type="button"><span>自动陪看（剧情 / 视频）</span><span class="ctx-k" id="ctxWatchLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="cycle_style" type="button"><span>换个球球质感 ↻</span><span class="ctx-k" id="ctxStyleLbl">瓷白</span></button>
+    <button class="ctx-item" data-menu="settings" type="button"><span>打开后台设置</span><span class="ctx-k">皮肤 / 记忆</span></button>
+    <button class="ctx-item" data-menu="toggle_lang" type="button"><span id="ctxLangLbl">切换语言 (EN)</span><span class="ctx-k" id="ctxLangKey">中文 / EN</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger" data-menu="exit" type="button"><span>退出 POYO</span></button>
+  </div>
+
+  <div class="bubble" id="bubble">
+    <span class="bubble-text" id="bubbleText" data-no-i18n="1"></span>
+    <div class="bubble-remind-bar" id="bubbleRemindBar">
+      <button class="rem-btn primary" id="remAckBtn" type="button">知道了</button>
+      <button class="rem-btn" id="remSnoozeBtn" type="button">5 分钟后再提醒</button>
+    </div>
+    <div class="bubble-stop-bar" id="bubbleStopBar">
+      <div class="sky-prog-row">
+        <span id="skyStepTxt">正在准备操控…</span>
+        <button class="stop-btn" id="skydiveStopBtn" type="button">立刻停止操控</button>
+      </div>
+      <div class="sky-prog-track"><div class="sky-prog-fill" id="skyProgFill"></div></div>
+      <span style="font-size:11px;color:#71717a;">按 Esc 或点上方红色按钮可随时停手</span>
+    </div>
+    <div class="bubble-chips-bar bubble-file-bar" id="bubbleFileBar">
+      <button class="chip-btn primary" data-file-q="请用大白话帮我总结这份文件的核心重点。" type="button">总结重点</button>
+      <button class="chip-btn" data-file-q="请提取这份文件里的待办事项、关键数据或表格信息。" type="button">提取待办/数据</button>
+      <button class="chip-btn" id="fileClearBtn" type="button">移除文件</button>
+    </div>
+    <div class="bubble-chips-bar bubble-magic-bar" id="bubbleMagicBar">
+      <button class="chip-btn primary" data-magic="explain" type="button">大白话解释</button>
+      <button class="chip-btn" data-magic="translate" type="button">翻译</button>
+      <button class="chip-btn" data-magic="polish" type="button">润色改写</button>
+      <button class="chip-btn" data-magic="memory" type="button">存进记忆卡</button>
+    </div>
+    <div class="bubble-chips-bar bubble-onboard-bar" id="bubbleOnboardBar">
+      <button class="chip-btn primary" id="onboardOpenSettingsBtn" type="button">打开设置填钥匙</button>
+    </div>
+    <div class="bubble-tools" id="bubbleTools">
+      <button class="bubble-paste" id="bubblePaste" type="button" title="一键贴进刚才的输入框">贴进输入框</button>
+      <button class="bubble-copy" id="bubbleCopy" type="button" title="复制到剪贴板" aria-label="复制气泡内容"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 复制</button>
+      <button class="bubble-new" id="bubbleNewTopic" type="button" title="开启新话题（清空刚才几轮记忆）">新话题</button>
+    </div>
+    <button class="bubble-x" id="bubbleX" type="button" title="关闭" aria-label="关闭气泡"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <div class="orb" id="orb" title="POYO · 单击舒展工具条 · 右键打开快捷菜单 · F9 说话" aria-label="POYO">
+    <div class="ball"></div>
+  </div>
+ </div>
+
+<script>
+(function () {
+  var HUMAN_ERR = {
+    proxy: '网络代理刚才波动了一下，再试一次就好啦。',
+    timeout: '这次响应有点慢，稍微等两秒再问我吧。',
+    default: '刚才开小差没连上，再试一次看看～'
+  };
+  window.__buddyHumanErr = HUMAN_ERR;
+  function humanErrFor(status, raw) {
+    var lower = (raw || '').toLowerCase();
+    if (lower.indexOf('proxy') >= 0) return HUMAN_ERR.proxy;
+    if (status === 504) return HUMAN_ERR.timeout;
+    return HUMAN_ERR.default;
+  }
+  function callApi(name, args) {
+    return fetch('/api/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ args: args || [] })
+    }).then(function (r) {
+      return r.text().then(function (raw) { return { status: r.status, raw: raw }; });
+    }, function () {
+      throw new Error(HUMAN_ERR.default);
+    }).then(function (x) {
+      var j = null;
+      try { j = JSON.parse(x.raw); } catch (e) { }
+      if (!j || typeof j !== 'object') {
+        console.error('[non-json]', name, x.status, (x.raw || '').slice(0, 300));
+        throw new Error(humanErrFor(x.status, x.raw));
+      }
+      if (!j.ok) throw new Error(j.human_error || j.error || HUMAN_ERR.default);
+      return j.result;
+    });
+  }
+  window.__buddyCallApi = callApi;
+
+  var dragReq = 0;
+  var dragPending = {};
+  var dragging = false;
+  function hostPost(obj) {
+    if (window.buddyHost) {
+      try { window.buddyHost.post(obj); } catch (e) { }
+    }
+  }
+  window.__buddyHostPost = hostPost;
+  if (window.buddyHost) {
+    window.buddyHost.onMessage(function (m) {
+      m = m || {};
+      if (m.type === 'winpos' && dragPending[m.req]) {
+        var p = dragPending[m.req];
+        delete dragPending[m.req];
+        p(m);
+      } else if (m.type === 'state' && window.buddyHostState) {
+        window.buddyHostState(m);
+      } else if (m.type === 'layout_hints' && window.__buddyApplyLayoutHints) {
+        window.__buddyApplyLayoutHints(m);
+      } else if (m.type === 'cmd' && window.__buddyHostCmd) {
+        window.__buddyHostCmd(m);
+      } else if (m.type === 'system_resume') {
+        if (window.__buddyReconnectSSE) window.__buddyReconnectSSE();
+        if (window.__buddySyncState) window.__buddySyncState();
+      }
+    });
+  }
+
+  var rawApi = {
+      ping: function () { return callApi('ping', []); },
+      ptt_toggle: function () { return callApi('ptt_toggle', []); },
+      ptt_retry: function () { return callApi('ptt_retry', []); },
+      toggle_speak: function () { return callApi('toggle_speak', []); },
+      type_submit: function (t) { return callApi('type_submit', [t]); },
+      state: function () { return callApi('state', []); },
+      clear_bubble: function () { return callApi('clear_bubble', []); },
+      doodle_toggle: function () { return callApi('doodle_toggle', []); },
+      game_companion_toggle: function () { return callApi('game_companion_toggle', []); },
+      watch_toggle: function () { return callApi('watch_toggle', []); },
+      watch_start: function () { return callApi('watch_start', []); },
+      watch_stop: function () { return callApi('watch_stop', []); },
+      input_mode: function (o) { return callApi('input_mode', [!!o]); },
+      point_at: function (q) { return callApi('point_at', [q]); },
+      cancel: function () { return callApi('cancel', []); },
+      collapse: function () { return callApi('collapse', []); },
+      expand: function () { return callApi('expand', []); },
+      drag_ended: function () { return callApi('drag_ended', []); },
+      sync_state: function () { return callApi('sync_state', []); },
+      clear_context: function () { return callApi('clear_context', []); },
+      settings_save: function (p) { return callApi('settings_save', [p || {}]); },
+      set_lang: function (code) { return callApi('set_lang', [code || 'auto']); },
+      reminders_ack: function (id) { return callApi('reminders_ack', [id]); },
+      reminders_snooze: function (id, m) { return callApi('reminders_snooze', [id, m || 5]); },
+      attach_file: function (p) { return callApi('attach_file', [p]); },
+      ask_attached: function (q) { return callApi('ask_attached', [q || '']); },
+      clear_attached: function () { return callApi('clear_attached', []); },
+      copy_text: function (t) { return callApi('copy_text', [t || '']); },
+      paste_bubble_text: function (t) { return callApi('paste_bubble_text', [t || '']); },
+      selection_magic_trigger: function () { return callApi('selection_magic_trigger', []); },
+      selection_magic_run: function (act) { return callApi('selection_magic_run', [act || 'explain']); },
+      drag_begin: function () {
+        dragging = true;
+        var req = ++dragReq;
+        return new Promise(function (resolve) {
+          dragPending[req] = function (m) {
+            resolve({ ok: true, x: m.x, y: m.y,
+                      scale: m.scale || 1, scale_y: m.scale_y || m.scale || 1 });
+          };
+          hostPost({ op: 'drag_begin', req: req });
+          setTimeout(function () {
+            if (dragPending[req]) {
+              delete dragPending[req];
+              resolve({ ok: false, note: '宿主未回窗位' });
+            }
+          }, 800);
+        });
+      },
+      drag_move: function (x, y) {
+        hostPost({ op: 'move', x: Math.round(x), y: Math.round(y) });
+        return Promise.resolve({ ok: true });
+      }
+  };
+  window.pywebview = {
+    api: (typeof Proxy === 'function')
+      ? new Proxy(rawApi, {
+          get: function (target, prop) {
+            if (prop in target) return target[prop];
+            if (typeof prop === 'string' && prop[0] !== '_' && prop !== 'then') {
+              return function () {
+                return callApi(prop, Array.prototype.slice.call(arguments));
+              };
+            }
+            return undefined;
+          }
+        })
+      : rawApi
+  };
+  document.addEventListener('mouseup', function () {
+    if (dragging) {
+      dragging = false;
+      callApi('drag_ended', []).catch(function () { });
+    }
+  }, true);
+
+  var es = null;
+  var esReconnectTimer = null;
+  function connectSSE() {
+    if (esReconnectTimer) { clearTimeout(esReconnectTimer); esReconnectTimer = null; }
+    if (es) { try { es.close(); } catch (e) { } es = null; }
+    es = new EventSource('/events');
+    es.addEventListener('open', function () {
+      if (window.__buddySyncState) window.__buddySyncState();
+    });
+    es.onmessage = function (ev) {
+      try {
+        var m = JSON.parse(ev.data);
+        var fn = window[m.fn];
+        if (typeof fn === 'function') fn.apply(null, m.args || []);
+      } catch (e) { }
+    };
+    es.onerror = function () {
+      if (es && es.readyState === 2 && !esReconnectTimer) {
+        esReconnectTimer = setTimeout(connectSSE, 1500);
+      }
+    };
+  }
+  window.__buddyReconnectSSE = connectSSE;
+  connectSSE();
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      window.dispatchEvent(new Event('pywebviewready'));
+    }, 80);
+  });
+})();
+</script>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var STYLE_ORDER = ['matte_light', 'matte_dark', 'velvet_light', 'velvet_dark', 'pop_ink'];
+  var STYLE_LABELS = { matte_light: '瓷白', matte_dark: '炭黑', velvet_light: '奶油流光', velvet_dark: '星夜流光', pop_ink: '波普墨边' };
+
+  var S = {
+    view: params.get('state') === 'bar' ? 'bar' : 'dot',
+    panel: 'none', // none | input | bubble | menu（天然互斥，绝不冲突）
+    activity: 'idle',
+    bubble: '',
+    speak: false,
+    iconStyle: 'matte_light',
+    reminder: null,
+    skydiveActive: false,
+    skydiveProgress: null,
+    attachedFile: null,
+    magicSel: null,
+    onboardKey: false,
+    gameCompanion: false,
+    watchActive: false,
+    autoCloseSec: 20,
+    autoCloseGameOnly: false
+  };
+  window.__buddyState = S;
+
+  var bubbleEl = document.getElementById('bubble');
+  var bubbleTextEl = document.getElementById('bubbleText');
+  var bubbleXEl = document.getElementById('bubbleX');
+  var bubbleCopyEl = document.getElementById('bubbleCopy');
+  var remAckBtn = document.getElementById('remAckBtn');
+  var remSnoozeBtn = document.getElementById('remSnoozeBtn');
+  var skydiveStopBtn = document.getElementById('skydiveStopBtn');
+  var skyStepTxt = document.getElementById('skyStepTxt');
+  var skyProgFill = document.getElementById('skyProgFill');
+  var inputEl = document.getElementById('typein');
+  var speakBtn = document.querySelector('[data-act="speak"]');
+  var ctxToggleLbl = document.getElementById('ctxToggleLbl');
+  var ctxStyleLbl = document.getElementById('ctxStyleLbl');
+  var ctxGameLbl = document.getElementById('ctxGameLbl');
+  var ctxWatchLbl = document.getElementById('ctxWatchLbl');
+  var ctxDoodleKey = document.getElementById('ctxDoodleKey');
+  S.hotkeys = { start_key: 'F9', stop_key: 'F10', doodle_key: 'CommandOrControl+Shift+D', magic_key: 'CommandOrControl+Shift+Q' };
+  function fmtKey(k) { return String(k || '').replace(/CommandOrControl/g, 'Ctrl'); }
+  function refreshHotkeyTooltips() {
+    var sk = fmtKey((S.hotkeys && S.hotkeys.start_key) || 'F9');
+    var dk = fmtKey((S.hotkeys && S.hotkeys.doodle_key) || 'Ctrl+Shift+D');
+    if (ctxDoodleKey) ctxDoodleKey.textContent = dk;
+    var orbEl = document.getElementById('orb');
+    if (orbEl) {
+      orbEl.title = S.gameCompanion
+        ? ('POYO 游戏陪玩中 · 直接说话看屏陪聊（免 ' + sk + ' · 零操控防封号）')
+        : ('POYO · 单击舒展工具条 · 右键打开快捷菜单 · ' + sk + ' 说话');
+    }
+    var capEl = document.getElementById('capsuleAvatar');
+    if (capEl) capEl.title = '单击收起成单圆 · 右键快捷菜单 · ' + sk + ' 说话';
+  }
+  window.buddyReloadHotkeys = function (hk) {
+    if (hk && typeof hk === 'object') {
+      S.hotkeys = Object.assign({}, S.hotkeys, hk);
+      refreshHotkeyTooltips();
+    }
+  };
+
+  var layoutTimer = null;
+  function scheduleLayout() {
+    if (layoutTimer) return;
+    layoutTimer = setTimeout(function () { layoutTimer = null; layout(); }, 32);
+  }
+
+  window.__buddyApplyLayoutHints = function (m) {
+    if (!m) return;
+    if (typeof m.orbLeft === 'number') {
+      document.documentElement.style.setProperty('--orb-left', Math.max(0, Math.round(m.orbLeft)) + 'px');
+    }
+    document.body.classList.toggle('flip-up', !!m.flipUp);
+  };
+
+  function compute() {
+    var topGap = S.view === 'dot' ? 72 : 82;
+    if (S.panel === 'bubble') {
+      var bh = bubbleEl ? Math.min(Math.max(bubbleEl.offsetHeight, 40), 290) : 48;
+      var bw = S.view === 'bar' ? 432 : 390;
+      return { mode: 'bubble', w: bw, h: topGap + bh + 48 + 16, hasPanel: true };
+    }
+    if (S.panel === 'menu') {
+      var mEl = document.getElementById('ctxMenu');
+      var mh = (mEl && mEl.offsetHeight) ? Math.max(mEl.offsetHeight, 260) : 336;
+      var mw = S.view === 'bar' ? 432 : 322;
+      return { mode: 'menu', w: mw, h: topGap + mh + 48 + 20, hasPanel: true };
+    }
+    if (S.panel === 'input') {
+      return { mode: 'input', w: 432, h: topGap + 48 + 48 + 12, hasPanel: true };
+    }
+    if (S.view === 'dot') return { mode: 'dot', w: 106, h: 106, hasPanel: false };
+    return { mode: 'bar', w: 432, h: 118, hasPanel: false };
+  }
+
+  function layout() {
+    var g = compute();
+    window.__buddyHostPost({ op: 'resize', w: g.w, h: g.h, anchor: 'tc', mode: g.mode, hasPanel: g.hasPanel });
+    if (g.mode === 'bubble' || g.mode === 'menu') {
+      setTimeout(function () {
+        var g2 = compute();
+        if (g2.mode === g.mode && Math.abs(g2.h - g.h) > 4) layout();
+      }, 90);
+    }
+  }
+  window.__buddyLayout = layout;
+
+  var prevView = S.view;
+  var morphTimer = null;
+  function triggerMorph(fromV, toV) {
+    if (fromV === toV) return;
+    var b = document.body;
+    b.classList.remove('morph-expand', 'morph-collapse', 'morph-land');
+    void b.offsetWidth;
+    if (morphTimer) clearTimeout(morphTimer);
+    if (toV === 'bar') {
+      b.classList.add('morph-expand');
+      morphTimer = setTimeout(function () { b.classList.remove('morph-expand'); }, 360);
+    } else {
+      b.classList.add('morph-land');
+      morphTimer = setTimeout(function () { b.classList.remove('morph-land'); }, 320);
+    }
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function renderRichBubble(raw) {
+    if (!raw) return '';
+    var lines = String(raw).split(/\r?\n/);
+    return lines.map(function (ln) {
+      var trimmed = ln.trim();
+      var isBullet = /^([-*•])\s+(.+)$/.exec(trimmed);
+      var body = isBullet ? isBullet[2] : ln.replace(/^\s*#{1,3}\s+/, '');
+      var safe = escHtml(body)
+        .replace(/`([^`\n]+)`/g, '<code class="b-code">$1</code>')
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      return isBullet ? ('<span class="b-li">' + safe + '</span>') : safe;
+    }).join('<br>');
+  }
+
+  function render() {
+    var b = document.body;
+    var viewChanged = S.view !== prevView;
+    var oldV = prevView;
+    prevView = S.view;
+
+    b.classList.toggle('show-dot', S.view === 'dot');
+    b.classList.toggle('show-bar', S.view !== 'dot');
+    b.classList.toggle('show-input', S.panel === 'input');
+    b.classList.toggle('show-bubble', S.panel === 'bubble');
+    b.classList.toggle('show-menu', S.panel === 'menu');
+    b.classList.toggle('act-listening', S.activity === 'listening');
+    b.classList.toggle('act-thinking', S.activity === 'thinking');
+    b.classList.toggle('act-error', S.activity === 'error');
+    b.classList.toggle('act-skydive', !!S.skydiveActive);
+    b.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
+
+    if (viewChanged) triggerMorph(oldV, S.view);
+
+    if (ctxToggleLbl) ctxToggleLbl.textContent = S.view === 'dot' ? '展开快捷工具条' : '收起成单个圆';
+    if (ctxStyleLbl) ctxStyleLbl.textContent = STYLE_LABELS[S.iconStyle] || '瓷白';
+
+    if (bubbleTextEl) bubbleTextEl.innerHTML = renderRichBubble(S.bubble || '');
+    if (bubbleEl) {
+      bubbleEl.classList.toggle('is-reminder', !!S.reminder);
+      bubbleEl.classList.toggle('is-skydive', !!S.skydiveActive);
+      bubbleEl.classList.toggle('is-file', !!S.attachedFile);
+      bubbleEl.classList.toggle('is-magic', !!S.magicSel);
+      bubbleEl.classList.toggle('is-onboard', !!S.onboardKey);
+    }
+    if (S.skydiveProgress && S.skydiveProgress.active) {
+      var stp = Number(S.skydiveProgress.step || 0);
+      var mx = Number(S.skydiveProgress.max_steps || 12);
+      var pct = Math.min(100, Math.max(12, Math.round((stp / Math.max(1, mx)) * 100)));
+      if (skyStepTxt) skyStepTxt.textContent = stp > 0 ? ('正在执行第 ' + stp + ' 步…') : '正在准备操作…';
+      if (skyProgFill) skyProgFill.style.width = pct + '%';
+      document.documentElement.style.setProperty('--sky-pct', pct + '%');
+    }
+    if (speakBtn) {
+      speakBtn.classList.toggle('off', !S.speak);
+      speakBtn.title = S.speak ? '语音播报已开启（点我静音）' : '默认静音中（点我开启语音播报）';
+      var wantMuted = !S.speak;
+      if (speakBtn.dataset.muted !== String(wantMuted)) {
+        speakBtn.dataset.muted = String(wantMuted);
+        speakBtn.innerHTML = wantMuted
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18.2 7a8 8 0 0 1 0 10"/></svg>';
+      }
+    }
+    scheduleLayout();
+  }
+  var bubbleAutoTimer = null;
+  var bubbleHovered = false;
+  function clearBubbleAutoTimer() {
+    if (bubbleAutoTimer) { clearTimeout(bubbleAutoTimer); bubbleAutoTimer = null; }
+  }
+  function scheduleBubbleAutoClose() {
+    clearBubbleAutoTimer();
+    if (S.panel !== 'bubble' || !(S.bubble || '').trim()) return;
+    if (!S.autoCloseSec || S.autoCloseSec <= 0) return;
+    if (bubbleHovered) return;
+    if (S.activity === 'thinking' || S.activity === 'listening') return;
+    if (S.skydiveActive || S.reminder || S.attachedFile || S.magicSel || S.onboardKey) return;
+    if (S.autoCloseGameOnly && !S.gameCompanion && !S.watchActive) return;
+    bubbleAutoTimer = setTimeout(function () {
+      bubbleAutoTimer = null;
+      if (S.panel === 'bubble' && !bubbleHovered && S.activity !== 'thinking' && !S.skydiveActive && !S.reminder) {
+        closeBubble();
+      }
+    }, S.autoCloseSec * 1000);
+  }
+  if (bubbleEl) {
+    bubbleEl.addEventListener('mouseenter', function () { bubbleHovered = true; clearBubbleAutoTimer(); });
+    bubbleEl.addEventListener('mouseleave', function () { bubbleHovered = false; scheduleBubbleAutoClose(); });
+  }
+
+  function setState(p) {
+    for (var k in p) S[k] = p[k];
+    render();
+    scheduleBubbleAutoClose();
+  }
+  window.__buddySetState = setState;
+
+  function api() { return (window.pywebview && window.pywebview.api) || null; }
+  function focusInput() { setTimeout(function () { if (inputEl) inputEl.focus(); }, 65); }
+
+  /* 优雅带收拢动效的收起（同时清理孤立打字框/菜单，但保留正在看的回答气泡） */
+  var collapsingLock = false;
+  function smoothCollapse() {
+    if (S.view === 'dot' || collapsingLock) return;
+    collapsingLock = true;
+    var nextPanel = (S.panel === 'bubble') ? 'bubble' : 'none';
+    if (S.panel === 'input') {
+      var a0 = api();
+      if (a0 && a0.input_mode) a0.input_mode(false);
+    }
+    document.body.classList.add('morph-collapse');
+    setTimeout(function () {
+      document.body.classList.remove('morph-collapse');
+      collapsingLock = false;
+      setState({ view: 'dot', panel: nextPanel });
+      var a = api();
+      if (a && a.collapse) a.collapse().catch(function () { });
+    }, 125);
+  }
+  function smoothExpand() {
+    if (S.view === 'bar') return;
+    var nextPanel = (S.panel === 'menu') ? 'none' : S.panel;
+    setState({ view: 'bar', panel: nextPanel });
+    var a = api();
+    if (a && a.expand) a.expand().catch(function () { });
+  }
+
+  window.__buddyHostCmd = function (m) {
+    if (!m) return;
+    if (m.act === 'close_menu' && S.panel === 'menu') {
+      setState({ panel: 'none' });
+    } else if (m.act === 'toggle_view') {
+      if (S.view === 'dot') smoothExpand();
+      else smoothCollapse();
+    } else if (m.act === 'ask') {
+      onPenClick();
+    }
+  };
+
+  var BUBBLE_BAD = ['"candidates"', '"content"', '"parts"', 'promptTokensDetails',
+                    'thoughtsTokenCount', 'finishReason', 'Traceback', 'usageMetadata'];
+  function bubbleSafe(t) {
+    if (!t) return t;
+    for (var i = 0; i < BUBBLE_BAD.length; i++) {
+      if (t.indexOf(BUBBLE_BAD[i]) >= 0) return '整理没成功，再说一次试试';
+    }
+    if (/^\s*\{/.test(t) && t.indexOf('"') >= 0) return '整理没成功，再说一次试试';
+    return t;
+  }
+
+  var lastSeq = 0;
+  var closedBubbleText = '';
+  var closedBubbleSeq = -1;
+  var thinkWatchdog = null;
+  var slowThinkTimer = null;
+  var thinkingSince = 0;
+  var lastThinkBubble = '';
+  function noteSeq(seq) { if (typeof seq === 'number' && seq > lastSeq) lastSeq = seq; }
+  function clearWatchdog() {
+    if (thinkWatchdog) { clearTimeout(thinkWatchdog); thinkWatchdog = null; }
+    if (slowThinkTimer) { clearTimeout(slowThinkTimer); slowThinkTimer = null; }
+    thinkingSince = 0;
+    lastThinkBubble = '';
+  }
+  function armWatchdog() {
+    if (thinkWatchdog) { clearTimeout(thinkWatchdog); thinkWatchdog = null; }
+    if (!thinkingSince) thinkingSince = Date.now();
+    if (!slowThinkTimer) {
+      slowThinkTimer = setTimeout(function () {
+        slowThinkTimer = null;
+        var curB = String(S.bubble || '').trim();
+        if (S.activity === 'thinking' && (!curB || curB === '思考中…' || curB === '整理中…' || curB === '整理中...')) {
+          var slowMsg = (window.POYO_I18N && POYO_I18N.isEn())
+            ? 'Network is a bit slow, reconnecting…'
+            : '网络有点慢，正在重连…';
+          setState({ panel: 'bubble', bubble: slowMsg });
+        }
+      }, 10000);
+    }
+    thinkWatchdog = setTimeout(syncStateFromServer, 12000);
+  }
+
+  function applySnapshot(snap) {
+    if (!snap) return;
+    if (typeof snap.seq === 'number') {
+      if (snap.seq < lastSeq) return;
+      lastSeq = snap.seq;
+    }
+    var nextAct = snap.activity || 'idle';
+    if (typeof snap.bubble === 'string' && snap.bubble.trim()) {
+      if (snap.bubble === closedBubbleText && typeof snap.seq === 'number' && snap.seq <= closedBubbleSeq) {
+        if (nextAct !== 'thinking') {
+          setState({ activity: nextAct });
+          clearWatchdog();
+        }
+        return;
+      }
+      // 严禁在后端仍处于 thinking（如联网长文写作中）时强行重置为 idle 导致思考动效提前消失！
+      setState({ panel: 'bubble', bubble: bubbleSafe(snap.bubble), activity: nextAct });
+      if (nextAct === 'thinking') armWatchdog();
+      else clearWatchdog();
+      return;
+    }
+    if (nextAct !== 'thinking') {
+      setState({ activity: nextAct });
+      clearWatchdog();
+    } else if (S.activity !== 'thinking') {
+      setState({ activity: 'thinking' });
+      armWatchdog();
+    }
+  }
+  window.__buddyApplySnapshot = applySnapshot;
+
+  function syncStateFromServer() {
+    var a = api();
+    if (!a || !a.state) {
+      if (S.activity === 'thinking') {
+        setState({ activity: 'idle', panel: 'bubble', bubble: '刚才响应超时了，再问我一次就好啦。' });
+      }
+      return;
+    }
+    a.state().then(function (snap) {
+      if (snap && typeof snap.seq === 'number' && snap.seq >= lastSeq) {
+        applySnapshot(snap);
+        var curBub = String((snap && snap.bubble) || S.bubble || '').trim();
+        if (curBub && curBub !== lastThinkBubble) {
+          lastThinkBubble = curBub;
+          if (curBub !== '整理中…' && curBub !== '整理中...') thinkingSince = Date.now();
+        }
+        var elapsed = thinkingSince ? (Date.now() - thinkingSince) : 0;
+        var isWaitText = (curBub === '整理中…' || curBub === '整理中...' || curBub === '思考中…' || curBub === '网络有点慢，正在重连…' || curBub === 'Network is a bit slow, reconnecting…' || !curBub);
+        var stuckEarly = isWaitText && elapsed > 24000;
+        var stuckHard = elapsed > 95000;
+        if (snap.activity === 'thinking') {
+          if (stuckEarly || stuckHard) {
+            clearWatchdog();
+            window.__buddyRetry = true;
+            setState({ activity: 'idle', panel: 'bubble', bubble: '这次网络卡了一下，点气泡或按 F9 再问我一次就好啦～' });
+          } else {
+            armWatchdog();
+          }
+        } else if (S.activity === 'thinking' && !(snap.bubble || '').trim()) {
+          clearWatchdog();
+          setState({ activity: 'idle', panel: 'bubble', bubble: '刚才响应超时了，再问我一次就好啦。' });
+        }
+      } else if (S.activity === 'thinking') {
+        var el2 = thinkingSince ? (Date.now() - thinkingSince) : 0;
+        if (el2 > 24000) {
+          clearWatchdog();
+          window.__buddyRetry = true;
+          setState({ activity: 'idle', panel: 'bubble', bubble: '这次网络卡了一下，点气泡或按 F9 再问我一次就好啦～' });
+        } else {
+          armWatchdog();
+        }
+      }
+    }).catch(function (e) {
+      console.error('[state-sync]', e && e.message);
+      if (S.activity === 'thinking') setState({ activity: 'idle' });
+    });
+  }
+  window.__buddySyncState = syncStateFromServer;
+
+  window.buddySetBubble = function (text, seq) {
+    noteSeq(seq);
+    text = bubbleSafe(text);
+    if (text) {
+      if (text !== closedBubbleText) closedBubbleText = '';
+      setState({ panel: 'bubble', bubble: text, reminder: null, attachedFile: null, magicSel: null });
+      clearWatchdog();
+      if (S.activity === 'thinking') armWatchdog();
+    }
+    else if (S.panel === 'bubble') setState({ panel: 'none', bubble: '', reminder: null, attachedFile: null, magicSel: null });
+    else setState({ bubble: '', reminder: null, attachedFile: null, magicSel: null });
+  };
+  window.buddyShowReminder = function (item) {
+    if (!item) return;
+    var title = '到点提醒：' + (item.content || '待办事项');
+    if (item.when) title += '\n时间：' + String(item.when).replace('T', ' ');
+    closedBubbleText = '';
+    setState({ panel: 'bubble', bubble: title, reminder: item, attachedFile: null, magicSel: null, activity: 'idle' });
+    clearWatchdog();
+  };
+  window.buddyShowAttachedFile = function (info) {
+    if (!info) { setState({ attachedFile: null }); return; }
+    closedBubbleText = '';
+    setState({
+      panel: 'bubble',
+      bubble: '已收到 ' + (info.preview || info.name) + '\n按语音键提问、右键打字，或点下方按钮一键处理：',
+      attachedFile: info, reminder: null, magicSel: null, activity: 'idle'
+    });
+  };
+  window.buddyShowSelectionMagic = function (info) {
+    if (!info) return;
+    closedBubbleText = '';
+    setState({
+      panel: 'bubble',
+      bubble: (info.from_clip ? '已读取刚复制的' : '已选中') + '（' + (info.chars || 0) + ' 字）：「' + (info.preview || '') + '…」\n想让我怎么处理这段文字？',
+      magicSel: info, reminder: null, attachedFile: null, activity: 'idle'
+    });
+  };
+
+  window.__buddyRetry = false;
+  window.buddySetRetry = function (avail) {
+    window.__buddyRetry = !!avail;
+    if (bubbleEl) {
+      bubbleEl.style.cursor = avail ? 'pointer' : '';
+      bubbleEl.title = avail ? '点这里重试' : '';
+    }
+  };
+  function closeBubble() {
+    clearWatchdog();
+    if (window.__buddyRetry) window.buddySetRetry(false);
+    closedBubbleText = S.bubble || '';
+    closedBubbleSeq = lastSeq + 1;
+    setState({ panel: 'none', bubble: '', reminder: null, attachedFile: null, magicSel: null, onboardKey: false,
+               activity: S.activity === 'listening' ? 'listening' : 'idle' });
+    var a = api();
+    if (a && a.clear_bubble) a.clear_bubble().catch(function () { });
+  }
+  window.__buddyCloseBubble = closeBubble;
+  window.buddySetActivity = function (mode, seq) {
+    noteSeq(seq);
+    mode = mode || 'idle';
+    setState({ activity: mode });
+    if (mode === 'thinking') armWatchdog();
+    else clearWatchdog();
+  };
+  window.buddySetRecording = function (on) { if (on) setState({ activity: 'listening' }); };
+  window.buddySetSpeak = function (on) { setState({ speak: !!on }); };
+
+  /* 分句流式音频队列播放器（支持 Chromium setSinkId 定向输出到用户指定的耳机/音箱） */
+  var ttsAudioEl = new Audio();
+  var ttsQueue = [];
+  var ttsPlaying = false;
+  var ttsActiveGen = -1;
+
+  async function resolveAudioSinkId(deviceName) {
+    var want = String(deviceName || '').trim().toLowerCase();
+    if (!want || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return '';
+    try {
+      var devs = await navigator.mediaDevices.enumerateDevices();
+      var outs = devs.filter(function (d) { return d.kind === 'audiooutput'; });
+      var exact = outs.find(function (d) { return String(d.label || '').toLowerCase() === want; });
+      if (exact) return exact.deviceId;
+      var fuzzy = outs.find(function (d) {
+        var lb = String(d.label || '').toLowerCase();
+        return lb && (lb.indexOf(want) >= 0 || want.indexOf(lb) >= 0);
+      });
+      return fuzzy ? fuzzy.deviceId : '';
+    } catch (e) { return ''; }
+  }
+
+  async function pumpTtsQueue() {
+    if (ttsPlaying || !ttsQueue.length) return;
+    var item = ttsQueue.shift();
+    if (!item || (ttsActiveGen >= 0 && item.gen < ttsActiveGen)) {
+      pumpTtsQueue();
+      return;
+    }
+    ttsPlaying = true;
+    try {
+      if (typeof ttsAudioEl.setSinkId === 'function') {
+        var sid = await resolveAudioSinkId(item.device);
+        try { await ttsAudioEl.setSinkId(sid || 'default'); } catch (e) { }
+      }
+      ttsAudioEl.src = item.url + '?t=' + Date.now();
+      await ttsAudioEl.play();
+    } catch (e) {
+      ttsPlaying = false;
+      pumpTtsQueue();
+    }
+  }
+  ttsAudioEl.addEventListener('ended', function () { ttsPlaying = false; pumpTtsQueue(); });
+  ttsAudioEl.addEventListener('error', function () { ttsPlaying = false; pumpTtsQueue(); });
+
+  window.buddyStopTtsAudio = function () {
+    ttsQueue = [];
+    ttsPlaying = false;
+    try { ttsAudioEl.pause(); ttsAudioEl.removeAttribute('src'); ttsAudioEl.load(); } catch (e) { }
+  };
+  window.buddyPlayTtsAudio = function (info) {
+    if (!info || !info.url) return;
+    var g = typeof info.gen === 'number' ? info.gen : 0;
+    if (g > ttsActiveGen) {
+      ttsActiveGen = g;
+      ttsQueue = [];
+      try { ttsAudioEl.pause(); } catch (e) { }
+      ttsPlaying = false;
+    } else if (g < ttsActiveGen) {
+      return;
+    }
+    ttsQueue.push(info);
+    ttsQueue.sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+    pumpTtsQueue();
+  };
+  window.buddySetGameCompanion = function (on) {
+    S.gameCompanion = !!on;
+    document.body.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
+    if (ctxGameLbl) ctxGameLbl.textContent = S.gameCompanion
+      ? (window.POYO_I18N && POYO_I18N.isEn() ? 'ON' : '陪玩中')
+      : (window.POYO_I18N && POYO_I18N.isEn() ? 'OFF' : '已关闭');
+    refreshHotkeyTooltips();
+    scheduleBubbleAutoClose();
+    if (S.panel === 'bubble') scheduleLayout();
+  };
+  window.buddySetWatch = function (on) {
+    S.watchActive = !!on;
+    document.body.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
+    if (ctxWatchLbl) ctxWatchLbl.textContent = S.watchActive
+      ? (window.POYO_I18N && POYO_I18N.isEn() ? 'ON' : '陪看中')
+      : (window.POYO_I18N && POYO_I18N.isEn() ? 'OFF' : '已关闭');
+    scheduleBubbleAutoClose();
+    if (S.panel === 'bubble') scheduleLayout();
+  };
+  window.buddySetAutoClose = function (sec, gameOnly) {
+    var s = Number(sec);
+    if (!Number.isFinite(s) || s < 0) s = 20;
+    S.autoCloseSec = Math.max(0, Math.min(180, Math.round(s)));
+    S.autoCloseGameOnly = !!gameOnly;
+    scheduleBubbleAutoClose();
+  };
+  window.buddySetLang = function (lang) {
+    if (!window.POYO_I18N) return;
+    POYO_I18N.setLang(lang || 'zh-CN');
+    if (ctxGameLbl) ctxGameLbl.textContent = S.gameCompanion
+      ? (POYO_I18N.isEn() ? 'ON' : '陪玩中')
+      : (POYO_I18N.isEn() ? 'OFF' : '已关闭');
+    if (ctxWatchLbl) ctxWatchLbl.textContent = S.watchActive
+      ? (POYO_I18N.isEn() ? 'ON' : '陪看中')
+      : (POYO_I18N.isEn() ? 'OFF' : '已关闭');
+    var langKey = document.getElementById('ctxLangKey');
+    if (langKey) langKey.textContent = POYO_I18N.isEn() ? 'EN / 中文' : '中文 / EN';
+    refreshHotkeyTooltips();
+    POYO_I18N.applyDOM(document.body);
+  };
+
+  function parseHex(hex) {
+    hex = String(hex || '#ff9ec0').replace('#', '').trim();
+    if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(hex)) return [255, 158, 192];
+    return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+  }
+  function mixRgb(rgb, target, ratio) {
+    return [
+      Math.round(rgb[0] * (1 - ratio) + target[0] * ratio),
+      Math.round(rgb[1] * (1 - ratio) + target[1] * ratio),
+      Math.round(rgb[2] * (1 - ratio) + target[2] * ratio)
+    ];
+  }
+  function applyTheme(theme) {
+    var col = (theme && theme.color) || '#ff9ec0';
+    var base = parseHex(col);
+    var deep = mixRgb(base, [28, 22, 32], 0.28);
+    var inkCol = mixRgb(base, [32, 24, 34], 0.56);
+    var v2 = mixRgb(base, [186, 168, 255], 0.58);
+    var v3 = mixRgb(base, [255, 208, 184], 0.55);
+    var rs = document.documentElement.style;
+    rs.setProperty('--accent', col);
+    rs.setProperty('--accent-rgb', base.join(','));
+    rs.setProperty('--accent-soft', 'rgba(' + base.join(',') + ',0.20)');
+    rs.setProperty('--accent-deep', 'rgb(' + deep.join(',') + ')');
+    rs.setProperty('--accent-ink', 'rgb(' + inkCol.join(',') + ')');
+    rs.setProperty('--velvet-2', 'rgb(' + v2.join(',') + ')');
+    rs.setProperty('--velvet-3', 'rgb(' + v3.join(',') + ')');
+  }
+  window.buddySetTheme = applyTheme;
+
+  window.buddySetSkin = function (skin) {
+    var s = String(skin || 'a1').toLowerCase();
+    if (['a1','b1','b2','b3','c1','d1'].indexOf(s) < 0) s = 'a1';
+    document.body.setAttribute('data-skin', s);
+  };
+  window.buddySetIconStyle = function (style) {
+    var st = String(style || 'matte_light').toLowerCase();
+    if (STYLE_ORDER.indexOf(st) < 0) st = 'matte_light';
+    S.iconStyle = st;
+    document.body.setAttribute('data-icon-style', st);
+    if (ctxStyleLbl) {
+      var lbl = STYLE_LABELS[st] || '瓷白';
+      ctxStyleLbl.textContent = (window.POYO_I18N && POYO_I18N.isEn()) ? POYO_I18N.translatePhrase(lbl) : lbl;
+    }
+  };
+  window.buddySetBubbleFontSize = function (px) {
+    var sz = Math.max(11, Math.min(18, Math.round(Number(px) || 13)));
+    document.documentElement.style.setProperty('--bubble-font-size', sz + 'px');
+    if (S.panel === 'bubble') scheduleLayout();
+  };
+
+  var SHAPE_SVGS = {
+    orb: '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="32" r="24"/></svg>',
+    paw: '<svg viewBox="0 0 64 60" fill="currentColor"><path d="M32 55C20.5 55 12.5 48.6 12.5 40.4C12.5 34.4 17.2 29.5 23.2 27.6C26.2 26.6 28.9 24.8 32 24.8C35.1 24.8 37.8 26.6 40.8 27.6C46.8 29.5 51.5 34.4 51.5 40.4C51.5 48.6 43.5 55 32 55Z"/><ellipse class="paw-toe-1" cx="12" cy="24.5" rx="6.6" ry="7.9" transform="rotate(-20 12 24.5)"/><ellipse class="paw-toe-2" cx="24.5" cy="13.2" rx="6.5" ry="8.1" transform="rotate(-7 24.5 13.2)"/><ellipse class="paw-toe-3" cx="39.5" cy="13.2" rx="6.5" ry="8.1" transform="rotate(7 39.5 13.2)"/><ellipse class="paw-toe-4" cx="52" cy="24.5" rx="6.6" ry="7.9" transform="rotate(20 52 24.5)"/></svg>',
+    cloud: '<svg viewBox="0 0 64 54" fill="currentColor"><path d="M16.5 47.5H47.5C55 47.5 60 41.8 60 34.5C60 27.8 55.2 22.5 48.8 21.8C46.8 12.4 39 6 29.5 6C20 6 12.6 12.5 11.2 21.4C6.4 23.4 3.5 28.2 3.5 34.2C3.5 41.6 9.2 47.5 16.5 47.5Z"/></svg>',
+    star: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 5.5C36.4 5.5 39.6 16.2 42.8 18.6C46 21 56.8 20.6 58.2 24.8C59.6 29 50.6 35.8 49.4 39.4C48.2 43 52 53.6 48.4 56.2C44.8 58.8 35.8 52 32 52C28.2 52 19.2 58.8 15.6 56.2C12 53.6 15.8 43 14.6 39.4C13.4 35.8 4.4 29 5.8 24.8C7.2 20.6 18 21 21.2 18.6C24.4 16.2 27.6 5.5 32 5.5Z"/></svg>',
+    heart: '<svg viewBox="0 0 64 60" fill="currentColor"><path d="M32 54.5C17.2 44.2 5.5 33.8 5.5 20.8C5.5 11.8 12.4 5.5 21 5.5C26.4 5.5 30.2 8.8 32 13C33.8 8.8 37.6 5.5 43 5.5C51.6 5.5 58.5 11.8 58.5 20.8C58.5 33.8 46.8 44.2 32 54.5Z"/></svg>'
+  };
+
+  function renderBuddyShape(shape) {
+    if (shape === 'mochi') shape = 'heart';
+    var k = SHAPE_SVGS[shape] ? shape : 'paw';
+    var html =
+      '<div class="poyo-badge">' +
+        '<div class="poyo-ring"></div>' +
+        '<div class="poyo-clip">' +
+          '<div class="poyo-aura"></div>' +
+          '<div class="poyo-ico" data-shape="' + k + '">' + SHAPE_SVGS[k] + '</div>' +
+          '<div class="poyo-eq"><i></i><i></i><i></i><i></i><i></i></div>' +
+          '<div class="poyo-dots"><i></i><i></i><i></i></div>' +
+        '</div>' +
+      '</div>';
+    document.querySelectorAll('.ball').forEach(function (el) { el.innerHTML = html; });
+  }
+  window.buddySetShape = renderBuddyShape;
+  renderBuddyShape('paw');
+
+  window.buddySetSkydiveActive = function (active) { setState({ skydiveActive: !!active }); };
+  window.buddySetSkydiveProgress = function (info) {
+    setState({ skydiveProgress: info || null, skydiveActive: !!(info && info.active) });
+  };
+  window.buddySetState = function (s) {
+    var want = s === 'bar' ? 'bar' : 'dot';
+    var nextPanel = (want === 'dot' && S.panel === 'input') ? 'none' : S.panel;
+    setState({ view: want, panel: nextPanel });
+  };
+  window.buddySetInput = function (open) {
+    setState({ panel: open ? 'input' : 'none' });
+    if (open) focusInput();
+  };
+  window.buddyHostState = function (m) {
+    if (!m) return;
+    if (m.mode === 'listening') setState({ activity: 'listening' });
+    else if (m.mode === 'thinking') {
+      setState({ activity: 'thinking', panel: 'bubble', bubble: '思考中…' });
+      armWatchdog();
+    } else if (m.mode === 'error') {
+      setState({ activity: 'error', panel: 'bubble', bubble: humanizeErrorText(bubbleSafe(m.text)) || '出错了' });
+      clearWatchdog();
+    } else if (m.mode === 'idle') { setState({ activity: 'idle' }); clearWatchdog(); }
+  };
+
+  var TECH_BAD = ['Unexpected token', 'is not valid JSON', 'proxy error',
+                  'Traceback', 'SyntaxError', 'Failed to fetch',
+                  'NetworkError', 'JSON.parse', 'api error'];
+  function humanizeErrorText(t) {
+    if (!t) return t;
+    for (var i = 0; i < TECH_BAD.length; i++) {
+      if (t.indexOf(TECH_BAD[i]) >= 0) return (window.__buddyHumanErr || {}).default || '刚才开小差没连上，再试一次看看～';
+    }
+    return t;
+  }
+  function showError(note) {
+    setState({ activity: 'error', panel: 'bubble', bubble: humanizeErrorText(note) || '没处理成' });
+  }
+  function onPttClick() {
+    var a = api();
+    if (!a) return;
+    if (S.activity === 'listening') {
+      setState({ activity: 'thinking', panel: 'bubble', bubble: '整理中…' });
+      a.ptt_toggle().then(function (r) {
+        if (r && r.ok === false && r.tidying !== true) showError(r.note || '录音没停下来');
+      }).catch(function (e) { showError('录音停止失败：' + e.message); });
+    } else {
+      setState({ activity: 'listening', panel: S.panel === 'menu' ? 'none' : S.panel });
+      a.ptt_toggle().then(function (r) {
+        if (r && r.ok === false) showError(r.note || '麦克风没打开');
+      }).catch(function (e) { showError('麦克风没打开：' + e.message); });
+    }
+  }
+  function onPenClick() {
+    var a = api();
+    if (S.panel === 'input') {
+      setState({ panel: 'none' });
+      if (a && a.input_mode) a.input_mode(false);
+    } else {
+      setState({ panel: 'input', bubble: '' });
+      if (a && a.input_mode) a.input_mode(true);
+      focusInput();
+    }
+  }
+  function submitInput() {
+    var a = api();
+    if (!inputEl || !a || !a.type_submit) return;
+    var v = inputEl.value.trim();
+    if (!v) return;
+    inputEl.value = '';
+    setState({ panel: 'bubble', bubble: '思考中…', activity: 'thinking' });
+    a.type_submit(v).then(function (r) {
+      if (!r) { setState({ activity: 'idle' }); return; }
+      if (r.route === 'ask' || r.route === 'explain' || r.route === 'ask_attached') {
+        if (r.ok === false) showError(r.note || '没答上来');
+        else if (r.answer) applySnapshot({ seq: r.seq, bubble: r.answer, activity: 'idle' });
+        else if (S.activity === 'thinking') setState({ activity: 'idle' });
+      } else if (r.cancelled) {
+        setState({ panel: 'none', bubble: '', activity: 'idle' });
+      } else if (r.ok) {
+        if ((r.route === 'dictate' || r.route === 'write') && !r.in_clipboard) {
+          setState({ panel: 'none', bubble: '', activity: 'idle' });
+        } else {
+          // 保留后端经 SSE 推过来的反馈气泡（秒开/WPS成文/记提醒/记记忆/涂鸦等绝不误清为空）
+          if (S.panel === 'bubble' && S.bubble && S.bubble !== '思考中…') {
+            setState({ activity: 'idle' });
+          } else if (r.note || r.answer) {
+            setState({ panel: 'bubble', bubble: bubbleSafe(r.answer || r.note), activity: 'idle' });
+          } else {
+            syncStateFromServer();
+          }
+        }
+      } else {
+        showError(r.note || '没处理成');
+      }
+    }).catch(function (e) { showError(e.message); });
+  }
+
+  document.getElementById('sendbtn').addEventListener('click', submitInput);
+  /* 点击气泡正文不再误关气泡（方便划选文字或点复制，仅重试态可点正文重试；关闭统一走右上角 × 或 Esc） */
+  bubbleEl.addEventListener('click', function () {
+    if (window.__buddyRetry) {
+      var a = api();
+      if (a && a.ptt_retry) {
+        window.__buddyRetry = false;
+        setState({ activity: 'thinking', bubble: '整理中…' });
+        a.ptt_retry().catch(function () { });
+      }
+    }
+  });
+  var bubbleNewEl = document.getElementById('bubbleNewTopic');
+  if (bubbleNewEl) bubbleNewEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var a = api();
+    if (a && a.clear_context) a.clear_context().catch(function () { });
+  });
+  var bubblePasteEl = document.getElementById('bubblePaste');
+  if (bubblePasteEl) bubblePasteEl.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var txt = (S.bubble || '').trim();
+    if (!txt) return;
+    var a = api();
+    if (a && a.paste_bubble_text) {
+      var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
+      bubblePasteEl.textContent = isEn ? 'Pasting…' : '正在贴入…';
+      a.paste_bubble_text(txt).then(function (r) {
+        bubblePasteEl.textContent = (r && r.ok)
+          ? (r.wechat_readonly ? (isEn ? 'Copied (Guard)' : '已复制(防封保护)') : (isEn ? '✓ Pasted' : '✓ 已贴入'))
+          : (isEn ? 'Copied' : '已复制');
+        setTimeout(function () { bubblePasteEl.textContent = isEn ? 'Paste to Input' : '贴进输入框'; }, 1600);
+      }).catch(function () {
+        bubblePasteEl.textContent = isEn ? 'Paste to Input' : '贴进输入框';
+      });
+    }
+  });
+  if (bubbleXEl) bubbleXEl.addEventListener('click', function (e) { e.stopPropagation(); closeBubble(); });
+  if (bubbleCopyEl) {
+    var copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+    bubbleCopyEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var txt = (S.bubble || '').trim();
+      if (!txt) return;
+      var a = api();
+      var done = function () {
+        var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
+        bubbleCopyEl.classList.add('copied');
+        bubbleCopyEl.innerHTML = checkIcon + (isEn ? ' Copied' : ' 已复制');
+        setTimeout(function () { bubbleCopyEl.classList.remove('copied'); bubbleCopyEl.innerHTML = copyIcon + (isEn ? ' Copy' : ' 复制'); }, 1400);
+      };
+      if (a && a.copy_text) {
+        a.copy_text(txt).then(function (r) {
+          if (r && r.ok) done();
+        }).catch(function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(function () { });
+        });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(function () { });
+      }
+    });
+  }
+  if (remAckBtn) remAckBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var rem = S.reminder, a = api();
+    if (rem && !rem.preview && rem.id && a && a.reminders_ack) a.reminders_ack(rem.id).catch(function () { });
+    closeBubble();
+  });
+  if (remSnoozeBtn) remSnoozeBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var rem = S.reminder, a = api();
+    if (rem && !rem.preview && rem.id && a && a.reminders_snooze) a.reminders_snooze(rem.id, 5).catch(function () { });
+    closeBubble();
+  });
+  if (skydiveStopBtn) skydiveStopBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var a = api();
+    if (a && a.cancel) a.cancel().catch(function () { });
+    setState({ skydiveActive: false, skydiveProgress: null, activity: 'idle', bubble: '已请求立刻停止操控' });
+  });
+  document.querySelectorAll('[data-file-q]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var a = api(), q = btn.getAttribute('data-file-q') || '';
+      if (!a || !a.ask_attached) return;
+      setState({ attachedFile: null, activity: 'thinking', panel: 'bubble', bubble: '正在仔细看文件…' });
+      a.ask_attached(q).catch(function (err) { showError(err.message); });
+    });
+  });
+  var fileClearBtn = document.getElementById('fileClearBtn');
+  if (fileClearBtn) fileClearBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var a = api();
+    if (a && a.clear_attached) a.clear_attached().catch(function () { });
+    closeBubble();
+  });
+  document.querySelectorAll('[data-magic]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var a = api(), act = btn.getAttribute('data-magic') || 'explain';
+      if (!a || !a.selection_magic_run) return;
+      setState({ magicSel: null, activity: 'thinking', panel: 'bubble', bubble: '正在施展小魔法…' });
+      a.selection_magic_run(act).catch(function (err) { showError(err.message); });
+    });
+  });
+
+  var onboardBtn = document.getElementById('onboardOpenSettingsBtn');
+  if (onboardBtn) onboardBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    closeBubble();
+    window.__buddyHostPost({ op: 'open_settings' });
+  });
+
+  /* 悬浮毛玻璃右键快捷菜单事件 */
+  document.querySelectorAll('[data-menu]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var act = btn.getAttribute('data-menu');
+      var a = api();
+      if (act === 'cycle_style') {
+        var idx = (STYLE_ORDER.indexOf(S.iconStyle) + 1) % STYLE_ORDER.length;
+        var nextSt = STYLE_ORDER[idx];
+        window.buddySetIconStyle(nextSt);
+        if (a && a.settings_save) a.settings_save({ icon_style: nextSt }).catch(function () { });
+        return; // 保持菜单展开方便连续点选挑选质感
+      }
+      if (act === 'toggle_lang') {
+        var nextL = (window.POYO_I18N && POYO_I18N.isEn()) ? 'zh-CN' : 'en';
+        window.buddySetLang(nextL);
+        if (a && a.set_lang) a.set_lang(nextL).catch(function () { });
+        return;
+      }
+      setState({ panel: 'none' });
+      if (act === 'ask') onPenClick();
+      else if (act === 'magic') { if (a && a.selection_magic_trigger) a.selection_magic_trigger().catch(function (er) { showError(er.message); }); }
+      else if (act === 'toggle_view') { if (S.view === 'dot') smoothExpand(); else smoothCollapse(); }
+      else if (act === 'doodle') { if (a && a.doodle_toggle) a.doodle_toggle().catch(function (er) { showError(er.message); }); }
+      else if (act === 'game_companion') { if (a && a.game_companion_toggle) a.game_companion_toggle().catch(function (er) { showError(er.message); }); }
+      else if (act === 'watch') { if (a && a.watch_toggle) a.watch_toggle().catch(function (er) { showError(er.message); }); }
+      else if (act === 'settings') window.__buddyHostPost({ op: 'open_settings' });
+      else if (act === 'exit') window.__buddyHostPost({ op: 'exit' });
+    });
+  });
+
+  document.addEventListener('dragover', function (e) {
+    if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      document.body.classList.add('drag-over');
+    }
+  });
+  document.addEventListener('dragleave', function () { document.body.classList.remove('drag-over'); });
+  document.addEventListener('drop', function (e) {
+    document.body.classList.remove('drag-over');
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    e.preventDefault();
+    var f = files[0];
+    var fpath = (window.buddyHost && window.buddyHost.getFilePath) ? window.buddyHost.getFilePath(f) : (f.path || '');
+    var a = api();
+    if (!fpath || !a || !a.attach_file) { showError('没读到文件路径，再拖一次试试'); return; }
+    setState({ panel: 'bubble', bubble: '正在读取拖进来的文件…', activity: 'thinking' });
+    a.attach_file(fpath).catch(function (err) { showError(err.message); });
+  });
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') submitInput();
+    e.stopPropagation();
+  });
+  document.querySelectorAll('[data-act]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var a = api();
+      if (!a) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'ptt') onPttClick();
+      else if (act === 'ask') onPenClick();
+      else if (act === 'doodle') { if (a.doodle_toggle) a.doodle_toggle().catch(function (e) { showError(e.message); }); }
+      else if (act === 'speak') a.toggle_speak();
+      else if (act === 'settings') window.__buddyHostPost({ op: 'open_settings' });
+      else if (act === 'collapse') smoothCollapse();
+    });
+  });
+  document.getElementById('orb').addEventListener('click', function () {
+    if (window.__buddyDragged) return;
+    if (S.panel === 'menu') { setState({ panel: 'none' }); return; }
+    smoothExpand();
+  });
+  var capAv = document.getElementById('capsuleAvatar');
+  if (capAv) capAv.addEventListener('click', function () {
+    if (window.__buddyDragged) return;
+    smoothCollapse();
+  });
+  document.addEventListener('click', function (e) {
+    if (S.panel === 'menu' && !e.target.closest('.ctx-menu') && !e.target.closest('.orb') && !e.target.closest('.capsule')) {
+      setState({ panel: 'none' });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (S.panel === 'menu') { setState({ panel: 'none' }); return; }
+      if (S.panel === 'input' && document.activeElement === inputEl) {
+        setState({ panel: 'none' });
+        var a0 = api();
+        if (a0 && a0.input_mode) a0.input_mode(false);
+        return;
+      }
+      var a = api();
+      if (a) a.cancel();
+      if (S.panel === 'bubble') closeBubble();
+      else setState({ activity: 'idle' });
+    }
+  });
+  /* 右键弹悬浮毛玻璃快捷菜单（与横排工具条互斥零冲突） */
+  document.addEventListener('contextmenu', function (e) {
+    if (e.target.closest('.capsule') || e.target.closest('.orb')) {
+      e.preventDefault();
+      setState({ panel: S.panel === 'menu' ? 'none' : 'menu' });
+    }
+  });
+
+  /* 极速跟手拖拽：mousedown 立取窗位 + mousemove 1:1 DIP 实时跟手（绝不调用在 WS_EX_NOACTIVATE 下会秒发 lostpointercapture 的 setPointerCapture） */
+  var buddyDrag = null;
+  window.__buddyDragged = false;
+  function endNativeDrag() {
+    if (!buddyDrag) return;
+    var wasMoved = !!buddyDrag.moved;
+    buddyDrag = null;
+    window.__buddyHostPost({ op: 'drag_end' });
+    if (wasMoved) {
+      window.__buddyDragged = true;
+      setTimeout(function () { window.__buddyDragged = false; }, 120);
+      var a = api();
+      if (a && a.drag_ended) a.drag_ended().catch(function () { });
+    }
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.ctx-menu')) return;
+    var handle = e.target.closest('.capsule') || e.target.closest('.orb');
+    if (!handle) return;
+    var a = api();
+    if (!a || !a.drag_begin) return;
+    var sx = e.screenX, sy = e.screenY;
+    var dragToken = { sx: sx, sy: sy, wx: null, wy: null, moved: false, active: true };
+    buddyDrag = dragToken;
+    a.drag_begin().then(function (r) {
+      if (r && r.ok && buddyDrag === dragToken && dragToken.active) {
+        dragToken.wx = r.x;
+        dragToken.wy = r.y;
+      }
+    });
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (!buddyDrag || buddyDrag.wx === null) return;
+    var dx = e.screenX - buddyDrag.sx;
+    var dy = e.screenY - buddyDrag.sy;
+    if (!buddyDrag.moved && (Math.abs(dx) + Math.abs(dy) >= 3)) {
+      buddyDrag.moved = true;
+    }
+    if (buddyDrag.moved) {
+      window.__buddyHostPost({ op: 'move', x: Math.round(buddyDrag.wx + dx), y: Math.round(buddyDrag.wy + dy) });
+    }
+  });
+  document.addEventListener('mouseup', function () {
+    if (buddyDrag) { buddyDrag.active = false; endNativeDrag(); }
+  });
+  document.addEventListener('mouseenter', function (e) {
+    if (buddyDrag && e.buttons === 0) { buddyDrag.active = false; endNativeDrag(); }
+  });
+  window.addEventListener('blur', function () {
+    if (buddyDrag) { buddyDrag.active = false; endNativeDrag(); }
+  });
+
+  window.addEventListener('pywebviewready', function () {
+    var a = api();
+    if (a && a.ping) a.ping().then(function (r) { document.title = 'POYO·' + r; });
+  });
+  window.addEventListener('load', function () {
+    render();
+    setTimeout(function () {
+      layout();
+      var a = api();
+      if (a && a.sync_state) {
+        a.sync_state().then(function (r) {
+          if (r && r.ok) {
+            setState({ speak: !!r.speak, view: r.ui_state === 'bar' ? 'bar' : 'dot' });
+            if (r.theme) applyTheme(r.theme);
+            if (r.skin) window.buddySetSkin(r.skin);
+            if (r.shape) window.buddySetShape(r.shape);
+            if (r.icon_style) window.buddySetIconStyle(r.icon_style);
+            if (r.bubble_font_size) window.buddySetBubbleFontSize(r.bubble_font_size);
+            if (typeof r.bubble_auto_close_s === 'number') window.buddySetAutoClose(r.bubble_auto_close_s, !!r.bubble_auto_close_game_only);
+            if (r.lang) window.buddySetLang(r.lang);
+            if (r.hotkeys) window.buddyReloadHotkeys(r.hotkeys);
+            if (typeof r.game_companion === 'boolean') window.buddySetGameCompanion(r.game_companion);
+            if (typeof r.watch_active === 'boolean') window.buddySetWatch(r.watch_active);
+            if (r.needs_key_setup) {
+              var obMsg = (window.POYO_I18N && POYO_I18N.isEn())
+                ? 'Hi! Add an API key once in Settings to start chatting & screen vision.'
+                : '你好呀～ 填一次模型钥匙就能开始聊天和看屏啦！';
+              setState({ panel: 'bubble', bubble: obMsg, onboardKey: true });
+            }
+          }
+        }).catch(function () { });
+      }
+      syncStateFromServer();
+    }, 320);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

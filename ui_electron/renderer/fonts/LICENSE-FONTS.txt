@@ -1,0 +1,5 @@
+Bundled Open-Source Fonts (all licensed under SIL Open Font License 1.1):
+- fredoka-600.ttf (Fredoka, Google Fonts / SIL OFL 1.1)
+- lxgw-marker-gothic.ttf (LXGW Marker Gothic, SIL OFL 1.1)
+- dotgothic16.ttf (DotGothic16, Google Fonts / SIL OFL 1.1)
+- lxgw-wenkai.ttf (LXGW WenKai Lite, SIL OFL 1.1)
