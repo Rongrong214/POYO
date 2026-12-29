@@ -698,7 +698,7 @@ function loadSavedOrbAnchor() {
 /* ---------------- 窗口 ------------------------------------------------ */
 async function createWindow() {
   const saved = loadSavedOrbAnchor();
-  const W = 106, H = 106; // 默认收起单圆态（对标 Skydive，含四边 24px 透明边距）
+  const W = 106, H = 106; // 默认收起单圆态（含四边 24px 透明边距）
   win = new BrowserWindow({
     width: W, height: H,
     x: Math.round(saved.cx - W / 2), y: saved.topY,

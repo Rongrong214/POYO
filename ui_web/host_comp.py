@@ -471,9 +471,9 @@ class BuddyCore:
         self.last_written = ""
         self._cancel = threading.Event()
         self._busy = False
-        self._skydive_lock = threading.Lock()
-        self._skydive_gen = 0
-        self._skydive_running = False
+        self._task_lock = threading.Lock()
+        self._task_gen = 0
+        self._task_running = False
         self._voice_gen = 0
         self._voice_inflight = False
         self._recorder = None
@@ -495,8 +495,8 @@ class BuddyCore:
         self.push_bubble_font_size = lambda sz: None
         self.push_bubble_auto_close = lambda sec, game_only: None
         self.push_lang = lambda lang: None
-        self.push_skydive_active = lambda active, label="": None
-        self.push_skydive_progress = lambda info: None
+        self.push_task_active = lambda active, label="": None
+        self.push_task_progress = lambda info: None
         self.push_attached_file = lambda info: None
         self.push_selection_magic = lambda info: None
         self.do_collapse = lambda: None
@@ -543,10 +543,10 @@ class BuddyCore:
         # 最近 10 条本地对话轻记录（存 %LOCALAPPDATA%\Poyo\recent_qa.json，不进开源仓库）
         self._recent_qa = self._load_recent_qa()
         # 方案 A：高风险操控确认挂起位（说「确认继续」可原步续跑）+ 急停原因标记
-        self._pending_skydive = None
+        self._pending_task = None
         self._cancel_reason = ""
-        self._skydive_guard_stop = None
-        self._skydive_last_cursor = None
+        self._task_guard_stop = None
+        self._task_last_cursor = None
         # 第二波：拖拽文件直问缓存（10 分钟有效）与划词轻魔法缓存
         self._attached_file = None
         self._magic_sel = None
@@ -636,7 +636,7 @@ class BuddyCore:
             "watch_active": self._watch_active,
             "watch_stats": dict(self._watch_stats),
             "chat_turns": len(self._chat_history) // 2,
-            "pending_confirm": self._has_pending_skydive(),
+            "pending_confirm": self._has_pending_task(),
             "sandbox": SANDBOX,
         }
 
@@ -827,12 +827,12 @@ class BuddyCore:
         self.push_activity("idle")
         return {"ok": True, "cleared": True, "route": "clear_context"}
 
-    def _has_pending_skydive(self):
-        p = getattr(self, "_pending_skydive", None)
+    def _has_pending_task(self):
+        p = getattr(self, "_pending_task", None)
         if not p:
             return False
         if time.time() - float(p.get("ts") or 0.0) > 180.0:
-            self._pending_skydive = None
+            self._pending_task = None
             return False
         return True
 
@@ -1161,8 +1161,8 @@ class BuddyCore:
             self.push_bubble(msg)
             self.push_activity("idle")
             return {"ok": False, "recording": False, "unsupported": "audio_in", "note": msg}
-        if self._skydive_running:
-            self._skydive_gen += 1
+        if self._task_running:
+            self._task_gen += 1
             self._cancel.set()
             time.sleep(0.06)
         # 清掉上一次任务残留的取消标记，绝不让旧 Esc 静默吞掉新指令
@@ -1393,13 +1393,13 @@ class BuddyCore:
         if not t:
             return None
         # 方案 A：高风险操控等待确认期间，优先接管「确认继续 / 取消」
-        if self._has_pending_skydive():
+        if self._has_pending_task():
             t_clean = t.strip("。！!？?，, ")
             if t_clean in ("确认继续", "确认", "继续", "继续吧", "继续执行",
                            "好的继续", "好继续", "执行吧", "点吧", "可以点", "允许"):
-                return {"route": "skydive_confirm", "arg": t}
+                return {"route": "task_confirm", "arg": t}
             if t_clean in ("取消", "算了", "不用了", "别做了", "别点了", "停下", "不继续"):
-                return {"route": "skydive_cancel", "arg": t}
+                return {"route": "task_cancel", "arg": t}
         if t.strip("。！! ") in ("清空对话", "清空上下文", "忘掉刚才聊的", "重新开始聊", "新话题", "换个话题"):
             return {"route": "clear_context", "arg": t}
         # 一键场景口令直达（0.5 秒批量本地执行，零模型消耗）
@@ -1647,7 +1647,7 @@ class BuddyCore:
         if route == "ocr":
             return self.ocr_screen(target)
         if route == "computer_use":
-            r = self.run_skydive_task(arg or raw)
+            r = self.run_desktop_task(arg or raw)
             self._repush_later(self._last_bubble_text)
             return r
         if route == "reformat_official":
@@ -1677,10 +1677,10 @@ class BuddyCore:
             return self.start_watch()
         if route == "watch_stop":
             return self.stop_watch()
-        if route == "skydive_confirm":
-            return self.confirm_skydive()
-        if route == "skydive_cancel":
-            return self.cancel_skydive()
+        if route == "task_confirm":
+            return self.confirm_desktop_task()
+        if route == "task_cancel":
+            return self.cancel_desktop_task()
         if route == "clear_context":
             return self.clear_chat_history()
         if route == "macro":
@@ -3600,9 +3600,9 @@ class BuddyCore:
                 pass
         return {"ok": True, "file": saved_path, "delivered": opened, "route": "reformat_official"}
 
-    # ---------- 方案 A：Skydive 级执行循环（12 步上限 + 完整动作集 + 画面差分纠错
+    # ---------- 方案 A：多步桌面操控执行循环（12 步上限 + 完整动作集 + 画面差分纠错
     # + 点击粉圈提示 + 高风险「确认继续」续跑 + 《鸣潮》/MuMu 禁区铁闸）
-    def _skydive_screen_sig(self):
+    def _task_screen_sig(self):
         """抓轻量 64x36 灰度指纹并屏蔽 POYO 自身窗区，用于判断一步操作后
         目标画面是否真的发生了变化（防止原地空点死循环）。"""
         try:
@@ -3612,14 +3612,14 @@ class BuddyCore:
         except Exception:
             return None, None
 
-    def _run_skydive_step_and_verify(self, plan, history, stuck_state):
+    def _run_task_step_and_verify(self, plan, history, stuck_state):
         """执行单步动作，并在操作前后做画面差分校验，记录防重复空点反馈。"""
         action = plan.get("action")
         ui_actions = ("click", "double_click", "right_click", "click_and_type",
                       "type_text", "hotkey", "scroll", "drag")
         sig_before, mask_before = (None, None)
         if action in ui_actions:
-            sig_before, mask_before = self._skydive_screen_sig()
+            sig_before, mask_before = self._task_screen_sig()
 
         r = self._execute_safe_action(plan)
         note = r.get("note") or ("ok" if r.get("ok") else "失败")
@@ -3632,7 +3632,7 @@ class BuddyCore:
                 if self._cancel.is_set():
                     break
                 time.sleep(0.1)
-            sig_after, mask_after = self._skydive_screen_sig()
+            sig_after, mask_after = self._task_screen_sig()
             if sig_after is not None:
                 mad, ratio = watch_mode.diff_signatures(
                     sig_before, sig_after, mask_before, mask_after)
@@ -3670,37 +3670,37 @@ class BuddyCore:
         })
         return r
 
-    def confirm_skydive(self):
+    def confirm_desktop_task(self):
         """确认执行挂起的高风险步骤并自动续跑后续步骤。"""
-        if not self._has_pending_skydive():
+        if not self._has_pending_task():
             self.push_bubble("现在没有待确认的操作哦")
             self.push_activity("idle")
-            return {"ok": False, "note": "没有待确认任务", "route": "skydive_confirm"}
-        pending = self._pending_skydive
-        self._pending_skydive = None
-        return self.run_skydive_task(
+            return {"ok": False, "note": "没有待确认任务", "route": "task_confirm"}
+        pending = self._pending_task
+        self._pending_task = None
+        return self.run_desktop_task(
             pending["goal"],
             max_steps=pending.get("max_steps", 12),
             _resume=pending,
         )
 
-    def cancel_skydive(self):
+    def cancel_desktop_task(self):
         """取消挂起的高风险步骤。"""
-        was = self._has_pending_skydive()
-        self._pending_skydive = None
+        was = self._has_pending_task()
+        self._pending_task = None
         msg = "好嘞，高风险操作已取消，没动它" if was else "现在没有待确认的操作"
         self._last_bubble_text = msg
         self.push_bubble(msg)
         self.push_activity("idle")
-        return {"ok": True, "cancelled": True, "was_pending": was, "route": "skydive_cancel"}
+        return {"ok": True, "cancelled": True, "was_pending": was, "route": "task_cancel"}
 
-    def _start_skydive_guard(self):
+    def _start_task_guard(self):
         """电脑操控专属安全急停卫士（容容 2026-12-25 亲定口径：仅按 Esc 或点「立刻停止操控」才停，
         移动鼠标不再误触发急停）：25ms 轮询系统物理 Esc 键，无论焦点在哪个窗口按一下立刻停手。"""
         stop_ev = threading.Event()
-        self._skydive_guard_stop = stop_ev
+        self._task_guard_stop = stop_ev
         self._cancel_reason = ""
-        self._skydive_last_cursor = None
+        self._task_last_cursor = None
 
         def _guard():
             u = ctypes.windll.user32
@@ -3711,7 +3711,7 @@ class BuddyCore:
                     if not SANDBOX and (u.GetAsyncKeyState(VK_ESCAPE) & 0x8000):
                         self._cancel_reason = "esc"
                         self._cancel.set()
-                        log("skydive 全局物理 Esc 急停触发")
+                        log("desktop_task 全局物理 Esc 急停触发")
                         break
                 except Exception:
                     pass
@@ -3720,16 +3720,16 @@ class BuddyCore:
         threading.Thread(target=_guard, daemon=True).start()
         return stop_ev
 
-    def _stop_skydive_guard(self, stop_ev):
+    def _stop_task_guard(self, stop_ev):
         if stop_ev is not None:
             stop_ev.set()
-        self._skydive_guard_stop = None
-        self._skydive_last_cursor = None
+        self._task_guard_stop = None
+        self._task_last_cursor = None
 
-    def _skydive_cancel_msg(self):
+    def _task_cancel_msg(self):
         return "已按 Esc 立刻停止操控"
 
-    def run_skydive_task(self, goal, max_steps=12, _resume=None):
+    def run_desktop_task(self, goal, max_steps=12, _resume=None):
         """截屏→大脑规划单步→气泡播报→粉圈落点提示→执行→画面差分复核，默认最多 12 步。
         安全闸：25ms 全局物理 Esc 急停＋动鼠标抢回急停＋动手前 1.5s 听写预告；
         每步执行前查前台进程，命中禁区（MuMu/鸣潮）立刻停手；高风险暂停等「确认继续」。"""
@@ -3749,25 +3749,25 @@ class BuddyCore:
         if not goal:
             return {"ok": False, "note": "没说要办什么", "route": "computer_use"}
         # 单轨防撞锁：新任务开始先中止旧操控线程，等待旧线程彻底释放锁再上场，彻底杜绝双线程打架乱粘贴！
-        self._skydive_gen += 1
-        my_gen = self._skydive_gen
-        if self._skydive_running:
+        self._task_gen += 1
+        my_gen = self._task_gen
+        if self._task_running:
             self._cancel.set()
-            log("skydive 新任务(gen=%d)中止上一条运行中的操控" % my_gen)
-        with self._skydive_lock:
-            if my_gen != self._skydive_gen:
+            log("desktop_task 新任务(gen=%d)中止上一条运行中的操控" % my_gen)
+        with self._task_lock:
+            if my_gen != self._task_gen:
                 return {"ok": False, "cancelled": True, "steps": 0, "route": "computer_use"}
-            return self._run_skydive_task_locked(plan_fn, goal, max_steps, _resume, my_gen)
+            return self._run_desktop_task_locked(plan_fn, goal, max_steps, _resume, my_gen)
 
-    def _run_skydive_task_locked(self, plan_fn, goal, max_steps, _resume, my_gen):
+    def _run_desktop_task_locked(self, plan_fn, goal, max_steps, _resume, my_gen):
         import re as _re
         self._cancel.clear()
         self._cancel_reason = ""
-        self._skydive_running = True
+        self._task_running = True
         self.push_activity("thinking")
-        self.push_skydive_active(True, goal[:28])
-        self.push_skydive_progress({"active": True, "step": 0, "max_steps": max_steps, "say": "准备开始…", "goal": goal[:28]})
-        guard_ev = self._start_skydive_guard()
+        self.push_task_active(True, goal[:28])
+        self.push_task_progress({"active": True, "step": 0, "max_steps": max_steps, "say": "准备开始…", "goal": goal[:28]})
+        guard_ev = self._start_task_guard()
         stuck_state = {"x": None, "y": None, "cnt": 0}
         seen_urls = {}
         pasted_norms = set()
@@ -3781,8 +3781,8 @@ class BuddyCore:
             if not _resume and not SANDBOX:
                 self.push_bubble("准备动手：%s…（按 Esc 或点停止按钮可随时取消）" % goal[:36])
                 for _ in range(24):
-                    if self._cancel.is_set() or my_gen != self._skydive_gen:
-                        msg = self._skydive_cancel_msg()
+                    if self._cancel.is_set() or my_gen != self._task_gen:
+                        msg = self._task_cancel_msg()
                         self._last_bubble_text = msg
                         self.push_bubble(msg)
                         self.push_activity("idle")
@@ -3793,7 +3793,7 @@ class BuddyCore:
                 history = list(_resume.get("history") or [])
                 start_step = int(_resume.get("step") or 1)
                 confirmed_plan = _resume.get("plan")
-                log("skydive 确认续跑 goal=%r step=%d plan=%r"
+                log("desktop_task 确认续跑 goal=%r step=%d plan=%r"
                     % (goal, start_step, confirmed_plan))
                 if confirmed_plan and confirmed_plan.get("action") not in ("done", "give_up"):
                     fg = cw.foreground_hwnd()
@@ -3807,23 +3807,23 @@ class BuddyCore:
                     say0 = (confirmed_plan.get("say") or "").strip()
                     if say0:
                         self.push_bubble("已确认，执行：" + say0)
-                    r0 = self._run_skydive_step_and_verify(confirmed_plan, history, stuck_state)
-                    self._skydive_last_cursor = computer_use.get_cursor_pos()
-                    log("skydive confirmed step%d exec -> %r" % (start_step, r0))
+                    r0 = self._run_task_step_and_verify(confirmed_plan, history, stuck_state)
+                    self._task_last_cursor = computer_use.get_cursor_pos()
+                    log("desktop_task confirmed step%d exec -> %r" % (start_step, r0))
                     start_step += 1
             else:
-                self._pending_skydive = None
+                self._pending_task = None
                 history = []
                 start_step = 1
-                log("skydive 任务开始 gen=%d goal=%r max_steps=%d" % (my_gen, goal, max_steps))
+                log("desktop_task 任务开始 gen=%d goal=%r max_steps=%d" % (my_gen, goal, max_steps))
 
             ui_mutating = ("click", "double_click", "right_click",
                            "click_and_type", "type_text", "hotkey",
                            "scroll", "drag")
 
             for step in range(start_step, max_steps + 1):
-                if self._cancel.is_set() or my_gen != self._skydive_gen:
-                    msg = self._skydive_cancel_msg()
+                if self._cancel.is_set() or my_gen != self._task_gen:
+                    msg = self._task_cancel_msg()
                     self._last_bubble_text = msg
                     self.push_bubble(msg)
                     self.push_activity("idle")
@@ -3844,7 +3844,7 @@ class BuddyCore:
                         _u_items, uia_txt = uia_tree.sample_foreground_controls(hwnd=fg, timeout=1.2)
                     except Exception:
                         uia_txt = ""
-                self.push_skydive_progress({
+                self.push_task_progress({
                     "active": True, "step": step, "max_steps": max_steps,
                     "say": "正在观察界面思考第 %d 步…" % step, "goal": goal[:28],
                 })
@@ -3861,8 +3861,8 @@ class BuddyCore:
                         plan = plan_fn(image_png=png, goal=goal, history=history,
                                        memory=self.memory)
                 # 规划耗时 2~4 秒期间如触发急停或新任务抢占，立刻拦截，绝不执行过期步骤！
-                if self._cancel.is_set() or my_gen != self._skydive_gen:
-                    msg = self._skydive_cancel_msg()
+                if self._cancel.is_set() or my_gen != self._task_gen:
+                    msg = self._task_cancel_msg()
                     self._last_bubble_text = msg
                     self.push_bubble(msg)
                     self.push_activity("idle")
@@ -3877,11 +3877,11 @@ class BuddyCore:
                 say = (plan.get("say") or "").strip()
                 action = plan.get("action")
                 arg_s = str(plan.get("arg") or "").strip()
-                log("skydive step%d plan=%r" % (step, plan))
+                log("desktop_task step%d plan=%r" % (step, plan))
 
                 # 硬闸①：验证码/滑块绝对禁碰（严禁任何尝试拖动或点击验证码，立刻停手交用户！）
                 if action != "give_up" and _re.search(r"滑块|验证码|人机验证|安全验证|拖动验证|captcha", say + " " + arg_s, flags=_re.I):
-                    log("skydive 硬闸拦截验证码动作，立刻安全停手: %r" % (say,))
+                    log("desktop_task 硬闸拦截验证码动作，立刻安全停手: %r" % (say,))
                     self._last_bubble_text = "页面弹出人机验证啦，请手动划一下验证哦～"
                     self.push_bubble(self._last_bubble_text)
                     self.push_activity("idle")
@@ -3891,7 +3891,7 @@ class BuddyCore:
                 if action == "done" and len(history) == 0 and (not lazy_rejected) \
                         and _re.search(r"写|打[在进到入]|输入|补充|改|替换|删|重打|粘贴|搜|打开", goal):
                     lazy_rejected = True
-                    log("skydive 拦截第1步零动作谎报 done，强制重规划真实写入")
+                    log("desktop_task 拦截第1步零动作谎报 done，强制重规划真实写入")
                     history.append({
                         "action": "system_reject_done", "x": None, "y": None, "arg": "",
                         "result": "系统拦截：你一步都还没执行！输入框里当前显示的是旧内容，严禁零动作直接返回 done。请立刻点击目标输入框（如需替换先 ctrl+a）并真正写入最新内容！",
@@ -3903,7 +3903,7 @@ class BuddyCore:
                     u_key = arg_s.lower().split("#")[0]
                     seen_urls[u_key] = seen_urls.get(u_key, 0) + 1
                     if seen_urls[u_key] >= 2:
-                        log("skydive 拦截重复打开同一网址，避免触发站点风控: %r" % (arg_s,))
+                        log("desktop_task 拦截重复打开同一网址，避免触发站点风控: %r" % (arg_s,))
                         self._last_bubble_text = "网页已经打开了哦，为避免网站触发安全验证，我先停手不重复刷新啦～"
                         self.push_bubble(self._last_bubble_text)
                         self.push_activity("idle")
@@ -3913,7 +3913,7 @@ class BuddyCore:
                 if action in ("type_text", "click_and_type") and arg_s:
                     _norm_txt = _re.sub(r"\s+", "", arg_s)
                     if len(_norm_txt) >= 6 and _norm_txt in pasted_norms:
-                        log("skydive 幂等护栏拦截重复粘贴同段文字 len=%d -> 直接收尾" % len(arg_s))
+                        log("desktop_task 幂等护栏拦截重复粘贴同段文字 len=%d -> 直接收尾" % len(arg_s))
                         self._last_bubble_text = "内容已经填进输入框啦，防重复粘贴已自动停手～"
                         self.push_bubble(self._last_bubble_text)
                         self.push_activity("idle")
@@ -3923,7 +3923,7 @@ class BuddyCore:
                     or (action == "click" and _re.search(r"发送|提交|确认发送|回复|发出去|send|submit", say, flags=_re.I))
                     or (action == "hotkey" and "enter" in arg_s.lower())
                 ):
-                    log("skydive 幂等护栏拦截已发送后的二次发送/重贴 -> 直接收尾")
+                    log("desktop_task 幂等护栏拦截已发送后的二次发送/重贴 -> 直接收尾")
                     self._last_bubble_text = "已经帮你发送好了，防重复发送已自动停手～"
                     self.push_bubble(self._last_bubble_text)
                     self.push_activity("idle")
@@ -3945,7 +3945,7 @@ class BuddyCore:
                     return {"ok": True, "steps": step, "route": "computer_use"}
                 if plan.get("risk") == "high":
                     if action not in ("done", "give_up"):
-                        self._pending_skydive = {
+                        self._pending_task = {
                             "goal": goal, "plan": plan, "history": list(history),
                             "step": step, "max_steps": max_steps, "ts": time.time(),
                         }
@@ -3961,7 +3961,7 @@ class BuddyCore:
                     self.push_bubble(self._last_bubble_text)
                     self.push_activity("idle")
                     return {"ok": False, "need_confirm": True,
-                            "can_resume": self._pending_skydive is not None,
+                            "can_resume": self._pending_task is not None,
                             "steps": step - 1, "route": "computer_use"}
                 if action == "give_up":
                     self._last_bubble_text = say or "这一步我办不到，先停下了"
@@ -3974,7 +3974,7 @@ class BuddyCore:
                 if action in ui_mutating and not SANDBOX:
                     fg_now = cw.foreground_hwnd()
                     if is_wechat_window(fg_now):
-                        log("skydive 命中微信防封只读保护，安全停手")
+                        log("desktop_task 命中微信防封只读保护，安全停手")
                         self._last_bubble_text = "已开启微信防封号只读保护，不自动在微信里点按或发消息哦～我可以继续看屏帮你读消息、翻译或写好回复让你复制粘贴！"
                         self.push_bubble(self._last_bubble_text)
                         self.push_activity("idle")
@@ -3982,7 +3982,7 @@ class BuddyCore:
                                 "route": "computer_use"}
 
                 if say:
-                    self.push_skydive_progress({
+                    self.push_task_progress({
                         "active": True, "step": step, "max_steps": max_steps,
                         "say": say, "goal": goal[:28],
                     })
@@ -3995,10 +3995,10 @@ class BuddyCore:
                     self.push_activity("idle")
                     return {"ok": False, "elevated_blocked": True, "steps": step - 1,
                             "route": "computer_use"}
-                self._skydive_last_cursor = None
-                r = self._run_skydive_step_and_verify(plan, history, stuck_state)
-                self._skydive_last_cursor = computer_use.get_cursor_pos()
-                log("skydive step%d exec -> %r" % (step, r))
+                self._task_last_cursor = None
+                r = self._run_task_step_and_verify(plan, history, stuck_state)
+                self._task_last_cursor = computer_use.get_cursor_pos()
+                log("desktop_task step%d exec -> %r" % (step, r))
                 if r.get("ok"):
                     if action in ("type_text", "click_and_type") and arg_s:
                         _nt = _re.sub(r"\s+", "", arg_s)
@@ -4028,7 +4028,7 @@ class BuddyCore:
                             "note": "连续3步画面无变化已安全停手", "route": "computer_use"}
                 wait_after = 0.9 if action in ("open_app_or_file", "open_url") else (0.25 if action != "wait" else 0.0)
                 for _ in range(int(wait_after / 0.05)):
-                    if self._cancel.is_set() or my_gen != self._skydive_gen:
+                    if self._cancel.is_set() or my_gen != self._task_gen:
                         break
                     time.sleep(0.05)
             self._last_bubble_text = "步骤用完了，先停在这里"
@@ -4037,10 +4037,10 @@ class BuddyCore:
             return {"ok": False, "steps": max_steps, "note": "步数用完",
                     "route": "computer_use"}
         finally:
-            self._skydive_running = False
-            self._stop_skydive_guard(guard_ev)
-            self.push_skydive_active(False, "")
-            self.push_skydive_progress({"active": False})
+            self._task_running = False
+            self._stop_task_guard(guard_ev)
+            self.push_task_active(False, "")
+            self.push_task_progress({"active": False})
 
     def _execute_safe_action(self, plan):
         """执行规划器的一个安全动作（方案 A 全动作集）。坐标均为 0-1000 相对坐标，
@@ -5732,8 +5732,8 @@ def _api_lookup(core, bridge, name):
         "game_companion_toggle": lambda *a: core.toggle_game_companion(),
         "game_companion_set": lambda *a: core.set_game_companion(bool(a[0]) if a else False),
         "game_companion_status": lambda *a: core.game_companion_status(),
-        "skydive_confirm": lambda *a: core.confirm_skydive(),
-        "skydive_cancel": lambda *a: core.cancel_skydive(),
+        "task_confirm": lambda *a: core.confirm_desktop_task(),
+        "task_cancel": lambda *a: core.cancel_desktop_task(),
         "clear_context": lambda *a: core.clear_chat_history(),
         "macro_run": lambda *a: core.run_macro(core._match_macro(a[0] if a else "")),
         "settings_get": lambda *a: core.get_settings(),
@@ -5967,10 +5967,10 @@ def main():
     core.push_bubble_auto_close = lambda sec, game_only: PUSH.push(
         "buddySetAutoClose", int(sec if sec is not None else 20), bool(game_only))
     core.push_lang = lambda lang: PUSH.push("buddySetLang", lang or "zh-CN")
-    core.push_skydive_active = lambda active, label="": PUSH.push(
-        "buddySetSkydiveActive", bool(active), label or "")
-    core.push_skydive_progress = lambda info: PUSH.push(
-        "buddySetSkydiveProgress", info or {})
+    core.push_task_active = lambda active, label="": PUSH.push(
+        "buddySetTaskActive", bool(active), label or "")
+    core.push_task_progress = lambda info: PUSH.push(
+        "buddySetTaskProgress", info or {})
     core.push_attached_file = lambda info: PUSH.push(
         "buddyShowAttachedFile", info)
     core.push_selection_magic = lambda info: PUSH.push(

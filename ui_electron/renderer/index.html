@@ -360,7 +360,7 @@
     animation: poyo-ring-spin 3.2s linear infinite;
   }
 
-  body.act-skydive .poyo-ring {
+  body.act-desktop .poyo-ring {
     opacity: 1;
     inset: -6px;
     background: conic-gradient(from 0deg, rgba(236,107,158,0) 0deg, #ff8ec0 115deg, #9a7af6 190deg, #52e0ba 255deg, rgba(82,224,186,0) 305deg 360deg);
@@ -369,18 +369,18 @@
     filter: drop-shadow(0 0 5px rgba(154, 122, 246, .34));
     animation: poyo-ring-spin 1.25s linear infinite;
   }
-  body.act-skydive .avatar .poyo-ring {
+  body.act-desktop .avatar .poyo-ring {
     inset: -5px;
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
   }
-  body.act-skydive[data-icon-style="pop_ink"] .poyo-ring { inset: -7px; }
-  body.act-skydive .poyo-badge { animation: poyo-act-halo 1.35s ease-in-out infinite; }
-  body.act-skydive[data-icon-style="pop_ink"] .poyo-badge {
+  body.act-desktop[data-icon-style="pop_ink"] .poyo-ring { inset: -7px; }
+  body.act-desktop .poyo-badge { animation: poyo-act-halo 1.35s ease-in-out infinite; }
+  body.act-desktop[data-icon-style="pop_ink"] .poyo-badge {
     animation: none;
     box-shadow: 3px 3px 0 #16161a;
   }
-  body.act-skydive .poyo-ico { animation: poyo-act-hop .88s ease-in-out infinite; }
+  body.act-desktop .poyo-ico { animation: poyo-act-hop .88s ease-in-out infinite; }
 
   body.act-error .poyo-badge { box-shadow: 0 0 0 2.5px #fb7185, 0 8px 20px rgba(244, 63, 94, .26); }
   body.act-error .poyo-ico { animation: poyo-shake-err .44s ease-in-out 1; }
@@ -526,7 +526,7 @@
   body.compact-bubble .bubble-paste,
   body.compact-bubble .bubble-new { display: none; }
   .bubble.is-reminder .bubble-tools,
-  .bubble.is-skydive .bubble-tools,
+  .bubble.is-desktop-task .bubble-tools,
   .bubble.is-file .bubble-tools,
   .bubble.is-magic .bubble-tools,
   .bubble.is-onboard .bubble-tools { display: none; }
@@ -570,7 +570,7 @@
     display: none; flex-direction: column; gap: 6px;
     margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(24, 24, 34, .07);
   }
-  .bubble.is-skydive .bubble-stop-bar { display: flex; }
+  .bubble.is-desktop-task .bubble-stop-bar { display: flex; }
   .sky-prog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: #27272a; }
   .sky-prog-track { width: 100%; height: 6px; border-radius: 99px; background: rgba(24, 24, 34, .08); overflow: hidden; }
   .sky-prog-fill { height: 100%; width: 12%; border-radius: 99px; background: linear-gradient(90deg, #ff8ec0, #9a7af6, #52e0ba); transition: width .32s ease; }
@@ -663,7 +663,7 @@
     <div class="bubble-stop-bar" id="bubbleStopBar">
       <div class="sky-prog-row">
         <span id="skyStepTxt">正在准备操控…</span>
-        <button class="stop-btn" id="skydiveStopBtn" type="button">立刻停止操控</button>
+        <button class="stop-btn" id="taskStopBtn" type="button">立刻停止操控</button>
       </div>
       <div class="sky-prog-track"><div class="sky-prog-fill" id="skyProgFill"></div></div>
       <span style="font-size:11px;color:#71717a;">按 Esc 或点上方红色按钮可随时停手</span>
@@ -883,8 +883,8 @@
     speak: false,
     iconStyle: 'matte_light',
     reminder: null,
-    skydiveActive: false,
-    skydiveProgress: null,
+    taskActive: false,
+    taskProgress: null,
     attachedFile: null,
     magicSel: null,
     onboardKey: false,
@@ -901,7 +901,7 @@
   var bubbleCopyEl = document.getElementById('bubbleCopy');
   var remAckBtn = document.getElementById('remAckBtn');
   var remSnoozeBtn = document.getElementById('remSnoozeBtn');
-  var skydiveStopBtn = document.getElementById('skydiveStopBtn');
+  var taskStopBtn = document.getElementById('taskStopBtn');
   var skyStepTxt = document.getElementById('skyStepTxt');
   var skyProgFill = document.getElementById('skyProgFill');
   var inputEl = document.getElementById('typein');
@@ -1027,7 +1027,7 @@
     b.classList.toggle('act-listening', S.activity === 'listening');
     b.classList.toggle('act-thinking', S.activity === 'thinking');
     b.classList.toggle('act-error', S.activity === 'error');
-    b.classList.toggle('act-skydive', !!S.skydiveActive);
+    b.classList.toggle('act-desktop', !!S.taskActive);
     b.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
 
     if (viewChanged) triggerMorph(oldV, S.view);
@@ -1038,14 +1038,14 @@
     if (bubbleTextEl) bubbleTextEl.innerHTML = renderRichBubble(S.bubble || '');
     if (bubbleEl) {
       bubbleEl.classList.toggle('is-reminder', !!S.reminder);
-      bubbleEl.classList.toggle('is-skydive', !!S.skydiveActive);
+      bubbleEl.classList.toggle('is-desktop-task', !!S.taskActive);
       bubbleEl.classList.toggle('is-file', !!S.attachedFile);
       bubbleEl.classList.toggle('is-magic', !!S.magicSel);
       bubbleEl.classList.toggle('is-onboard', !!S.onboardKey);
     }
-    if (S.skydiveProgress && S.skydiveProgress.active) {
-      var stp = Number(S.skydiveProgress.step || 0);
-      var mx = Number(S.skydiveProgress.max_steps || 12);
+    if (S.taskProgress && S.taskProgress.active) {
+      var stp = Number(S.taskProgress.step || 0);
+      var mx = Number(S.taskProgress.max_steps || 12);
       var pct = Math.min(100, Math.max(12, Math.round((stp / Math.max(1, mx)) * 100)));
       if (skyStepTxt) skyStepTxt.textContent = stp > 0 ? ('正在执行第 ' + stp + ' 步…') : '正在准备操作…';
       if (skyProgFill) skyProgFill.style.width = pct + '%';
@@ -1075,11 +1075,11 @@
     if (!S.autoCloseSec || S.autoCloseSec <= 0) return;
     if (bubbleHovered) return;
     if (S.activity === 'thinking' || S.activity === 'listening') return;
-    if (S.skydiveActive || S.reminder || S.attachedFile || S.magicSel || S.onboardKey) return;
+    if (S.taskActive || S.reminder || S.attachedFile || S.magicSel || S.onboardKey) return;
     if (S.autoCloseGameOnly && !S.gameCompanion && !S.watchActive) return;
     bubbleAutoTimer = setTimeout(function () {
       bubbleAutoTimer = null;
-      if (S.panel === 'bubble' && !bubbleHovered && S.activity !== 'thinking' && !S.skydiveActive && !S.reminder) {
+      if (S.panel === 'bubble' && !bubbleHovered && S.activity !== 'thinking' && !S.taskActive && !S.reminder) {
         closeBubble();
       }
     }, S.autoCloseSec * 1000);
@@ -1513,9 +1513,9 @@
   window.buddySetShape = renderBuddyShape;
   renderBuddyShape('paw');
 
-  window.buddySetSkydiveActive = function (active) { setState({ skydiveActive: !!active }); };
-  window.buddySetSkydiveProgress = function (info) {
-    setState({ skydiveProgress: info || null, skydiveActive: !!(info && info.active) });
+  window.buddySetTaskActive = function (active) { setState({ taskActive: !!active }); };
+  window.buddySetTaskProgress = function (info) {
+    setState({ taskProgress: info || null, taskActive: !!(info && info.active) });
   };
   window.buddySetState = function (s) {
     var want = s === 'bar' ? 'bar' : 'dot';
@@ -1692,11 +1692,11 @@
     if (rem && !rem.preview && rem.id && a && a.reminders_snooze) a.reminders_snooze(rem.id, 5).catch(function () { });
     closeBubble();
   });
-  if (skydiveStopBtn) skydiveStopBtn.addEventListener('click', function (e) {
+  if (taskStopBtn) taskStopBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     var a = api();
     if (a && a.cancel) a.cancel().catch(function () { });
-    setState({ skydiveActive: false, skydiveProgress: null, activity: 'idle', bubble: '已请求立刻停止操控' });
+    setState({ taskActive: false, taskProgress: null, activity: 'idle', bubble: '已请求立刻停止操控' });
   });
   document.querySelectorAll('[data-file-q]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {

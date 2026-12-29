@@ -146,7 +146,7 @@ skills/
   - Dynamic `skills/` loader and in-app visual skill manager.
   - Reusable multi-step workflow playbooks that transfer across Gemini, DeepSeek, OpenAI-compatible APIs, and local Ollama.
 - **🔭 v2.0 — Pluggable Lightweight Local Vision Grounding ("Small Brain")**
-  - Optional lightweight local GUI grounding module so **cost-effective text-only models (such as DeepSeek)** can gain Skydive-grade visual UI targeting while keeping the default zero-GPU laptop path fast and accessible.
+  - Optional lightweight local GUI grounding module so **cost-effective text-only models (such as DeepSeek)** can gain high-precision visual UI targeting while keeping the default zero-GPU laptop path fast and accessible.
 
 If you enjoy a lightweight, polished, safety-first Windows AI companion, give POYO a **Star ⭐** or open an Issue/PR!
 

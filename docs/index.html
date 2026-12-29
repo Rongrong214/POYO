@@ -277,7 +277,7 @@
   .prev-orb-wrap.demo-thinking.pv-style-velvet_light .pv-aura,
   .prev-orb-wrap.demo-thinking.pv-style-velvet_dark .pv-aura { background: conic-gradient(from 0deg, var(--accent), rgba(var(--accent-rgb), .52), #ffffff, var(--accent)); animation: pv-spin 1.8s linear infinite; }
   .prev-orb-wrap.demo-thinking.pv-style-pop_ink .pv-ring { opacity: 1; background: none; -webkit-mask: none; mask: none; inset: -4.5px; border: 2.4px dashed #16161a; animation: pv-spin 3.2s linear infinite; }
-  .prev-orb-wrap.demo-skydive .pv-ring {
+  .prev-orb-wrap.demo-act .pv-ring {
     opacity: 1; inset: -6px;
     background: conic-gradient(from 0deg, rgba(236,107,158,0) 0deg, #ff8ec0 115deg, #9a7af6 190deg, #52e0ba 255deg, rgba(82,224,186,0) 305deg 360deg);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
@@ -285,10 +285,10 @@
     filter: drop-shadow(0 0 5px rgba(154, 122, 246, .34));
     animation: pv-spin 1.25s linear infinite;
   }
-  .prev-orb-wrap.demo-skydive.pv-style-pop_ink .pv-ring { inset: -7px; }
-  .prev-orb-wrap.demo-skydive .pv-badge { animation: pv-act-halo 1.35s ease-in-out infinite; }
-  .prev-orb-wrap.demo-skydive.pv-style-pop_ink .pv-badge { animation: none; box-shadow: 3px 3px 0 #16161a; }
-  .prev-orb-wrap.demo-skydive .pv-ico { animation: pv-hop .88s ease-in-out infinite; }
+  .prev-orb-wrap.demo-act.pv-style-pop_ink .pv-ring { inset: -7px; }
+  .prev-orb-wrap.demo-act .pv-badge { animation: pv-act-halo 1.35s ease-in-out infinite; }
+  .prev-orb-wrap.demo-act.pv-style-pop_ink .pv-badge { animation: none; box-shadow: 3px 3px 0 #16161a; }
+  .prev-orb-wrap.demo-act .pv-ico { animation: pv-hop .88s ease-in-out infinite; }
 
   /* ==================== 皮肤画廊 & Bento 亮点 ==================== */
   .showcase-box {
@@ -474,14 +474,14 @@
             </div>
           </div>
           <div class="stage-center">
-            <div class="prev-orb-wrap pv-style-velvet_light demo-skydive" id="prevBall"></div>
+            <div class="prev-orb-wrap pv-style-velvet_light demo-act" id="prevBall"></div>
             <div class="prev-bubble" data-zh="单圆直弹透明气泡～ 思考纯色环，操控彩虹流光环" data-en="Single orb + crisp bubble · Pure ring when thinking, aurora ring when acting">单圆直弹透明气泡～ 思考纯色环，操控彩虹流光环</div>
           </div>
           <div class="seg-mini">
             <button class="js-demo-act" data-demo="idle" type="button" data-zh="待机" data-en="Idle">待机</button>
             <button class="js-demo-act" data-demo="listening" type="button" data-zh="聆听" data-en="Listen">聆听</button>
             <button class="js-demo-act" data-demo="thinking" type="button" data-zh="思考" data-en="Think">思考</button>
-            <button class="active js-demo-act" data-demo="skydive" type="button" data-zh="操控" data-en="Act">操控</button>
+            <button class="active js-demo-act" data-demo="act" type="button" data-zh="操控" data-en="Act">操控</button>
           </div>
         </div>
 
@@ -683,7 +683,7 @@
   var navLang = String(navigator.language || 'zh').toLowerCase();
   var qs = new URLSearchParams(location.search);
   var initLang = qs.get('lang') === 'en' ? 'en' : (qs.get('lang') === 'zh' ? 'zh' : (navLang.indexOf('zh') === 0 ? 'zh' : 'en'));
-  var S = { lang: initLang, shape: 'paw', style: 'velvet_light', color: '#ff9ec0', demo: 'skydive' };
+  var S = { lang: initLang, shape: 'paw', style: 'velvet_light', color: '#ff9ec0', demo: 'act' };
 
   function parseHex(hex) {
     hex = String(hex || '#ff9ec0').replace('#', '').trim();

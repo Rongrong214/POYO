@@ -32,6 +32,16 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
+if not exist "POYO.exe" (
+    if exist "scripts\poyo_launcher.cs" (
+        if exist "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" (
+            if exist "ui_electron\app.ico" (
+                "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll /win32icon:"ui_electron\app.ico" /out:"POYO.exe" "scripts\poyo_launcher.cs" >nul 2>nul
+            )
+        )
+    )
+)
+
 if exist "ui_electron\dist\Poyo\Poyo.exe" (
     echo [3/3] 正在启动 POYO 桌面悬浮球...
     start "" "ui_electron\dist\Poyo\Poyo.exe"

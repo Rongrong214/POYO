@@ -76,7 +76,7 @@ class BrainProvider:
         return None
 
     def plan_action(self, image_png=None, goal="", history=None, memory=""):
-        """Skydive 式执行循环的单步规划：返回动作 dict 或 None。"""
+        """多步桌面操控执行循环的单步规划：返回动作 dict 或 None。"""
         return None
 
     def watch_react(self, image_png=None, recent_notes=None, memory=""):
