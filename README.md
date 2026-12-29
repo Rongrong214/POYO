@@ -17,7 +17,7 @@
   &nbsp;
   <a href="https://rongrong214.github.io/POYO/?lang=en"><img src="https://img.shields.io/badge/Live_Website_%26_Orb_Studio-Try_Online-38c99d?style=for-the-badge" alt="Live Website" /></a>
   &nbsp;
-  <a href="https://github.com/Rongrong214/POYO/releases"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
+  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
 </p>
 
 <p align="center">
@@ -80,13 +80,19 @@
 
 ## 3-Step Quick Start (No Dedicated GPU Needed)
 
+### Option 1: Windows Portable Zip (Recommended · No Node.js Required)
+
+> Requirements: Windows 10 / 11, Python 3.10+ (no dedicated GPU or Node.js required).
+
+1. Download **`POYO-v1.0.0-Windows-Portable.zip`** from [**GitHub Releases**](https://github.com/Rongrong214/POYO/releases/latest) and extract it to any local folder.
+2. Double-click **`Start_POYO.bat`** — auto-initializes local configs and installs 3 lightweight CPU Python packages on first run.
+3. Right-click the floating orb → **Open Settings** → pick your AI engine and enter your API key once (or choose free offline **Local Ollama**).
+
+### Option 2: Run from Source (Developers)
+
 > Requirements: Windows 10 / 11, Python 3.10+, Node.js 18+.
 
-### One-Click Start (Recommended)
-
-Double-click **`Start_POYO.bat`** in the repository root to auto-initialize configs, set up the lightweight CPU venv, install Electron dependencies on first run, and launch POYO.
-
-### Manual 3-Step Setup
+Double-click **`Start_POYO.bat`** in the repository root, or run manually:
 
 ```powershell
 # Step 1: Prepare personal configs (gitignored by default)
