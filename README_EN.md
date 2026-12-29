@@ -11,7 +11,17 @@
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="https://rongrong214.github.io/POYO/">Live Website &amp; Orb Studio</a>
+  <a href="README.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-README-ff8ec0?style=for-the-badge" alt="简体中文" /></a>
+  &nbsp;
+  <a href="README_EN.md"><img src="https://img.shields.io/badge/English-Current-7c6cf6?style=for-the-badge" alt="English" /></a>
+  &nbsp;
+  <a href="https://rongrong214.github.io/POYO/?lang=en"><img src="https://img.shields.io/badge/Live_Website_%26_Orb_Studio-Try_Online-38c99d?style=for-the-badge" alt="Live Website" /></a>
+  &nbsp;
+  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
+</p>
+
+<p align="center">
+  🌐 <strong>Language</strong>: <a href="README.md"><strong>简体中文</strong></a> &nbsp;|&nbsp; <strong>English</strong> &nbsp;|&nbsp; <a href="https://rongrong214.github.io/POYO/?lang=en"><strong>Live Website &amp; Interactive Orb Studio</strong></a>
 </p>
 
 <p align="center">

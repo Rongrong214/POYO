@@ -6,12 +6,22 @@
 
 <p align="center">
   <strong>长在 Windows 桌面上的极简 AI 语音视觉小搭档</strong><br/>
-  能听你说话 · 能看懂屏幕并智能上翻前文 · 能画圈框选直问 · 能安全动手操作电脑 · 还能开免热键安全游戏陪玩<br/>
-  <em>普通核显轻薄本免配显卡也能秒装秒用 · 开源可换大脑 · 严守安全与防封红线</em>
+  <strong>A Minimalist Windows Desktop AI Voice, Vision &amp; Safe Computer-Use Companion</strong><br/>
+  <em>Zero-GPU Laptop Ready · 6 Original Skins × 5×5 Kinetic Orb · MIT Open Source</em>
 </p>
 
 <p align="center">
-  <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="https://rongrong214.github.io/POYO/">在线官网与捏球体验</a>
+  <a href="README.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-Current-ff8ec0?style=for-the-badge" alt="简体中文" /></a>
+  &nbsp;
+  <a href="README_EN.md"><img src="https://img.shields.io/badge/English_README-Click_Here-7c6cf6?style=for-the-badge" alt="English README" /></a>
+  &nbsp;
+  <a href="https://rongrong214.github.io/POYO/"><img src="https://img.shields.io/badge/Live_Website_%26_Orb_Studio-Try_Online-38c99d?style=for-the-badge" alt="Live Website" /></a>
+  &nbsp;
+  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.0.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
+</p>
+
+<p align="center">
+  🌐 <strong>Language / 语言切换</strong>：<strong>简体中文</strong> &nbsp;|&nbsp; <a href="README_EN.md"><strong>English (Full English Documentation →)</strong></a> &nbsp;|&nbsp; <a href="https://rongrong214.github.io/POYO/"><strong>在线官网与捏球试玩 / Live Demo</strong></a>
 </p>
 
 <p align="center">
