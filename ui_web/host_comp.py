@@ -49,7 +49,7 @@ CSS_PILL_TOP = 82
 CSS_PILL_H = 46
 
 from app import app_aware, asr_client, audio_io, clipboard_writer as cw, cloud_sync, computer_use, docx_writer, file_ingest, focus_companion, game_guard, game_vad, journal_store, memory_store, poyo_card, privacy_mask, screen as screen_mod, sketch_actions, sys_probe, uia_tree, usage_store, watch_mode  # noqa: E402
-from app.brain import make_brain, BrainError  # noqa: E402
+from app.brain import make_brain, BrainError, normalize_provider_id, friendly_provider_label, infer_soul_preset_id  # noqa: E402
 
 # 启动即开启 Per-Monitor V2 DPI 感知，确保 125%/150%/200% 高分屏下 UIA/鼠标/指路坐标 100% 物理像素对齐
 try:
@@ -482,7 +482,7 @@ class BuddyCore:
         # 第一笔调用不必现付 TLS 握手；停录时的并行预截屏缓存位。
         self._voice_shot = None
         self._warm_brain()
-        self.provider = ((self.cfg.get("brain") or {}).get("provider") or "gemini")
+        self.provider = normalize_provider_id((self.cfg.get("brain") or {}).get("provider") or "gemini")
         # 键鼠禁区扩展表（阿米四）：config safety.blocked_processes
         # 灌进剪贴板模块的统一闸门（《鸣潮》进程名在内）
         try:
@@ -1303,7 +1303,8 @@ class BuddyCore:
             except Exception:
                 br = None
         caps = dict(getattr(br, "capabilities", None) or {})
-        prov = str(getattr(br, "name", None) or self.provider or "gemini").lower()
+        raw_prov = getattr(br, "name", None) or self.provider or "gemini"
+        prov = normalize_provider_id(raw_prov)
         if "audio_in" not in caps:
             caps["audio_in"] = (prov == "gemini")
         if "vision" not in caps:
@@ -1312,27 +1313,53 @@ class BuddyCore:
             caps["text"] = True
         return caps, prov
 
-    def _provider_label(self, prov=None):
-        p = str(prov or self.provider or "gemini").lower()
-        return {
-            "gemini": "Gemini 全能",
-            "deepseek": "DeepSeek 文本",
-            "openai_compat": "OpenAI / 更多",
-            "local": "本地 Ollama",
-        }.get(p, p)
+    def _active_brain_meta(self, prov=None, brain=None):
+        br = brain if brain is not None else getattr(self, "brain", None)
+        bcfg = self.cfg.get("brain") or {}
+        provs = bcfg.get("providers") or {}
+        raw_p = str(prov or getattr(br, "name", None) or self.provider or bcfg.get("provider") or "gemini").strip().lower()
+        norm_p = normalize_provider_id(raw_p)
+        p_cfg = dict(provs.get(norm_p) or provs.get(raw_p) or {})
+        base_url = str(getattr(br, "base", None) or p_cfg.get("base_url") or "").strip()
+        fast_m = str(getattr(br, "fast_model", None) or p_cfg.get("fast_model") or p_cfg.get("model") or "").strip()
+        deep_m = str(getattr(br, "deep_model", None) or p_cfg.get("deep_model") or "").strip()
+        vis_m = str(getattr(br, "vision_model", None) or p_cfg.get("vision_model") or "").strip()
+        cur_m = str(getattr(br, "model", None) or fast_m or deep_m or "").strip()
+        return raw_p, norm_p, base_url, fast_m, deep_m, vis_m, cur_m
 
-    def _no_audio_msg(self, prov=None):
-        lbl = self._provider_label(prov)
-        return self._tr(
-            "当前引擎（%s）暂不支持直接听语音哦～点悬浮球「打字提问」就能直接用（写稿/公文/翻译/拖文档/秒开软件都能跑）；想用 F9 语音与游戏陪玩可在设置里切到「Gemini 全能」" % lbl,
-            "Current engine (%s) does not support voice audio input yet. Click the orb to type (writing, docs, files & fast-open all work!), or switch to Gemini All-in-One in Settings for F9 voice & game companion." % lbl,
+    def _provider_label(self, prov=None, brain=None, lang=None):
+        raw_p, norm_p, base_url, fast_m, deep_m, vis_m, _cur_m = self._active_brain_meta(prov=prov, brain=brain)
+        use_lang = lang or getattr(self, "lang", "zh-CN")
+        return friendly_provider_label(
+            provider=raw_p or norm_p,
+            base_url=base_url,
+            fast_model=fast_m,
+            deep_model=deep_m,
+            vision_model=vis_m,
+            lang=use_lang,
         )
 
-    def _no_vision_msg(self, feature_zh="看屏", feature_en="screen vision", prov=None):
-        lbl = self._provider_label(prov)
+    def _no_audio_msg(self, prov=None, brain=None):
+        lbl_zh = self._provider_label(prov=prov, brain=brain, lang="zh")
+        lbl_en = self._provider_label(prov=prov, brain=brain, lang="en")
         return self._tr(
-            "当前引擎（%s）为纯文本模式，暂不支持%s哦～可在设置里切到「Gemini 全能」或「OpenAI / 更多（多模态）」，就能畅快体验！" % (lbl, feature_zh),
-            "Current engine (%s) is text-only and does not support %s yet. Switch to Gemini All-in-One or OpenAI / More (multimodal) in Settings!" % (lbl, feature_en),
+            "当前灵魂卡「%s」暂未开启语音听写哦～点悬浮球「打字提问」就能直接用（写稿/公文/翻译/拖文档/秒开软件全支持）；想用 F9 语音与游戏陪玩，可在设置「灵魂卡 · 器官装配台」点「耳朵 · 听声唤醒」1 秒补装免费 SenseVoice，或切到「国内全能合集（硅基流动）」「海外旗舰全能（Google Gemini）」！" % lbl_zh,
+            "Current Soul Card (%s) does not have voice input enabled yet. Click the orb to type (writing, docs, files & fast-open all work!), or open Settings -> Organ Assembly Console -> Ears to add free SenseVoice ASR, or switch to CN All-in-One (SiliconFlow) / Global Flagship (Google Gemini)." % lbl_en,
+        )
+
+    def _no_vision_msg(self, feature_zh="看屏", feature_en="screen vision", prov=None, brain=None):
+        raw_p, norm_p, base_url, fast_m, deep_m, _vis_m, cur_m = self._active_brain_meta(prov=prov, brain=brain)
+        lbl_zh = self._provider_label(prov=raw_p, brain=brain, lang="zh")
+        lbl_en = self._provider_label(prov=raw_p, brain=brain, lang="en")
+        # 若当前是支持视觉的灵魂卡（如国产大厂看屏 / 硅基流动 / 本地 Ollama）但用户填了纯文本模型，则精准提示具体模型名并引导补配视觉模型
+        if norm_p != "deepseek" and cur_m:
+            return self._tr(
+                "「%s」当前使用的模型（%s）不支持看屏视觉，暂无法使用%s哦～可在设置「灵魂卡 · 器官装配台」点「眼睛 · 看屏涂鸦」填入视觉模型（如 Qwen2.5-VL / qwen-vl-plus / glm-4v-flash），或切到多模态灵魂卡！" % (lbl_zh, cur_m, feature_zh),
+                "Model '%s' under %s does not support screen vision, so %s is unavailable. Open Settings -> Organ Assembly Console -> Eyes to set a vision model (e.g., Qwen2.5-VL / qwen-vl-plus / glm-4v-flash), or switch to a multimodal Soul Card!" % (cur_m, lbl_en, feature_en),
+            )
+        return self._tr(
+            "当前灵魂卡「%s」为纯文本模式，暂不支持%s哦～可在设置「灵魂卡 · 器官装配台」点「眼睛 · 看屏涂鸦」补配视觉模型，或切到「国内全能合集（硅基流动）」「国产大厂看屏」「海外旗舰全能」即可畅快体验！" % (lbl_zh, feature_zh),
+            "Current Soul Card (%s) is text-only and does not support %s yet. Open Settings -> Organ Assembly Console -> Eyes to add a vision model, or switch to CN All-in-One (SiliconFlow), CN Vision Direct, or Global Flagship!" % (lbl_en, feature_en),
         )
 
     def _ptt_start(self):
@@ -2666,9 +2693,13 @@ class BuddyCore:
         brain = self._need_brain()
         fn = getattr(brain, "ask_file_stream", None)
         if fn is None:
-            self.push_bubble("当前模型暂不支持直接读文件，切回 Google Gemini 试试")
+            msg = self._tr(
+                "当前灵魂卡暂不支持直接读文件，可在设置「灵魂卡 · 器官装配台」切换任意云端或本地灵魂卡试试",
+                "Current Soul Card does not support direct file reading. Try switching to another Soul Card in Settings -> Organ Assembly Console.",
+            )
+            self.push_bubble(msg)
             self.push_activity("error")
-            return {"ok": False, "note": "当前大脑不支持文件读取"}
+            return {"ok": False, "note": msg}
         self._cancel.clear()
         self._busy = True
         self.push_activity("thinking")
@@ -2782,9 +2813,13 @@ class BuddyCore:
         brain = self._need_brain()
         fn = getattr(brain, "selection_magic", None)
         if fn is None:
-            self.push_bubble("当前模型暂不支持划词魔法，切回 Gemini 试试")
+            msg = self._tr(
+                "当前灵魂卡暂不支持划词魔法，可在设置「灵魂卡 · 器官装配台」切换灵魂卡试试",
+                "Current Soul Card does not support Selection Magic. Try switching Soul Cards in Settings -> Organ Assembly Console.",
+            )
+            self.push_bubble(msg)
             self.push_activity("error")
-            return {"ok": False, "note": "不支持"}
+            return {"ok": False, "note": msg}
         self._cancel.clear()
         self._busy = True
         self.push_activity("thinking")
@@ -3091,7 +3126,7 @@ class BuddyCore:
             return {"ok": False, "note": msg}
         loc_fn = getattr(brain, "locate_avatars", None)
         if loc_fn is None:
-            msg = "当前模型不支持看图定位头像，切回 Google Gemini 就能一键录入头像啦～"
+            msg = self._no_vision_msg("看图录入角色头像", "avatar vision registration", prov, brain=brain)
             self.push_bubble(msg)
             self.push_activity("idle")
             return {"ok": False, "note": msg}
@@ -4637,10 +4672,11 @@ class BuddyCore:
         if want:
             caps, prov = self._brain_caps()
             if not (caps.get("audio_in") and caps.get("vision")):
-                lbl = self._provider_label(prov)
+                lbl_zh = self._provider_label(prov, lang="zh")
+                lbl_en = self._provider_label(prov, lang="en")
                 note = self._tr(
-                    "游戏陪玩需要同时支持「语音听写 + 看屏视觉」，当前引擎（%s）暂不支持哦～请在后台设置切到「Gemini 全能」后再开启！" % lbl,
-                    "Game Companion requires both audio input and screen vision, which %s does not support yet. Switch to Gemini All-in-One in Settings first!" % lbl,
+                    "游戏陪玩需要同时点亮「眼睛看屏 + 耳朵听声」，当前灵魂卡「%s」暂未全部就绪哦～可在设置「灵魂卡 · 器官装配台」切到「国内全能合集（硅基流动）」或「海外旗舰全能（Google Gemini）」，或点击对应器官一键补齐！" % lbl_zh,
+                    "Game Companion requires both Screen Vision and Voice Input, which %s does not have enabled yet. Open Settings -> Organ Assembly Console to switch to CN All-in-One (SiliconFlow) / Global Flagship (Google Gemini), or enable the missing Eyes/Ears organ!" % lbl_en,
                 )
                 self.game_companion = False
                 try:
@@ -4714,19 +4750,19 @@ class BuddyCore:
     def get_settings(self):
         """返回供设置面板展示的完整配置——绝不包含任何 API 密钥明文。"""
         bcfg = self.cfg.get("brain") or {}
-        cur_p = (bcfg.get("provider") or "gemini").lower()
+        cur_p = normalize_provider_id(bcfg.get("provider") or "gemini")
         cur_mode = str(bcfg.get("mode") or "auto").strip().lower()
         if cur_mode not in ("fast", "deep", "auto"):
             cur_mode = "auto"
         p_map = bcfg.get("providers") or {}
         meta = [
-            ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com",
+            ("gemini", "海外旗舰全能 · Google Gemini", "https://generativelanguage.googleapis.com",
              "gemini-2.5-flash", "gemini-2.5-pro", "GEMINI_API_KEY", True, True),
-            ("deepseek", "DeepSeek 文本", "https://api.deepseek.com",
+            ("deepseek", "DeepSeek 官方（纯文本写作）", "https://api.deepseek.com",
              "deepseek-chat", "deepseek-reasoner", "DEEPSEEK_API_KEY", True, False),
-            ("openai_compat", "OpenAI / 更多", "https://api.openai.com",
+            ("openai_compat", "国产直连 / OpenAI 兼容", "https://api.openai.com",
              "gpt-4o-mini", "gpt-4o", "OPENAI_API_KEY", True, False),
-            ("local", "本地 Ollama", "http://127.0.0.1:11434",
+            ("local", "本机免费离线 · Ollama", "http://127.0.0.1:11434",
              "qwen2.5:7b", "qwen2.5:14b", "", False, False),
         ]
         providers_out = {}
@@ -4865,7 +4901,14 @@ class BuddyCore:
             "usage": usage_all,
             "active_summary": {
                 "provider": cur_p,
-                "provider_label": cur_p_info.get("label") or cur_p,
+                "provider_label": friendly_provider_label(
+                    provider=cur_p,
+                    base_url=cur_p_info.get("base_url") or "",
+                    fast_model=cur_p_info.get("fast_model") or "",
+                    deep_model=cur_p_info.get("deep_model") or "",
+                    vision_model=cur_p_info.get("vision_model") or "",
+                    lang=self.lang,
+                ),
                 "mode": cur_mode,
                 "fast_model": cur_p_info.get("fast_model") or "",
                 "deep_model": cur_p_info.get("deep_model") or "",
@@ -4886,9 +4929,9 @@ class BuddyCore:
         bcfg = self.cfg.setdefault("brain", {})
         provs = bcfg.setdefault("providers", {})
 
-        target_p = str(payload.get("provider") or bcfg.get("provider") or "gemini").strip().lower()
+        target_p = normalize_provider_id(payload.get("provider") or bcfg.get("provider") or "gemini")
         if target_p not in ("gemini", "deepseek", "openai_compat", "local"):
-            return {"ok": False, "note": "不支持的模型供应商"}
+            return {"ok": False, "note": "暂不支持该引擎配置，请在灵魂卡里重新选择"}
 
         p_entry = provs.setdefault(target_p, {})
         def_envs = {
@@ -5839,7 +5882,7 @@ class BuddyCore:
                 notes=notes_snap,
                 frames=frames_snap,
                 dialog=dialog_snap,
-                topic="game",
+                topic_hint="game",
                 skin=skin,
                 duration_min=dur_min,
                 brain=self.brain,

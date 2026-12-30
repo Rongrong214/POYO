@@ -40,13 +40,29 @@ def _looks_like_vision_model(model_name):
     low = str(model_name or "").strip().lower()
     if not low:
         return False
-    return any(k in low for k in (
-        "vl", "vision", "llava", "bakllava", "moondream", "minicpm-v",
-        "gemma3", "gemma-3", "llama3.2-vision", "pixtral", "internvl",
-        "gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4", "gemini",
-        "glm-4v", "glm-4.5v", "doubao-1-5-vision", "qwen2.5-vl", "qwen-vl",
-        "qvq", "omni",
-    ))
+    # 明确排除纯文本常见变体（避免误判）
+    if low in ("deepseek-chat", "deepseek-reasoner", "qwen-plus", "qwen-max", "qwen-turbo",
+               "glm-4-flash", "glm-4-plus", "glm-4-air", "kimi-k2", "kimi-k2-0711-preview"):
+        return False
+    if any(k in low for k in (
+        "vl", "vision", "llava", "bakllava", "moondream", "minicpm-v", "minicpm-o",
+        "gemma3", "gemma-3", "llama3.2-vision", "llama-4", "llama4", "pixtral",
+        "mistral-small-3.1", "internvl", "cogvlm", "smolvlm", "granite3.2-vision", "janus",
+        "gpt-4o", "gpt-4.1", "gpt-4.5", "gpt-5", "gpt-4-turbo", "o4-mini",
+        "claude-3", "claude-4", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4",
+        "gemini", "grok-2-vision", "grok-4",
+        "glm-4v", "glm-4.1v", "glm-4.5v", "glm-4.6v", "glm-4-vision", "glm-4.5-vision",
+        "doubao-1-5-vision", "doubao-1.5-vision", "doubao-vision", "doubao-seed",
+        "qwen-vl", "qwen2-vl", "qwen2.5-vl", "qwen2.5vl", "qwen3-vl", "qwen3vl",
+        "qwen-omni", "qwen2.5-omni", "qvq", "omni",
+        "kimi-k2.5", "kimi-latest", "kimi-vl",
+        "deepseek-vl", "step-1v", "step-1o", "yi-vision", "hunyuan-vision", "minimax-vl",
+    )):
+        return True
+    # 兼容 OpenAI o3（非 mini 文本特例外，o3 支持视觉）
+    if re.search(r"(?:^|[/:_-])o3(?:$|[._-])", low):
+        return True
+    return False
 
 
 class OpenAICompatProvider(BrainProvider):
@@ -54,14 +70,15 @@ class OpenAICompatProvider(BrainProvider):
 
     def __init__(self, cfg, provider_name="openai_compat"):
         super().__init__(cfg)
-        self.name = provider_name
+        from . import normalize_provider_id, friendly_provider_label
+        self.name = normalize_provider_id(provider_name or "openai_compat")
         defaults = {
             "deepseek": ("https://api.deepseek.com", "deepseek-chat", "deepseek-reasoner", "DEEPSEEK_API_KEY"),
             "openai_compat": ("https://api.openai.com", "gpt-4o-mini", "gpt-4o", "OPENAI_API_KEY"),
             "local": ("http://127.0.0.1:11434", "qwen2.5:7b", "qwen2.5:14b", ""),
         }
         def_base, def_fast, def_deep, def_env = defaults.get(
-            provider_name, ("https://api.openai.com", "gpt-4o-mini", "gpt-4o", "OPENAI_API_KEY"))
+            self.name, ("https://api.openai.com", "gpt-4o-mini", "gpt-4o", "OPENAI_API_KEY"))
         self.mode = str(self.cfg.get("mode") or "auto").strip().lower()
         if self.mode not in ("fast", "deep", "auto"):
             self.mode = "auto"
@@ -70,13 +87,21 @@ class OpenAICompatProvider(BrainProvider):
         self.deep_model = (self.cfg.get("deep_model") or def_deep).strip()
         self.vision_model = str(self.cfg.get("vision_model") or "").strip()
         self.model = self.deep_model if self.mode == "deep" else self.fast_model
+        self.display_label = friendly_provider_label(
+            provider=self.name,
+            base_url=self.base,
+            fast_model=self.fast_model,
+            deep_model=self.deep_model,
+            vision_model=self.vision_model,
+            lang="zh",
+        )
         self.api_key_env = self.cfg.get("api_key_env")
         if self.api_key_env is None:
             self.api_key_env = def_env
         override_key = str(self.cfg.get("_api_key_override") or "").strip()
         self.key = override_key or (get_api_key(self.api_key_env) if self.api_key_env else "")
         if self.name != "local" and not self.key:
-            raise BrainError("还没有配置 %s 密钥，请在后台设置里填一次即可" % (self.api_key_env or self.name))
+            raise BrainError("还没有配置「%s」的 API 密钥，请在设置「灵魂卡 · 器官装配台」里填一次即可" % self.display_label)
         # 按实际供应商、独立视觉模型与独立 ASR 配置如实声明能力
         self._asr_resolved = asr_client.resolve_asr_config(
             self.cfg.get("asr"), main_base_url=self.base, main_key=self.key, main_provider=self.name
@@ -84,16 +109,9 @@ class OpenAICompatProvider(BrainProvider):
         if self.vision_model:
             has_vision = True
         elif self.name == "deepseek":
-            has_vision = False
-        elif self.name == "local":
             has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
         else:
-            has_vision = (
-                _looks_like_vision_model(self.fast_model)
-                or _looks_like_vision_model(self.deep_model)
-                or any(k in (self.fast_model + " " + self.deep_model).lower()
-                       for k in ("gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4", "gemini", "glm-4v", "glm-4.1v", "glm-4.5v", "kimi", "doubao", "qwen-vl", "qwen2-vl", "qwen2.5-vl", "qwen3-vl", "vl", "vision"))
-            )
+            has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
         self.capabilities = {
             "audio_in": bool(self._asr_resolved),
             "vision": has_vision,
@@ -113,11 +131,14 @@ class OpenAICompatProvider(BrainProvider):
         if vision:
             if self.vision_model:
                 return self.vision_model
-            if self.name == "local":
-                if _looks_like_vision_model(self.fast_model):
-                    return self.fast_model
-                if _looks_like_vision_model(self.deep_model):
-                    return self.deep_model
+            fast_ok = _looks_like_vision_model(self.fast_model)
+            deep_ok = _looks_like_vision_model(self.deep_model)
+            if (tier == "deep" or self.mode == "deep") and deep_ok:
+                return self.deep_model
+            if fast_ok:
+                return self.fast_model
+            if deep_ok:
+                return self.deep_model
         if self.mode == "fast":
             return self.fast_model
         if self.mode == "deep":
@@ -179,14 +200,14 @@ class OpenAICompatProvider(BrainProvider):
             with self._urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            raise BrainError("%s HTTP %s" % (self.name, e.code))
+            raise BrainError("%s 接口返回 HTTP %s" % (self.display_label, e.code))
         except Exception as e:
-            raise BrainError("%s 调用失败: %r" % (self.name, e))
+            raise BrainError("%s 调用失败: %r" % (self.display_label, e))
         ms = int((time.time() - t0) * 1000)
         try:
             out = (data["choices"][0]["message"]["content"] or "").strip()
         except Exception:
-            raise BrainError("%s 返回结构异常" % self.name)
+            raise BrainError("%s 返回结构异常" % self.display_label)
         u = data.get("usage") or {}
         pt = int(u.get("prompt_tokens") or 0)
         ot = int(u.get("completion_tokens") or 0)
@@ -199,7 +220,7 @@ class OpenAICompatProvider(BrainProvider):
             prompt_tokens=pt, output_tokens=ot, total_tokens=tt, latency_ms=ms,
         )
         if not out:
-            raise BrainError("%s 返回空正文" % self.name)
+            raise BrainError("%s 返回空正文" % self.display_label)
         return out
 
     def _image_part(self, image_bytes):
@@ -211,7 +232,7 @@ class OpenAICompatProvider(BrainProvider):
         if not raw_text and audio_wav and self._asr_resolved:
             raw_text = self.transcribe(audio_wav=audio_wav, memory=memory)
         if not raw_text:
-            raise BrainError("当前模型不支持直接听音频，请配置独立听觉 ASR（如硅基流动免费 SenseVoice）或切换 Gemini / 打字输入")
+            raise BrainError("当前引擎「%s」未启用语音听写，可在设置「灵魂卡 · 器官装配台 → 耳朵 · 听声唤醒」1 秒补配免费 SenseVoice，或切到「国内全能合集 / 海外旗舰全能」" % self.display_label)
         txt = raw_text
         if memory:
             txt = "背景记忆卡（不要复述）：\n%s\n\n请把下面这段草稿整理成正文：\n%s" % (memory, raw_text)
@@ -277,7 +298,7 @@ class OpenAICompatProvider(BrainProvider):
 
         if kind == "image" and file_info.get("data_bytes"):
             if not self.capabilities.get("vision"):
-                ans = "当前引擎暂不支持直接看图片哦～请在设置里切换到「Gemini 全能」或「OpenAI / 更多（多模态）」，就能直接看图讲解啦！"
+                ans = "「%s」当前模型（%s）暂不支持直接看图片哦～可在设置「灵魂卡 · 器官装配台」点「眼睛 · 看屏涂鸦」填入视觉模型，或切到「国内全能合集（硅基流动）」「国产大厂看屏」「海外旗舰全能」即可看图讲解！" % (self.display_label, self.model or self.fast_model)
                 if on_delta:
                     try:
                         on_delta(ans)
@@ -290,7 +311,7 @@ class OpenAICompatProvider(BrainProvider):
             ]
             ans = self._call(content, sys_p, timeout=45, max_tokens=900, tier="fast", vision=True)
         elif kind == "pdf" and not (file_info.get("text") or "").strip():
-            ans = "这份 PDF 似乎是纯图片扫描件，当前引擎暂不支持直接读原生 PDF 图像；切回「Gemini 全能」即可直接看懂扫描 PDF 哦～"
+            ans = "这份 PDF 似乎是纯图片扫描件，「%s」当前暂不支持直接读原生 PDF 图像；切到设置「海外旗舰全能 · Google Gemini」即可直接看懂扫描 PDF 哦～" % self.display_label
         else:
             body_txt = (file_info.get("text") or "")[:36000]
             if not body_txt.strip():
@@ -432,7 +453,7 @@ class OpenAICompatProvider(BrainProvider):
         if not imgs:
             return "没有抓到屏幕截图"
         if not self.capabilities.get("vision"):
-            return "当前引擎为纯文本模式，暂不支持看图翻屏哦～请在设置里切到支持视觉的多模态引擎（如硅基流动 / 阿里云百炼 / Gemini）！"
+            return "「%s」当前模型（%s）暂不支持看图翻屏哦～可在设置「灵魂卡 · 器官装配台」点「眼睛 · 看屏涂鸦」填入视觉模型，或切到「国内全能合集（硅基流动）」「国产大厂看屏」「海外旗舰全能」！" % (self.display_label, self.model or self.fast_model)
         content = []
         if memory:
             content.append({"type": "text", "text": "背景记忆卡（不要复述）：\n" + memory})

@@ -156,6 +156,12 @@ def resolve_asr_config(asr_cfg, main_base_url="", main_key="", main_provider="")
             "model": "FunAudioLLM/SenseVoiceSmall",
             "api_key": main_key,
         }
+    if "api.openai.com" in low_main and main_key:
+        return {
+            "base_url": "https://api.openai.com/v1",
+            "model": "whisper-1",
+            "api_key": main_key,
+        }
     return None
 
 

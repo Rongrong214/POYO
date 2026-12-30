@@ -15,7 +15,7 @@ Clearly describe what happened and what you expected to happen.
 
 ### Environment / 运行环境
 - Windows version (e.g., Windows 11 23H2) & DPI scaling (e.g., 125% / 150%):
-- AI Provider & Mode (Gemini All-in-One / OpenAI / More / DeepSeek Text / Local Ollama):
+- AI Soul Card & Mode (CN All-in-One SiliconFlow / CN Vision DashScope·GLM·Doubao·Kimi / Global Gemini·GPT-4o·Relay / DeepSeek Text / Local Ollama):
 - Skin & Orb Finish:
 
 ### Screenshots or Logs (Sanitized) / 截图或脱敏日志

@@ -17,7 +17,7 @@
   &nbsp;
   <a href="https://rongrong214.github.io/POYO/"><img src="https://img.shields.io/badge/Live_Website_%26_Orb_Studio-Try_Online-38c99d?style=for-the-badge" alt="Live Website" /></a>
   &nbsp;
-  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.1.0-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
+  <a href="https://github.com/Rongrong214/POYO/releases/latest"><img src="https://img.shields.io/badge/Windows_Portable-v1.1.1-18181b?style=for-the-badge" alt="Download Portable Zip" /></a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@
   - **硅基流动（国内一 Key 全通）**：一把 Key 同时跑通 DeepSeek 写作 + 通义千问 VL 看屏 + 免费 SenseVoice 听觉，免翻墙直连开箱即用。
   - **国产视觉模型全家桶**：原生支持 **阿里云百炼（通义千问 VL）**、**智谱 GLM-4V**（自带免费额度）、**豆包视觉（火山方舟）** 与 **Kimi 视觉**。
   - **DeepSeek 官方**：国内直连快又省钱，适合纯文本问答与写作排版（诚实说明：纯文本接口，暂不支持看屏）。
-  - **Google Gemini 全能**：全模态看屏、语音、操控一体，官方含免费限额*（诚实说明：免费额度存在速率与每日次数上限）*。
+  - **海外旗舰 · Google Gemini**：全模态看屏、语音、操控一体，官方含免费限额*（诚实说明：免费额度存在速率与每日次数上限）*。
   - **本地 Ollama 免费离线**：100% 本地免费运行，内置显卡/内存一键硬件检测与模型推荐。
   - 复制 API Key 到剪贴板，打开设置即可**智能识别服务商并自动填入**；待机零截屏、零请求。
 
@@ -88,7 +88,7 @@
 
 > 运行环境：Windows 10 / 11、Python 3.10+（无需独立显卡，也无需安装 Node.js）。
 
-1. 前往 [**GitHub Releases 发布页**](https://github.com/Rongrong214/POYO/releases/latest) 下载 **`POYO-v1.1.0-Windows-Portable.zip`** 并解压到本地文件夹。
+1. 前往 [**GitHub Releases 发布页**](https://github.com/Rongrong214/POYO/releases/latest) 下载 **`POYO-v1.1.1-Windows-Portable.zip`** 并解压到本地文件夹。
 2. 双击根目录带圆猫爪图标的 **`POYO.exe`**（或 `Start_POYO.bat`），首次运行会自动初始化配置并安装 3 个轻量 Python 依赖（支持国内清华镜像自动回退）。
 3. 右键桌面悬浮球 → **打开后台设置** → 在「**灵魂卡带·器官装配台**」选择国产/海外引擎并粘贴 API Key（支持**剪贴板智能识 Key**），或选本地 Ollama 免费离线运行。
 
@@ -114,7 +114,7 @@ npm start
 > **引擎怎么选（诚实参考）**：
 > - **硅基流动（国内一 Key 全通）**：强烈推荐国内用户！一把 Key 直接配齐 DeepSeek 写作 + 千问 VL 看屏 + 免费 SenseVoice 语音听觉，免折腾。
 > - **阿里云百炼（通义千问 VL）/ 智谱 GLM-4V（有免费额度）/ 豆包视觉（火山方舟）/ Kimi 视觉**：均已原生接入，可在器官装配台按需自由混搭。
-> - **Google Gemini 全能**：看屏、语音、涂鸦、操控全能一体，官方自带免费额度*（注意：免费额度受官方速率与每日上限约束）*。
+> - **海外旗舰 · Google Gemini**：看屏、语音、涂鸦、操控全能一体，官方自带免费额度*（注意：免费额度受官方速率与每日上限约束）*。
 > - **DeepSeek 官方**：国内直连快又省钱，适合纯文本问答与写作排版*（诚实说明：当前为纯文本接口，暂不支持看屏）*。
 > - **本地 Ollama**：100% 本地免费离线运行，零在线额度消耗。
 
