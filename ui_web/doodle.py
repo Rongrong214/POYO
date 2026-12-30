@@ -13,15 +13,18 @@
 import ctypes
 import ctypes.wintypes as wt
 import json
+import math
 import os
+import re
 import time
 import tkinter as tk
 
 PROBE = os.environ.get("BUDDY_DOODLE_PROBE_OUT", "")
 CMD = os.environ.get("BUDDY_DOODLE_CMD", "")
 QUIT_FILE = os.environ.get("BUDDY_DOODLE_QUIT_FILE", "")
+META_FILE = os.environ.get("BUDDY_DOODLE_META_FILE", "")
 INIT_COLOR = (os.environ.get("BUDDY_DOODLE_COLOR", "") or "#ff6b9d").strip()
-if not (INIT_COLOR.startswith("#") and len(INIT_COLOR) in (4, 7)) or INIT_COLOR.lower() in ("#000", "#000000", "#010101"):
+if not re.match(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", INIT_COLOR) or INIT_COLOR.lower() in ("#000", "#000000", "#010101"):
     INIT_COLOR = "#ff6b9d"
 try:
     LIFE = int(os.environ.get("BUDDY_DOODLE_LIFE", "300") or "300")
@@ -125,7 +128,7 @@ def _screen_bounds():
 
 
 VX, VY, VW, VH, PW, PH = _screen_bounds()
-GEOM = "%dx%d+%d+%d" % (VW, VH, VX, VY)
+GEOM = "%dx%d%+d%+d" % (VW, VH, VX, VY)
 
 # ---------- 1. 底层承接蒙版（bAlpha=1） ----------
 shield = tk.Tk()
@@ -208,7 +211,9 @@ state = {
     "rect_origin": None,
     "rect_id": None,
     "cur_group": [],
+    "cur_segs": 0,
     "undo_stack": [],
+    "stroke_records": [],
     "strokes": 0,
     "mouse_events": 0,
     "t0": time.time(),
@@ -401,24 +406,47 @@ def toggle_passthrough(enable=None):
     keep_bar_top()
 
 
+def _dump_stroke_meta():
+    if not META_FILE:
+        return
+    try:
+        recs = state.get("stroke_records") or []
+        payload = {
+            "colors": [r.get("color", "") for r in recs if r.get("color")],
+            "shapes": [r.get("shape", "freehand") for r in recs],
+            "count": len(recs),
+            "ts": time.time(),
+        }
+        with open(META_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
 def undo_last(_e=None):
     if not state["undo_stack"]:
         return
     grp = state["undo_stack"].pop()
+    rec = state["stroke_records"].pop() if state["stroke_records"] else None
     for cid in grp:
         try:
             cv.delete(cid)
         except Exception:
             pass
-    state["strokes"] = max(0, state["strokes"] - max(1, len(grp)))
+    removed_segs = int(rec.get("segs", 0)) if isinstance(rec, dict) else max(0, len(grp) - 1)
+    state["strokes"] = max(0, state["strokes"] - removed_segs)
+    _dump_stroke_meta()
     render_bar()
 
 
 def clear_strokes():
     cv.delete("stroke")
     state["undo_stack"].clear()
+    state["stroke_records"].clear()
     state["cur_group"] = []
+    state["cur_segs"] = 0
     state["strokes"] = 0
+    _dump_stroke_meta()
     render_bar()
 
 
@@ -495,19 +523,58 @@ def draw_segment(x0, y0, x1, y1):
     cid = cv.create_line(x0, y0, x1, y1, fill=state["color"], width=5,
                          capstyle=tk.ROUND, smooth=True, tags="stroke")
     state["cur_group"].append(cid)
+    state["cur_segs"] += 1
     state["strokes"] += 1
 
 
-def add_stroke_points(points):
-    pts = [(int(x), int(y)) for x, y in (points or [])]
+def _sanitize_points(points):
+    pts = []
+    if not isinstance(points, (list, tuple)):
+        return pts
+    for item in points:
+        if not isinstance(item, (list, tuple)) or len(item) < 2:
+            continue
+        x, y = item[0], item[1]
+        if x is None or y is None or isinstance(x, bool) or isinstance(y, bool):
+            continue
+        try:
+            fx = float(x)
+            fy = float(y)
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(fx) and math.isfinite(fy)):
+            continue
+        pts.append((int(round(fx)), int(round(fy))))
+    return pts
+
+
+def add_stroke_points(points, shape="freehand"):
+    pts = _sanitize_points(points)
     state["cur_group"] = []
-    if pts:
+    state["cur_segs"] = 0
+    if not pts:
+        return state["strokes"]
+    if shape == "rect" and len(pts) >= 2:
+        x0, y0 = pts[0]
+        x1, y1 = pts[-1]
+        rid = cv.create_rectangle(x0, y0, x1, y1, outline=state["color"], width=4, tags="stroke")
+        state["cur_group"].append(rid)
+        state["cur_segs"] = 1
+        state["strokes"] += 1
+    else:
         draw_dot(pts[0][0], pts[0][1])
-    for i in range(1, len(pts)):
-        draw_segment(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])
+        for i in range(1, len(pts)):
+            draw_segment(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])
     if state["cur_group"]:
         state["undo_stack"].append(list(state["cur_group"]))
+        state["stroke_records"].append({
+            "color": state["color"],
+            "shape": "rect" if shape == "rect" and len(pts) >= 2 else "freehand",
+            "segs": state["cur_segs"],
+        })
         state["cur_group"] = []
+        state["cur_segs"] = 0
+        _dump_stroke_meta()
         render_bar()
     return state["strokes"]
 
@@ -537,6 +604,7 @@ def on_down(e):
     keep_bar_top()
     state["mouse_events"] += 1
     state["cur_group"] = []
+    state["cur_segs"] = 0
     if _shift_held(e):
         state["rect_origin"] = (e.x, e.y)
         rid = cv.create_rectangle(
@@ -576,10 +644,18 @@ def on_up(_e):
         return
     state["mouse_events"] += 1
     if state["rect_origin"] is not None:
+        state["cur_segs"] += 1
         state["strokes"] += 1
     if state["cur_group"]:
         state["undo_stack"].append(list(state["cur_group"]))
+        state["stroke_records"].append({
+            "color": state["color"],
+            "shape": "rect" if state["rect_origin"] is not None else "freehand",
+            "segs": state["cur_segs"],
+        })
         state["cur_group"] = []
+        state["cur_segs"] = 0
+        _dump_stroke_meta()
         render_bar()
     keep_bar_top()
     state["rect_origin"] = None
@@ -703,9 +779,13 @@ def poll_cmd():
             with open(CMD, "r", encoding="utf-8") as f:
                 cmd = json.load(f)
             os.remove(CMD)
+            if not isinstance(cmd, dict):
+                raise ValueError("cmd must be a JSON object")
             act = cmd.get("action")
             if act == "stroke":
-                add_stroke_points(cmd.get("points") or [])
+                add_stroke_points(cmd.get("points") or [], shape=str(cmd.get("shape") or "freehand"))
+            elif act == "rect":
+                add_stroke_points(cmd.get("points") or [], shape="rect")
             elif act == "undo":
                 undo_last()
             elif act == "color":

@@ -2,7 +2,7 @@
 
 与旧宿主 host_app.py（pywebview）的分工差异：
   - 窗口由 C# Composition 宿主 XiaoAiBuddyHost.exe 承载（逐像素透明、
-    弧线平滑、原生输入转发——小样 host2 已由容容真人验过呈现/输入法/边缘）；
+    弧线平滑、原生输入转发——小样 host2 已由用户真人验过呈现/输入法/边缘）；
   - 本进程只做大脑与系统侧：HTTP 页面服务、/api 桥（页面 fetch 调用，
     替代 pywebview 的 js_api）、/events SSE 推送（替代 evaluate_js）、
     /ctl 调试口、台前窗哨兵、录音/粘贴/改稿全链（热键已移交 C# 宿主 RegisterHotKey；全窗磨砂快照已按阿米路线 A 删除）；
@@ -48,12 +48,31 @@ CSS_INPUT_H = 134
 CSS_PILL_TOP = 82
 CSS_PILL_H = 46
 
-from app import audio_io, clipboard_writer as cw, computer_use, docx_writer, file_ingest, game_guard, game_vad, screen as screen_mod, sys_probe, uia_tree, usage_store, watch_mode  # noqa: E402
+from app import app_aware, asr_client, audio_io, clipboard_writer as cw, cloud_sync, computer_use, docx_writer, file_ingest, focus_companion, game_guard, game_vad, journal_store, memory_store, poyo_card, privacy_mask, screen as screen_mod, sketch_actions, sys_probe, uia_tree, usage_store, watch_mode  # noqa: E402
 from app.brain import make_brain, BrainError  # noqa: E402
+
+# 启动即开启 Per-Monitor V2 DPI 感知，确保 125%/150%/200% 高分屏下 UIA/鼠标/指路坐标 100% 物理像素对齐
+try:
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
 
 
 def _load_config(cfg_path):
     path = cfg_path or os.path.join(ROOT, "config.json")
+    if not os.path.isfile(path):
+        ex = os.path.join(os.path.dirname(path) or ROOT, "config.example.json")
+        if os.path.isfile(ex):
+            try:
+                import shutil
+                shutil.copyfile(ex, path)
+            except Exception:
+                pass
+        if not os.path.isfile(path):
+            return {"brain": {"provider": "gemini", "mode": "auto", "providers": {}}, "ui": {"skin": "a1"}}
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
@@ -325,9 +344,17 @@ def is_input_blocked(hwnd, extra_procs=()):
     return False, proc
 
 
-# 微信防封号只读保护进程表（2026-12-25 容容安全边界：仅拦 computer_use 自动点按/发消息，
+# 微信防封号只读保护进程表（2026-12-25 用户安全边界：仅拦 computer_use 自动点按/发消息，
 # 完全不影响看屏读微信、翻译、Ctrl+Shift+Q 划词、草拟回复或打开微信本身）
 WECHAT_PROCS = frozenset({"wechat.exe", "weixin.exe", "wechatappex.exe"})
+# 零 UIA 静默保护名单：即使在极速混合模式下，遇到高敏通讯/游戏/安全软件也绝不发 WM_GETOBJECT 控件树探测
+ZERO_UIA_PROCS = frozenset({
+    "wechat.exe", "weixin.exe", "wechatappex.exe",
+    "wxwork.exe", "qq.exe", "tim.exe", "dingtalk.exe",
+    "client-win64-shipping.exe", "wuthering waves.exe",
+    "yuanshen.exe", "starrail.exe", "zenlesszonezero.exe",
+    "valorant-win64-shipping.exe", "league of legends.exe", "cs2.exe", "tslgame.exe",
+})
 
 
 def is_wechat_window(hwnd):
@@ -377,9 +404,9 @@ _OPEN_APPS = {
     "文件夹": "explorer.exe",
     "任务管理器": "taskmgr.exe",
     "设置": "ms-settings:",
-    "浏览器": "msedge.exe",
-    "Edge": "msedge.exe",
-    "edge": "msedge.exe",
+    "浏览器": "microsoft-edge:",
+    "Edge": "microsoft-edge:",
+    "edge": "microsoft-edge:",
 }
 
 
@@ -389,12 +416,17 @@ def _find_file(query, budget_s=6.0):
     找不到返回 None。只找不开，安全边界在 do_open 里把关。"""
     import time as _time
     home = os.path.expanduser("~")
-    roots = []
-    for sub in ("Desktop", "Documents", "Downloads", "Pictures", "Videos",
-                "Music"):
+    roots = [
+        (computer_use.get_known_folder("Desktop"), 4),
+        (computer_use.get_known_folder("Documents"), 4),
+        (computer_use.get_known_folder("Downloads"), 4),
+        (computer_use.get_known_folder("Pictures"), 4),
+    ]
+    for sub in ("Videos", "Music"):
         p = os.path.join(home, sub)
         if os.path.isdir(p):
             roots.append((p, 4))
+    roots = [(p, d) for p, d in roots if p and os.path.isdir(p)]
     roots.append((home, 1))
     if os.path.isdir("D:\\"):
         roots.append(("D:\\", 2))
@@ -494,11 +526,16 @@ class BuddyCore:
         self.push_icon_style = lambda style: None
         self.push_bubble_font_size = lambda sz: None
         self.push_bubble_auto_close = lambda sec, game_only: None
+        self.push_bubble_pos_mode = lambda mode: None
         self.push_lang = lambda lang: None
         self.push_task_active = lambda active, label="": None
         self.push_task_progress = lambda info: None
         self.push_attached_file = lambda info: None
         self.push_selection_magic = lambda info: None
+        self.push_journal_prompt = lambda info: None
+        self.push_poyo_card = lambda info: None
+        self.push_focus_state = lambda st: None
+        self.push_memory_mode = lambda mode: None
         self.do_collapse = lambda: None
         self.do_expand = lambda: None
         self.do_input = lambda open_: None
@@ -529,11 +566,47 @@ class BuddyCore:
         self._watch_stop = threading.Event()
         self._watch_thread = None
         self._watch_notes = []
+        self._watch_frames = []
+        self._watch_dialog = []
+        self._watch_started_ts = 0.0
+        self._last_watch_notes = []
+        self._last_watch_frames = []
+        self._last_watch_dialog = []
+        self._last_watch_dur_min = 0
         self._watch_stats = {
             "polls": 0, "skipped_static": 0, "skipped_cooldown": 0,
             "model_calls": 0, "model_skips": 0, "reactions": 0,
         }
         self._watch_lock = threading.Lock()
+        # POYO v1.1：分主题长期记忆 + 陪看手帐 + 自带网盘云存档 + 可选自定义 TTS
+        base_dir = os.path.dirname(self.cfg_path) if self.cfg_path else ROOT
+        self.cloud_sync = cloud_sync.CloudSyncManager(
+            base_dir,
+            get_cfg_fn=lambda: self.cfg,
+            apply_profile_fn=self._apply_synced_profile,
+            get_reminders_fn=self._get_reminders_for_sync,
+        )
+        self.mem_store = memory_store.TopicMemoryStore(
+            base_dir, on_change=lambda _k: self._on_memory_store_changed()
+        )
+        self.journal_store = journal_store.JournalStore(
+            base_dir, on_change=lambda _k: self.cloud_sync.schedule_push()
+        )
+        self.focus_guard = focus_companion.FocusPomodoroGuard(base_dir)
+        self.vocab_store = focus_companion.VocabFlashcardStore(
+            base_dir, on_change=lambda _k: self.cloud_sync.schedule_push()
+        )
+        self._pending_poyo_card = None
+        self._last_vocab_nudge_ts = 0.0
+        _raw_mm = str((self.cfg.get("ui") or {}).get("memory_mode") or "enabled").strip().lower()
+        self.memory_mode = "pure_sop" if _raw_mm == "pure_sop" else "enabled"
+        _raw_cm = str((self.cfg.get("ui") or {}).get("control_mode") or "hybrid_fast").strip().lower()
+        self.control_mode = "pure_vision" if _raw_cm == "pure_vision" else "hybrid_fast"
+        self.memory = "" if self.memory_mode == "pure_sop" else self.mem_store.build_prompt_memory()
+        self._sync_custom_tts()
+        threading.Thread(target=computer_use.warmup_fast_open_cache, daemon=True).start()
+        if str(((self.cfg.get("cloud_sync") or {}).get("mode") or "off")).lower() != "off":
+            threading.Thread(target=self._startup_cloud_sync, daemon=True).start()
         # 方案 A：多轮短时对话上下文（最近 5 轮 / 5 分钟内有效，纯文字不重传旧图）
         self._chat_history = []
         self._chat_lock = threading.Lock()
@@ -692,6 +765,12 @@ class BuddyCore:
         a = (assistant_text or "").strip()
         if not u or not a:
             return
+        if self._watch_active:
+            with self._watch_lock:
+                self._watch_dialog.append({"role": "user", "text": u[:160]})
+                self._watch_dialog.append({"role": "assistant", "text": a[:200]})
+                if len(self._watch_dialog) > 80:
+                    self._watch_dialog = self._watch_dialog[-80:]
         now = time.time()
         entry = {
             "ts": datetime.now().strftime("%m-%d %H:%M"),
@@ -710,7 +789,118 @@ class BuddyCore:
             self._recent_qa = self._recent_qa[-10:]
         self._save_recent_qa()
 
+    DEFAULT_SOP_CARDS = (
+        {
+            "id": "sop_hr_cs",
+            "name": "📋 招聘 / 客服标准话术",
+            "prompt": "你处于严格标准话术工作模式：只依据当前屏幕内容与既定话术规范回复，礼貌专业、要点清晰、绝不自由发挥，严禁夹带任何私人记忆或闲聊。",
+            "builtin": True,
+        },
+        {
+            "id": "sop_official",
+            "name": "📝 体制内公文写作",
+            "prompt": "你处于公文写作纯工作模式：严格遵守党政机关公文格式与规范措辞，先给结论、层级清晰、用语庄重准确，只输出正文本身，不加客套前缀或解释。",
+            "builtin": True,
+        },
+        {
+            "id": "sop_brief",
+            "name": "💻 极简效率助手",
+            "prompt": "你处于纯工作极简模式：直接输出最终结论、步骤、表格或代码，零废话、零情绪寒暄，不引入任何个人生活记忆。",
+            "builtin": True,
+        },
+    )
+
+    def _get_sop_cards(self):
+        uicfg = self.cfg.get("ui") or {}
+        raw = uicfg.get("sop_cards")
+        cards = []
+        if isinstance(raw, list) and raw:
+            for c in raw:
+                if isinstance(c, dict) and str(c.get("id") or "").strip() and str(c.get("name") or "").strip():
+                    cards.append({
+                        "id": str(c["id"]).strip()[:40],
+                        "name": str(c["name"]).strip()[:32],
+                        "prompt": str(c.get("prompt") or "").strip()[:1200],
+                        "builtin": bool(c.get("builtin", False)),
+                    })
+        if not cards:
+            cards = [dict(c) for c in self.DEFAULT_SOP_CARDS]
+        active_id = str(uicfg.get("active_sop_card_id") or "").strip()
+        if not any(c["id"] == active_id for c in cards):
+            active_id = cards[0]["id"]
+        return cards, active_id
+
+    def sop_cards_list(self):
+        cards, active_id = self._get_sop_cards()
+        return {"ok": True, "cards": cards, "active_id": active_id}
+
+    def sop_card_select(self, cid=""):
+        cards, active_id = self._get_sop_cards()
+        target = str(cid or "").strip()
+        hit = next((c for c in cards if c["id"] == target), None)
+        if not hit:
+            return {"ok": False, "note": "未找到该角色卡", "cards": cards, "active_id": active_id}
+        self.cfg.setdefault("ui", {})["active_sop_card_id"] = hit["id"]
+        if not isinstance(self.cfg["ui"].get("sop_cards"), list):
+            self.cfg["ui"]["sop_cards"] = cards
+        try:
+            self._save_config_disk()
+        except Exception:
+            pass
+        return {"ok": True, "cards": cards, "active_id": hit["id"],
+                "note": "已切换工作角色卡「%s」" % hit["name"]}
+
+    def sop_card_save(self, cid="", name="", prompt=""):
+        nm = str(name or "").strip()[:32]
+        pr = str(prompt or "").strip()[:1200]
+        if not nm or not pr:
+            return {"ok": False, "note": "角色卡名称和规则内容都不能为空"}
+        cards, _active = self._get_sop_cards()
+        tid = str(cid or "").strip()[:40]
+        updated = False
+        if tid:
+            for c in cards:
+                if c["id"] == tid:
+                    c["name"] = nm
+                    c["prompt"] = pr
+                    updated = True
+                    break
+        if not updated:
+            tid = "sop_custom_%d" % int(time.time() * 1000 % 10000000)
+            cards.append({"id": tid, "name": nm, "prompt": pr, "builtin": False})
+        self.cfg.setdefault("ui", {})["sop_cards"] = cards
+        self.cfg["ui"]["active_sop_card_id"] = tid
+        try:
+            self._save_config_disk()
+        except Exception:
+            pass
+        return {"ok": True, "cards": cards, "active_id": tid,
+                "note": "已保存工作角色卡「%s」" % nm}
+
+    def sop_card_delete(self, cid=""):
+        cards, active_id = self._get_sop_cards()
+        target = str(cid or "").strip()
+        if len(cards) <= 1:
+            return {"ok": False, "note": "至少保留 1 张工作角色卡", "cards": cards, "active_id": active_id}
+        kept = [c for c in cards if c["id"] != target]
+        if len(kept) == len(cards):
+            return {"ok": False, "note": "未找到要删除的角色卡", "cards": cards, "active_id": active_id}
+        new_active = active_id if any(c["id"] == active_id for c in kept) else kept[0]["id"]
+        self.cfg.setdefault("ui", {})["sop_cards"] = kept
+        self.cfg["ui"]["active_sop_card_id"] = new_active
+        try:
+            self._save_config_disk()
+        except Exception:
+            pass
+        return {"ok": True, "cards": kept, "active_id": new_active, "note": "已删除该角色卡"}
+
     def _persona_instruction(self):
+        if getattr(self, "memory_mode", "enabled") == "pure_sop":
+            cards, active_id = self._get_sop_cards()
+            active_card = next((c for c in cards if c["id"] == active_id), cards[0])
+            return "【纯净工作模式 · 当前工作角色卡「%s」（严禁引入任何私人记忆，严格按以下规则执行）】：%s" % (
+                active_card["name"], active_card["prompt"]
+            )
         uicfg = self.cfg.get("ui") or {}
         p = uicfg.get("persona") or {}
         preset = str(p.get("preset") or "warm").strip().lower()
@@ -721,7 +911,7 @@ class BuddyCore:
             "playful": "说话性格：机灵可爱带点轻松幽默的小搭子，回复活泼有趣，同时把事讲准办妥。",
         }
         if preset == "custom" and custom:
-            return "说话性格（用户自定义，请严格贴合此语气）：" + custom[:240]
+            return "说话性格（用户自定义，请严格贴合此语气）：" + custom[:1200]
         return presets.get(preset, presets["warm"])
 
     def _get_macros(self):
@@ -964,7 +1154,7 @@ class BuddyCore:
             ctypes.windll.user32.SendMessageW(wt.HWND(edit), 0x00B1, int(n), int(n))  # 光标到末尾
             _sandbox_insert(edit, text)
             return {"ok": True, "note": "沙箱 EM_REPLACESEL 写入控件 %s" % edit}
-        # 二轮焦点规则（容容亲口＋阿米焦点坑②③）：录音开始时已锁定目标窗，
+        # 二轮焦点规则（用户亲口＋阿米焦点坑②③）：录音开始时已锁定目标窗，
         # 这里只判两件事——目标窗还在不在（IsWindow）、目的地是不是 MuMu。
         # 前台被谁占着、鼠标动没动、MuMu 在不在后台，都不触发失败：
         # 粘贴交给 cw.paste_text，它内部用 AttachThreadInput 强切目标窗、
@@ -1068,8 +1258,8 @@ class BuddyCore:
 
     # 搭档自己的窗口判据（阿米代码审查 2026-12-22）：宿主进程名
     # （两种构建名）或标题前缀——前台是它时绝不能把目标锁在自己身上。
-    _OWN_PROCS = ("xiaoaibuddy.exe", "xiaoaibuddyhost.exe")
-    _OWN_TITLE_PREFIXES = ("小搭档", "小小爱桌面搭档")
+    _OWN_PROCS = ("poyo.exe", "electron.exe", "xiaoaibuddy.exe", "xiaoaibuddyhost.exe")
+    _OWN_TITLE_PREFIXES = ("POYO", "Poyo", "小搭档", "小小爱桌面搭档", "BuddyDoodle")
 
     def _resolve_rec_target(self):
         """定这次录音的目标窗：前台窗是搭档自己或黑名单进程（MuMu 等）时，
@@ -1189,13 +1379,22 @@ class BuddyCore:
                 self._game_vad.stop()
                 self._vad_yielded_for_ptt = True
             rec = self._make_recorder()
-            rec.start()
+            try:
+                rec.start()
+            except Exception as first_err:
+                if getattr(self, "_rec_device_idx", None) is not None:
+                    log("已缓存麦克风打不开（蓝牙断连等），清空缓存并回退默认麦重试: %r" % (first_err,))
+                    self._rec_device_idx = None
+                    rec = audio_io.Recorder()
+                    rec.start()
+                else:
+                    raise
         except Exception as e:
             log("ptt 开始录音失败: %r" % (e,))
             if getattr(self, "_vad_yielded_for_ptt", False) and self.game_companion:
                 self._vad_yielded_for_ptt = False
                 threading.Thread(target=self._game_vad.start, daemon=True).start()
-            self.push_bubble("麦克风没打开：" + _short_err(e))
+            self.push_bubble("麦克风没打开（请检查麦克风连接或 Windows 麦克风隐私权限）：" + _short_err(e))
             # 宿主在 F9 时已无条件先推 listening：启动失败必须把页面
             # 回退到 idle，不然状态与实际不符（阿米代码审查 2026-12-22）。
             self.push_recording(False)
@@ -1355,7 +1554,7 @@ class BuddyCore:
                          daemon=True).start()
         return {"ok": True, "retrying": True}
 
-    # ---------- 对话主路由（2026-12-22 容容亲定产品定位，BUDDY_CONVO 门控）
+    # ---------- 对话主路由（2026-12-22 用户亲定产品定位，BUDDY_CONVO 门控）
     # F9/打字不再默认「整理贴回」：先转写判意图，大脑分派做事——
     # 提问看屏答、指令动手（写字/成文/改稿/画圈/提醒/朗读/打开/取字），
     # 口述贴回只是其中一种动作。写字/改稿仍走已验死的原链，一行未改。
@@ -1392,35 +1591,45 @@ class BuddyCore:
         t = (text or "").strip()
         if not t:
             return None
+        # 统一先剥离口语唤醒词前缀（支持「喂，啵啵，…」「POYO：…」「波波 …」等中文标点变体），
+        # 防止唤醒词前缀把确认/清空/手帐/场景口令/记忆卡/秒开直判误吞进普通看屏闲聊！
+        t_no_wake = re.sub(
+            r"^(?:(?:喂|哎|唉|嗨|哈喽|你好|嘿)[，,、！!\s]*)?(?:啵啵|波波|播播|poyo|波哟|波优|播哟|波呦|宝宝|宝|小爱|小搭档)(?:啊|呀|呐)?[：:，,、！!\s]*",
+            "",
+            t,
+            flags=re.I,
+        ).strip() or t
         # 方案 A：高风险操控等待确认期间，优先接管「确认继续 / 取消」
         if self._has_pending_task():
-            t_clean = t.strip("。！!？?，, ")
+            t_clean = t_no_wake.strip("。！!？?，, ")
             if t_clean in ("确认继续", "确认", "继续", "继续吧", "继续执行",
                            "好的继续", "好继续", "执行吧", "点吧", "可以点", "允许"):
                 return {"route": "task_confirm", "arg": t}
             if t_clean in ("取消", "算了", "不用了", "别做了", "别点了", "停下", "不继续"):
                 return {"route": "task_cancel", "arg": t}
-        if t.strip("。！! ") in ("清空对话", "清空上下文", "忘掉刚才聊的", "重新开始聊", "新话题", "换个话题"):
+        if t_no_wake.strip("。！! ") in ("清空对话", "清空上下文", "忘掉刚才聊的", "重新开始聊", "新话题", "换个话题"):
             return {"route": "clear_context", "arg": t}
+        # 陪看手帐手动口令直达（「记一页手帐/手账 / 写陪看手帐 / 生成陪看手帐」）
+        if re.search(r"(?:记一页|写一页|写个?|生成)(?:陪看)?手[帐账]", t_no_wake):
+            return {"route": "journal_create", "arg": t}
         # 一键场景口令直达（0.5 秒批量本地执行，零模型消耗）
-        macro_hit = self._match_macro(t)
+        macro_hit = self._match_macro(t_no_wake) or self._match_macro(t)
         if macro_hit is not None:
             return {"route": "macro", "arg": macro_hit.get("trigger", ""), "_macro": macro_hit}
         # 待补全提醒续答：如果上一轮问了「提醒我喝水」但没说几点，用户这句直接答「每隔1小时，23点睡8点起」立刻落盘
         pend_rem = getattr(self, "_pending_reminder", None)
         if pend_rem and (time.time() - float(pend_rem.get("ts") or 0.0) <= 180.0):
-            if re.search(r"(\d+\s*[点时分秒]|半小时|每[天隔小时分]|睡觉|起床|免打扰|勿扰|明天|今天|上午|下午|晚上)", t):
-                merged = "%s，%s" % (pend_rem.get("base") or "提醒我", t)
+            if re.search(r"(\d+\s*[点时分秒]|半小时|每[天隔小时分]|睡觉|起床|免打扰|勿扰|明天|今天|上午|下午|晚上)", t_no_wake):
+                merged = "%s，%s" % (pend_rem.get("base") or "提醒我", t_no_wake)
                 self._pending_reminder = None
                 return {"route": "reminder", "arg": merged}
-        # 明确提醒/闹钟口令本地直达（防被闲聊或看屏误吞，支持一次性＋周期循环＋睡觉勿扰）
+        # 明确提醒/闹钟口令本地直达（防被闲聊误吞：如「朋友叫我去玩」绝不误触发）
         if re.search(
-            r"(?:提醒我|叫我|定个?闹钟|设个?提醒|每隔.{1,8}(?:提醒|叫)|每[天小时分].{0,12}提醒|\d+\s*[秒分小时天]后.{0,4}提醒)",
-            t,
-        ) and not re.search(r"(?:怎么|能不能|可以吗|真的能|原理|是不是)", t):
-            return {"route": "reminder", "arg": t}
+            r"(?:提醒我|(?:几点|几分|到点|准时|明早|明天|后天|等会|待会|过会|\d+\s*[点时分秒秒钟小半].{0,4})叫我|定个?闹钟|设个?提醒|每隔.{1,8}(?:提醒|叫)|每[天小时分].{0,12}提醒|\d+\s*[秒分小时天]后.{0,4}(?:提醒|叫))",
+            t_no_wake,
+        ) and not re.search(r"(?:怎么|能不能|可以吗|真的能|原理|是不是)", t_no_wake):
+            return {"route": "reminder", "arg": t_no_wake}
         # 游戏角色头像图鉴技能直达（先于普通记忆卡判定，支持多角色「记住头像：…」及自然纠错「这不是仇远，是心」「她叫心月狐」）
-        t_no_wake = re.sub(r"^(?:喂|哎|嗨|你好)?(?:啵啵|波波|播播|poyo|波哟|波优|宝宝|小爱|小搭档)[，,\s]*", "", t, flags=re.I).strip()
         if re.search(r"清空(?:一下)?(?:游戏|角色)?头像图鉴", t_no_wake):
             return {"route": "roster_clear", "arg": t_no_wake}
         m_rdel = re.search(r"(?:删掉|删除|忘掉)(?:一下)?(?:游戏)?角色头像[：:\s]*(.+)$", t_no_wake)
@@ -1433,6 +1642,21 @@ class BuddyCore:
             return {"route": "roster_register", "arg": m_rreg.group(1).strip("。！!？? ")}
         if re.match(r"^(?:请)?(?:帮我)?记住[：:\s]*.*(?:队伍[一二12]|第一排|第二排|从左到右|左边.+右边)", t_no_wake):
             return {"route": "roster_register", "arg": t_no_wake}
+        # 记忆卡语音增删直达（统一用去唤醒词后的 t_no_wake 匹配，防止「啵啵，记住…」被误吞进普通看屏闲聊！）
+        m_del = re.match(r"^(?:请)?(?:帮我|给我)?(?:忘掉|忘记|删除记忆|删掉记忆|删除|删掉)(?:关于)?[：:，,\s]*(.+)$", t_no_wake)
+        if m_del and ("记忆" in t_no_wake or t_no_wake.startswith(("忘掉", "忘记", "帮我忘掉", "帮我忘记"))):
+            q_mem = re.sub(r"(?:这条|那条|的)?(?:记忆卡|记忆|事|事情|内容|记录)[。！!？? ]*$", "", m_del.group(1).strip("。！!？? ")).strip()
+            if q_mem:
+                return {"route": "memory_remove", "arg": q_mem}
+        if not re.search(r"[？?]|(?:了吗|没有|记不记得)$", t_no_wake):
+            m_add = re.match(
+                r"^(?:请)?(?:帮我|给我|替我)?(?:以后|一直|一定|一定要)?(?:记住|记一下|记下来|牢记|存进记忆|写入记忆)[：:，,\s]*(.+)$",
+                t_no_wake,
+            )
+            if not m_add:
+                m_add = re.match(r"^(?:please\s+)?remember(?:\s+that)?[:,\s]+(.+)$", t_no_wake, flags=re.I)
+            if m_add and ("提醒" not in t_no_wake) and m_add.group(1).strip("。！! "):
+                return {"route": "memory_add", "arg": m_add.group(1).strip("。！! ")}
         # 本场人物外貌→角色名口头绑定（如「那个黑发少女是漂泊者」「红帽小姐姐叫安娜」— 3D过场无圆头像也秒记住！）
         if len(t_no_wake) <= 32 and not re.search(r"[？?吗呢谁啥什么哪怎么]", t_no_wake):
             m_alias = re.match(
@@ -1448,86 +1672,87 @@ class BuddyCore:
                     a_desc,
                 ):
                     return {"route": "character_alias", "arg": a_desc + "=" + a_name}
-        # 自然纠错自动记脸（如「这个不是仇远，是心」「她叫心月狐」「记住她是爱弥斯」，排除疑问句防误触发）
+        # 自然纠错自动记脸（如「这个不是仇远，是心」「她叫心月狐」，排除疑问句防误触发）
         if len(t_no_wake) <= 28 and not re.search(r"[？?吗呢谁啥什么哪怎么]", t_no_wake):
             m_corr = re.match(
-                r"^(?:这[个位]?|她|他|这个角色|当前角色)?(?:不是[^，,\s]{1,8}[，,\s]*(?:她是|他是|是|叫)|(?:记住)?(?:她是|他是|叫)|(?:角色)?叫)\s*([\u4e00-\u9fffA-Za-z0-9]{1,8})[啊呀哦啦呢。！!]*$",
+                r"^(?:这[个位]?|她|他|这个角色|当前角色)?(?:不是[^，,\s]{1,8}[，,\s]*(?:她是|他是|是|叫)|(?:她是|他是|叫)|(?:角色)?叫)\s*([\u4e00-\u9fffA-Za-z0-9]{1,8})[啊呀哦啦呢。！!]*$",
                 t_no_wake,
             )
             if m_corr and m_corr.group(1) not in ("什么", "谁", "这样", "那样", "这个", "那个", "对的", "错的", "我的", "好的"):
                 return {"route": "roster_register", "arg": "当前选中的角色叫" + m_corr.group(1)}
         # 「帮我补充 / 帮我回复 / 帮我接着写」默认进气泡出高颗粒度成稿（一键点「贴进输入框」），防乱粘贴误发送；
-        # 仅当用户明确说「直接发出去/直接发送/直接提交」时才放行 computer_use 动手。
-        if re.search(r"(?:帮我|替我|给我)?(?:补充|回复|回一句|拟一段|续写|接着写|完善一下)", t_no_wake) \
-                and not re.search(r"(?:直接发出去|直接发送|直接提交|帮我发出去|发给他|发过去|公文|wps|word)", t_no_wake, flags=re.I):
+        # 仅当用户明确说「直接发出去/直接发送/直接提交」时才放行 computer_use 动手；排除「他为什么没回复我」类问句。
+        if re.search(r"(?:(?:帮我|替我|给我)(?:补充|回复|回一句|拟一段|续写|接着写|完善一下)|^(?:请)?(?:补充|回复|回一句|拟一段|续写|接着写|完善一下))", t_no_wake) \
+                and not re.search(r"(?:直接发出去|直接发送|直接提交|帮我发出去|发给他|发过去|公文|wps|word|为什么|怎么还没)", t_no_wake, flags=re.I):
             return {"route": "draft_reply", "arg": t}
-        # 记忆卡语音增删直达（先判删除防误吞，自动剥离尾部「的记忆/这条记忆」等自然口语）
-        m_del = re.match(r"^(?:请)?(?:帮我)?(?:忘掉|忘记|删除记忆|删掉记忆|删除|删掉)(?:关于)?[：:\s]*(.+)$", t)
-        if m_del and ("记忆" in t or t.startswith(("忘掉", "忘记", "帮我忘掉", "帮我忘记"))):
-            q_mem = re.sub(r"(?:这条|那条|的)?(?:记忆卡|记忆|事|事情|内容|记录)[。！!？? ]*$", "", m_del.group(1).strip("。！!？? ")).strip()
-            if q_mem:
-                return {"route": "memory_remove", "arg": q_mem}
-        m_add = re.match(r"^(?:请)?(?:帮我)?记住[：:\s]*(.+)$", t)
-        if m_add and ("提醒" not in t) and m_add.group(1).strip("。！! "):
-            return {"route": "memory_add", "arg": m_add.group(1).strip("。！! ")}
         for pre, route in (("问：", "screen_explain"), ("问:", "screen_explain"),
                            ("改：", "polish"), ("改:", "polish"),
                            ("写：", "dictate"), ("写:", "dictate")):
-            if t.startswith(pre):
-                return {"route": route, "arg": t[len(pre):].strip()}
-        if re.search(
+            if t_no_wake.startswith(pre):
+                return {"route": route, "arg": t_no_wake[len(pre):].strip()}
+        _is_meta_q = bool(re.search(r"(?:是什么|什么意思|怎么用|原理|吗|能不能|可以吗|真的能|支持吗|会吗)[？?]*$", t_no_wake))
+        if (not _is_meta_q) and re.search(
             r"(?:改成|换成|转为|转成|排版成|按|套用|调整为|调成).{0,6}(?:公文|红头|国标|正式公文).{0,4}(?:格式|排版|标准)?"
             r"|(?:公文|国标)(?:格式|排版).{0,4}(?:重排|排版|改一下|调整)",
-            t,
+            t_no_wake,
         ):
             return {"route": "reformat_official", "arg": t}
-        if re.search(
+        if (not _is_meta_q) and re.search(
             r"(?:打开|用|在|新建).{0,6}(?:wps|word|文档|记事本).{0,10}(?:写|起草|生成|整理)"
             r"|(?:写|起草|整理|总结).{1,36}(?:到|在|进|放进|发到|用)?\s*(?:wps|word|文档|记事本)"
             r"|(?:写|起草).{0,8}(?:文章|散文|作文|日记|周报|总结|报告|请假条|公文|通知|请示|通报|纪要|批复|方案|演讲稿|文案|情书|书信|检讨|诗歌|诗|大事件|新闻|资讯|稿子|成稿)"
             r"|写成稿|成稿|口述成文|按老规矩写",
-            t,
+            t_no_wake,
             flags=re.I,
         ):
             return {"route": "compose", "arg": t}
-        if re.search(r"^(?:请|帮我|给我)?(?:打开|开一下|进入)(?:poyo|波哟|啵啵|后台|搭档)?(?:设置面板|后台设置|后台中心|poyo设置|波哟设置|啵啵设置)$", t, flags=re.I):
+        if re.search(r"^(?:请|帮我|给我)?(?:打开|开一下|进入)(?:poyo|波哟|啵啵|后台|搭档)?(?:设置面板|后台设置|后台中心|poyo设置|波哟设置|啵啵设置)$", t_no_wake, flags=re.I):
             return {"route": "open_settings", "arg": t}
-        # 安全游戏陪玩模式口令直达（先判关闭防误吞）
-        if any(k in t for k in ("退出游戏陪玩", "关闭游戏陪玩", "停止游戏陪玩", "结束游戏陪玩",
-                                "退出陪玩", "关闭陪玩", "别陪玩了", "不用陪玩了")):
+        # 纯净 SOP 模式（禁用记忆·仅用角色卡）与恢复记忆模式口令直达
+        if (not _is_meta_q) and re.search(r"(?:开启|打开|进入|切换[到成]?)(?:纯净\s*sop|纯净|纯角色卡|无记忆|零记忆|sop)\s*模式|(?:禁用|关闭|停用)(?:长期)?记忆(?:模式)?", t_no_wake, flags=re.I):
+            return {"route": "memory_mode_pure", "arg": t}
+        if (not _is_meta_q) and re.search(r"(?:开启|恢复|打开)(?:长期)?记忆(?:陪伴)?模式|(?:退出|关闭)(?:纯净\s*sop|纯净|sop|纯角色卡)\s*模式", t_no_wake, flags=re.I):
+            return {"route": "memory_mode_on", "arg": t}
+        if any(k in t_no_wake for k in ("退出游戏陪玩", "关闭游戏陪玩", "停止游戏陪玩", "结束游戏陪玩",
+                                        "退出陪玩", "关闭陪玩", "别陪玩了", "不用陪玩了")):
             return {"route": "game_companion_off", "arg": t}
-        if any(k in t for k in ("陪我玩游戏", "开启游戏陪玩", "打开游戏陪玩", "进入游戏陪玩",
-                                "游戏陪玩模式", "开启陪玩", "打开陪玩")):
+        if (not _is_meta_q) and any(k in t_no_wake for k in ("陪我玩游戏", "开启游戏陪玩", "打开游戏陪玩", "进入游戏陪玩",
+                                                             "开启陪玩", "打开陪玩")):
             return {"route": "game_companion_on", "arg": t}
-        # 陪看模式开关口令直达（二期②，2026-12-23 容容亲定：先判退出防误吞，
+        # 陪看模式开关口令直达（二期②，2026-12-23 用户亲定：先判退出防误吞，
         # 严格只有她明确喊「陪我看」才进入，默认关闭、绝不自动进）
-        if any(k in t for k in ("退出陪看", "关闭陪看", "停止陪看", "结束陪看",
-                                "不用陪我看了", "别陪我看了", "别陪看了")):
+        if any(k in t_no_wake for k in ("退出陪看", "关闭陪看", "停止陪看", "结束陪看",
+                                        "不用陪我看了", "别陪我看了", "别陪看了")):
             return {"route": "watch_stop", "arg": t}
-        if self._watch_active and t in ("不看了", "不看啦", "别看了", "停吧"):
+        if self._watch_active and t_no_wake in ("不看了", "不看啦", "别看了", "停吧"):
             return {"route": "watch_stop", "arg": t}
-        if any(k in t for k in ("陪我看", "陪我一起看", "开启陪看", "打开陪看",
-                                "进入陪看", "开始陪看")):
+        if (not _is_meta_q) and any(k in t_no_wake for k in ("陪我看", "陪我一起看", "开启陪看", "打开陪看",
+                                                             "进入陪看", "开始陪看")):
             return {"route": "watch_start", "arg": t}
         # 按需智能上翻看上下文（仅当用户明确要求翻看前文/前面聊天/整局上下文时触发，平时零滚轮打扰）
-        if re.search(
+        if (not _is_meta_q) and re.search(
             r"(?:往上翻|往上滚|翻一下前面|滚上去看|看看前面|结合前面|结合上下文|看前面聊天|看整局|前面说了啥|结合前文|翻看前文|翻看前面|看下前面)",
-            t,
+            t_no_wake,
         ):
             return {"route": "scroll_read", "arg": t}
-        # 涂鸦开关口令直达（阿米 2026-12-23 修复代码三）：关的口令
-        # 先判，避免「退出涂鸦」被开的规则误吞。
-        if any(k in t for k in ("关闭涂鸦", "退出涂鸦", "关画板", "退出画板")):
+        # 涂鸦开关口令直达（阿米 2026-12-23 修复代码三）：关的口令先判，
+        # 同时严禁宽泛匹配「涂鸦」二字，避免「涂鸦圈里是什么」被误判为重开涂鸦！
+        if any(k in t_no_wake for k in ("关闭涂鸦", "退出涂鸦", "关画板", "退出画板")):
             return {"route": "doodle_close", "arg": t}
-        if any(k in t for k in ("打开涂鸦", "开启涂鸦", "我要涂鸦",
-                                "打开画板", "开画板", "我要画画")):
+        if (not _is_meta_q) and (
+            any(k in t_no_wake for k in ("打开涂鸦", "开启涂鸦", "我要涂鸦",
+                                         "打开画板", "开画板", "我要画画", "我画一下", "画给你看"))
+            or t_no_wake in ("涂鸦", "画板", "开涂鸦")
+        ):
             return {"route": "doodle", "arg": t}
-        if "涂鸦" in t or "我画一下" in t or "画给你看" in t:
-            return {"route": "doodle", "arg": t}
-        # 高频操作「本地秒开」直判（常用网站/直达搜索/已索引 208 个本机软件，零大模型延迟）
-        fast_hit = computer_use.match_fast_open(t)
+        # 高频操作「本地秒开」直判（常用网站/直达搜索/已索引本机软件，零大模型延迟；
+        # 纯视觉模拟模式下自动绕过注册表与快捷方式直开，改由纯看屏鼠标一步步操作）
+        fast_hit = computer_use.match_fast_open(t_no_wake) or computer_use.match_fast_open(t)
         if fast_hit is not None:
-            return {"route": "fast_open", "arg": t, "_fast_hit": fast_hit}
+            if getattr(self, "control_mode", "hybrid_fast") == "pure_vision" and fast_hit.get("kind") in ("builtin", "shortcut"):
+                pass
+            else:
+                return {"route": "fast_open", "arg": t_no_wake, "_fast_hit": fast_hit}
         return None
 
     def _selection_hint(self, target):
@@ -1673,10 +1898,16 @@ class BuddyCore:
             return self.set_game_companion(True)
         if route == "game_companion_off":
             return self.set_game_companion(False)
+        if route == "memory_mode_pure":
+            return self.set_memory_mode("pure_sop")
+        if route == "memory_mode_on":
+            return self.set_memory_mode("enabled")
         if route == "watch_start":
             return self.start_watch()
         if route == "watch_stop":
             return self.stop_watch()
+        if route == "journal_create":
+            return self.create_watch_journal()
         if route == "task_confirm":
             return self.confirm_desktop_task()
         if route == "task_cancel":
@@ -1700,8 +1931,12 @@ class BuddyCore:
             return self.roster_clear()
         if route == "memory_add":
             r = self.memory_add(arg or raw)
-            msg = ("记在记忆卡里啦：" + (arg or raw)[:36]) if r.get("ok") else (r.get("note") or "没记下来")
+            tname = (r.get("topic_name") or "记忆卡") if isinstance(r, dict) else "记忆卡"
+            msg = ("记牢啦！已存入「%s」：%s" % (tname, (arg or raw)[:40])) if r.get("ok") else (r.get("note") or "没记下来")
+            self.last_answer = msg
+            self._record_chat_turn(raw or arg, msg)
             self.push_bubble(msg)
+            self.say(msg)
             self.push_activity("idle")
             r["route"] = "memory_add"
             return r
@@ -1799,7 +2034,7 @@ class BuddyCore:
                 if roster_hint:
                     ctx_txt = (ctx_txt + "\n\n" + roster_hint).strip() if ctx_txt else roster_hint
                 last_stream_push = [0.0]
-                v_voice = ((self.cfg.get("voice") or {}).get("edge_voice") or "zh-CN-XiaoxiaoNeural")
+                v_voice = self._effective_voice()
                 v_out = str(((self.cfg.get("audio") or {}).get("output_device") or "")).strip()
                 stream_spk = audio_io.StreamSpeaker(
                     voice=v_voice, output_device=v_out,
@@ -1923,23 +2158,47 @@ class BuddyCore:
                         cls = {"route": m["route"],
                                "arg": m.get("arg") or "",
                                "_has_sel": hint_sel}
-            if from_game_vad and not raw:
-                log("game_vad 未识别出有效对话，静默返回")
-                self.push_activity("idle")
-                return
             if raw is None:
                 t0 = time.time()
                 tfn = getattr(brain, "transcribe", None)
                 if tfn is not None:
                     try:
                         try:
-                            raw = tfn(audio_wav=audio_wav, memory=self.memory)
+                            raw = tfn(audio_wav=audio_wav, memory=self._active_memory())
                         except TypeError:
                             raw = tfn(audio_wav=audio_wav)
                     except Exception as e:
                         log("voice_dispatch 转写失败: %r" % (e,))
                 log("voice_seg transcribe ms=%d"
                     % int((time.time() - t0) * 1000))
+            if from_game_vad:
+                if not (raw or "").strip():
+                    log("game_vad 未识别出有效对话，静默返回")
+                    self.push_activity("idle")
+                    return
+                if mfn is None:
+                    eff_wakeword = bool(self.game_companion_wakeword) and (time.time() >= self._game_wake_open_until)
+                    if eff_wakeword and not re.search(
+                        r"(?:啵啵|波波|播播|poyo|波哟|波优|播哟|波呦|宝宝|小爱|小搭档|退出.{0,4}陪玩|关闭.{0,4}陪玩)",
+                        raw or "",
+                        flags=re.I,
+                    ):
+                        log("game_vad 独立 ASR 唤醒词复核拦截无关语音: %r" % (raw[:60],))
+                        self.push_activity("idle")
+                        return
+                    norm_raw = re.sub(r"[\s,，。！!？?~～、\.]+", "", raw or "").lower()
+                    if re.fullmatch(
+                        r"(?:喂|哎|唉|嗨|哈喽|你好|嘿)?"
+                        r"(?:啵啵|波波|播播|poyo|波哟|波优|播哟|波呦|宝|宝宝|小爱|小搭档)"
+                        r"(?:在吗|在不在|呀|啊|哦|呢|哈)?",
+                        norm_raw,
+                    ):
+                        self._game_wake_open_until = time.time() + 12.0
+                        self._tts_until = 0.0
+                        self.push_bubble("我在听，说吧～")
+                        self.push_activity("idle")
+                        return
+                    self._game_wake_open_until = 0.0
             if not raw:
                 if target_hwnd:
                     log("voice_dispatch 转写为空/不可用，降级整理贴回链")
@@ -1999,17 +2258,38 @@ class BuddyCore:
     def ptt_stop(self):
         return self._ptt_stop()
 
-    # ---------- 看屏问答
+    # ---------- 看屏问答（内置纯 CPU 隐私马赛克防火墙）
+    def _apply_privacy_mask_if_enabled(self, img_bytes):
+        if not img_bytes:
+            return img_bytes
+        pm_cfg = privacy_mask.merge_privacy_cfg(self.cfg.get("privacy_mask"))
+        if not pm_cfg.get("enabled"):
+            return img_bytes
+        proc, title = "", ""
+        try:
+            fg = int(cw.foreground_hwnd() or 0)
+            if fg and _is_window(fg):
+                proc = cw.window_process_name(fg) or ""
+                title = _window_title(fg) or ""
+        except Exception:
+            pass
+        out, info = privacy_mask.apply_privacy_mask(
+            img_bytes, cfg=pm_cfg, foreground_proc=proc, window_title=title
+        )
+        if info.get("masked"):
+            log("privacy_mask 已遮罩 %d 处区域 labels=%r" % (info.get("regions", 0), info.get("labels")))
+        return out
+
     def _grab_screen_png(self):
         if SANDBOX:
             return _sandbox_grab_backdrop_png()
-        return screen_mod.grab_png()
+        return self._apply_privacy_mask_if_enabled(screen_mod.grab_png())
 
     def _grab_screen_jpeg(self):
         # 2026-12-21 提速：看屏问答改走 JPEG 截图（体积约 PNG 的 1/5）；定位仍用 PNG。
         if SANDBOX:
             return _sandbox_grab_backdrop_png()
-        return screen_mod.grab_jpeg()
+        return self._apply_privacy_mask_if_enabled(screen_mod.grab_jpeg())
 
     def _voice_shot_start(self, async_grab=True):
         """清空上一轮截屏缓存并抓取最新一帧 JPEG 供紧随其后的语音问答使用。"""
@@ -2051,7 +2331,20 @@ class BuddyCore:
         return att
 
     def attach_file(self, path):
-        """拖拽文件直问：解析拖到悬浮胶囊上的图片/PDF/Word/Excel/文本并缓存待问。"""
+        """拖拽文件直问：优先识别 .poyo-card 人格/技能卡带；否则解析图片/PDF/Word/Excel/文本并缓存待问。"""
+        if poyo_card.is_poyo_card_file(path):
+            try:
+                res = poyo_card.import_card_file(path)
+                self._pending_poyo_card = res
+                prev = res.get("preview") or {}
+                log("attach_file 识别到 POYO 灵魂技能卡带: %s" % prev.get("name"))
+                self.push_poyo_card(prev)
+                return {"ok": True, "kind": "poyo_card", "card": prev}
+            except Exception as e:
+                note = "这张卡带校验未通过：" + str(e)
+                self.push_bubble(note)
+                self.push_activity("error")
+                return {"ok": False, "note": note}
         info = file_ingest.ingest_file(path)
         if not info.get("ok"):
             note = info.get("note") or "这个文件暂时读不了"
@@ -2122,6 +2415,28 @@ class BuddyCore:
         3) 每翻 1 屏做画面差分，滚到顶提前停；截完后立刻反向滚回原位并还原鼠标位置；
         4) 1~4 屏打包一笔快模型流式直答，强制过滤话题起点之前的无关历史记录。"""
         import ctypes.wintypes as _wtt
+        self._active_memory(question)
+        # 6 色屏幕涂鸦即指令（Visual Sketch-to-Action）
+        sketch_hint = ""
+        doodle_alive = bool(self._doodle_proc is not None and self._doodle_proc.poll() is None)
+        if doodle_alive:
+            meta_fp = os.path.join(ROOT, "logs", "doodle_meta.json")
+            if os.path.isfile(meta_fp):
+                try:
+                    with open(meta_fp, "r", encoding="utf-8") as mf:
+                        smeta = json.load(mf)
+                    if time.time() - float(smeta.get("ts") or 0) <= 300 and int(smeta.get("count") or 0) > 0:
+                        sem_on = bool((self.cfg.get("ui") or {}).get("sketch_semantic", True))
+                        intent = sketch_actions.infer_sketch_intent(
+                            smeta, user_question=question, semantic_enabled=sem_on, lang=self.lang
+                        )
+                        if intent.get("system_hint"):
+                            sketch_hint = "[涂鸦画笔语义] " + intent["system_hint"]
+                        if intent.get("semantic_triggered") and intent.get("effective_question"):
+                            question = intent["effective_question"]
+                            log("sketch_actions 命中 %s (%s)" % (intent.get("action_id"), intent.get("badge_label")))
+                except Exception:
+                    pass
         brain = self._need_brain()
         caps, prov = self._brain_caps(brain)
         if not caps.get("vision"):
@@ -2451,6 +2766,19 @@ class BuddyCore:
             self.push_bubble("已存进记忆卡啦：" + note[:36])
             self.push_activity("idle")
             return r
+        if action == "vocab":
+            term = " ".join(sel.splitlines()).strip()[:80]
+            meaning = ""
+            try:
+                br = self.brain
+                if br is not None and hasattr(br, "selection_magic"):
+                    meaning = _plain_text(br.selection_magic(action="translate", text=term, memory="") or "")[:120]
+            except Exception:
+                meaning = ""
+            r = self.vocab_store.add_word(term=term, meaning=meaning or "（已收录待补充释义）", example=sel[:140])
+            self.push_bubble("已存入双语生词本：" + term + ((" → " + meaning[:38]) if meaning else ""))
+            self.push_activity("idle")
+            return r
         brain = self._need_brain()
         fn = getattr(brain, "selection_magic", None)
         if fn is None:
@@ -2508,6 +2836,28 @@ class BuddyCore:
             r["seq"] = self.ui_store.snapshot()["seq"]
             r["activity"] = "idle"
             return r
+        self._active_memory(question)
+        # 6 色屏幕涂鸦即指令（Visual Sketch-to-Action）
+        sketch_hint = ""
+        doodle_alive = bool(self._doodle_proc is not None and self._doodle_proc.poll() is None)
+        if doodle_alive:
+            meta_fp = os.path.join(ROOT, "logs", "doodle_meta.json")
+            if os.path.isfile(meta_fp):
+                try:
+                    with open(meta_fp, "r", encoding="utf-8") as mf:
+                        smeta = json.load(mf)
+                    if time.time() - float(smeta.get("ts") or 0) <= 300 and int(smeta.get("count") or 0) > 0:
+                        sem_on = bool((self.cfg.get("ui") or {}).get("sketch_semantic", True))
+                        intent = sketch_actions.infer_sketch_intent(
+                            smeta, user_question=question, semantic_enabled=sem_on, lang=self.lang
+                        )
+                        if intent.get("system_hint"):
+                            sketch_hint = "[涂鸦画笔语义] " + intent["system_hint"]
+                        if intent.get("semantic_triggered") and intent.get("effective_question"):
+                            question = intent["effective_question"]
+                            log("sketch_actions 命中 %s (%s)" % (intent.get("action_id"), intent.get("badge_label")))
+                except Exception:
+                    pass
         brain = self._need_brain()
         caps, prov = self._brain_caps(brain)
         can_see = bool(caps.get("vision"))
@@ -2539,7 +2889,7 @@ class BuddyCore:
                     img = self._grab_screen_jpeg()
             ans = ""
             stream_fn = getattr(brain, "see_and_answer_stream", None)
-            ask_voice = ((self.cfg.get("voice") or {}).get("edge_voice") or "zh-CN-XiaoxiaoNeural")
+            ask_voice = self._effective_voice()
             ask_out = str(((self.cfg.get("audio") or {}).get("output_device") or "")).strip()
             ask_spk = audio_io.StreamSpeaker(
                 voice=ask_voice, output_device=ask_out,
@@ -2565,6 +2915,8 @@ class BuddyCore:
 
                 try:
                     ctx_txt = self._build_chat_context()
+                    if sketch_hint:
+                        ctx_txt = (ctx_txt + "\n\n" + sketch_hint).strip() if ctx_txt else sketch_hint
                     roster_hint = self._roster_hint_for_image(img, question=question)
                     if roster_hint:
                         ctx_txt = (ctx_txt + "\n\n" + roster_hint).strip() if ctx_txt else roster_hint
@@ -2864,15 +3216,14 @@ class BuddyCore:
     # ---------- 画圈指路（只画不点，零输入注入）
     def point_at(self, query, note=""):
         brain = self._need_brain()
+        caps, prov = self._brain_caps(brain)
+        if not caps.get("vision"):
+            return {"ok": False, "note": self._no_vision_msg("画圈指路", "screen pointer", prov)}
         png = self._grab_screen_png()
         loc = brain.locate(image_png=png, query=query, memory=self.memory)
         if not loc:
             return {"ok": False, "note": "没在屏幕上找到「%s」" % query}
-        import io
-        from PIL import Image
-        img = Image.open(io.BytesIO(png))
-        px = int(loc[0] / 1000.0 * img.width)
-        py = int(loc[1] / 1000.0 * img.height)
+        px, py = computer_use.rel_to_px(loc[0], loc[1])
         info = self._spawn_overlay(px, py, note or query)
         return {"ok": True, "query": query, "rel": list(loc),
                 "px": [px, py], "overlay": info}
@@ -3470,7 +3821,7 @@ class BuddyCore:
         src_from = ""
         draft_dir = docx_writer.drafts_dir()
 
-        # 0. 检查用户是否明确点了某篇历史草稿名（如「把致容容那篇改成公文格式」）
+        # 0. 检查用户是否明确点了某篇历史草稿名（如「把某篇草稿改成公文格式」）
         docx_files = []
         try:
             if os.path.isdir(draft_dir):
@@ -3695,7 +4046,7 @@ class BuddyCore:
         return {"ok": True, "cancelled": True, "was_pending": was, "route": "task_cancel"}
 
     def _start_task_guard(self):
-        """电脑操控专属安全急停卫士（容容 2026-12-25 亲定口径：仅按 Esc 或点「立刻停止操控」才停，
+        """电脑操控专属安全急停卫士（用户 2026-12-25 亲定口径：仅按 Esc 或点「立刻停止操控」才停，
         移动鼠标不再误触发急停）：25ms 轮询系统物理 Esc 键，无论焦点在哪个窗口按一下立刻停手。"""
         stop_ev = threading.Event()
         self._task_guard_stop = stop_ev
@@ -3733,6 +4084,7 @@ class BuddyCore:
         """截屏→大脑规划单步→气泡播报→粉圈落点提示→执行→画面差分复核，默认最多 12 步。
         安全闸：25ms 全局物理 Esc 急停＋动鼠标抢回急停＋动手前 1.5s 听写预告；
         每步执行前查前台进程，命中禁区（MuMu/鸣潮）立刻停手；高风险暂停等「确认继续」。"""
+        self._active_memory(goal)
         brain = self._need_brain()
         caps, prov = self._brain_caps(brain)
         if not caps.get("vision"):
@@ -3839,7 +4191,7 @@ class BuddyCore:
                             "steps": step - 1, "route": "computer_use"}
                 png = self._grab_screen_jpeg()
                 uia_txt = ""
-                if not SANDBOX and fg:
+                if not SANDBOX and fg and not self._should_skip_uia(fg):
                     try:
                         _u_items, uia_txt = uia_tree.sample_foreground_controls(hwnd=fg, timeout=1.2)
                     except Exception:
@@ -4120,7 +4472,7 @@ class BuddyCore:
 
         return {"ok": False, "note": "不认识的动作 %s" % action}
 
-    # ---------- 涂鸦（容容 2026-12-22 拍板加回；2026-12-23 反重力改为双层无钩子方案：
+    # ---------- 涂鸦（用户 2026-12-22 拍板加回；2026-12-23 反重力改为双层无钩子方案：
     # 全屏透明蒙版随手画，与画圈指路同层；Esc 收起，右键清屏；颜色联动当前主题）
     @staticmethod
     def _doodle_color_from_theme(hex_col):
@@ -4157,6 +4509,13 @@ class BuddyCore:
         except Exception:
             pass
         env["BUDDY_DOODLE_QUIT_FILE"] = quit_file
+        meta_file = os.path.join(ROOT, "logs", "doodle_meta.json")
+        try:
+            if os.path.exists(meta_file):
+                os.remove(meta_file)
+        except Exception:
+            pass
+        env["BUDDY_DOODLE_META_FILE"] = meta_file
         env["BUDDY_LANG"] = getattr(self, "lang", "zh-CN")
         theme_col = (((self.cfg.get("ui") or {}).get("theme") or {}).get("color") or "#f2b8c6")
         env["BUDDY_DOODLE_COLOR"] = self._doodle_color_from_theme(theme_col)
@@ -4385,11 +4744,33 @@ class BuddyCore:
                 "model": fast_m,
                 "fast_model": fast_m,
                 "deep_model": deep_m,
+                "vision_model": str(item.get("vision_model") or "").strip(),
                 "api_key_env": env_name,
                 "needs_key": needs_key,
                 "key_configured": True if not needs_key else usage_store.has_api_key(env_name),
                 "supports_voice": has_voice,
             }
+        asr_cfg = dict(bcfg.get("asr") or {})
+        asr_env = str(asr_cfg.get("api_key_env") or "POYO_ASR_API_KEY").strip()
+        asr_out = {
+            "mode": str(asr_cfg.get("mode") or "auto").strip().lower(),
+            "base_url": str(asr_cfg.get("base_url") or "").strip(),
+            "model": str(asr_cfg.get("model") or "").strip(),
+            "api_key_env": asr_env,
+            "key_configured": usage_store.has_api_key(asr_env),
+        }
+        cs_cfg = dict(self.cfg.get("cloud_sync") or {})
+        wd_env = str(cs_cfg.get("webdav_pass_env") or "POYO_WEBDAV_PASS").strip()
+        cloud_out = {
+            "mode": str(cs_cfg.get("mode") or "off").strip().lower(),
+            "local_folder": str(cs_cfg.get("local_folder") or "").strip(),
+            "webdav_url": str(cs_cfg.get("webdav_url") or "").strip(),
+            "webdav_user": str(cs_cfg.get("webdav_user") or "").strip(),
+            "webdav_pass_env": wd_env,
+            "webdav_pass_configured": usage_store.has_api_key(wd_env),
+            "sync_journal_images": bool(cs_cfg.get("sync_journal_images", True)),
+            "status": dict(self.cloud_sync.last_status),
+        }
         hk = self.cfg.get("hotkeys") or {}
         wcfg = self.cfg.get("watch") or {}
         vcfg = self.cfg.get("voice") or {}
@@ -4433,11 +4814,27 @@ class BuddyCore:
                 "ratio_threshold": float(wcfg.get("ratio_threshold", 0.22)),
                 "jump_mad": float(wcfg.get("jump_mad", 32.0)),
                 "jump_ratio": float(wcfg.get("jump_ratio", 0.48)),
+                "max_duration_s": int(wcfg.get("max_duration_s") if wcfg.get("max_duration_s") is not None else 7200),
             },
             "voice": {
                 "speak": bool(self.speak_on),
                 "edge_voice": vcfg.get("edge_voice") or "zh-CN-XiaoxiaoNeural",
+                "tts_mode": str(vcfg.get("tts_mode") or "edge").strip().lower(),
+                "tts_base_url": str(vcfg.get("tts_base_url") or "").strip(),
+                "tts_model": str(vcfg.get("tts_model") or "").strip(),
+                "tts_voice": str(vcfg.get("tts_voice") or "").strip(),
+                "tts_key_configured": usage_store.has_api_key("POYO_TTS_API_KEY"),
             },
+            "asr": asr_out,
+            "cloud_sync": cloud_out,
+            "domestic_presets": asr_client.DOMESTIC_PRESETS,
+            "journal_templates": journal_store.SKIN_TEMPLATE_META,
+            "privacy_mask": privacy_mask.merge_privacy_cfg(self.cfg.get("privacy_mask")),
+            "sketch_semantic": bool(uicfg.get("sketch_semantic", True)),
+            "focus_status": self.focus_guard.status(),
+            "vocab_count": len(self.vocab_store.list_words()),
+            "starter_cards": poyo_card.list_starter_cards(),
+            "zero_key_trial_cards": app_aware.get_zero_key_trial_cards(self.lang),
             "audio_device": audio_dev,
             "audio_output_device": audio_out,
             "stealth_capture": bool(uicfg.get("stealth_capture", False)),
@@ -4449,6 +4846,12 @@ class BuddyCore:
             "bubble_font_size": max(11, min(18, int(uicfg.get("bubble_font_size") or 13))),
             "bubble_auto_close_s": max(0, min(180, int(uicfg.get("bubble_auto_close_s") if uicfg.get("bubble_auto_close_s") is not None else 20))),
             "bubble_auto_close_game_only": bool(uicfg.get("bubble_auto_close_game_only", False)),
+            "bubble_pos_mode": str(uicfg.get("bubble_pos_mode") or "smart").strip().lower(),
+            "memory_mode": getattr(self, "memory_mode", "enabled"),
+            "control_mode": getattr(self, "control_mode", "hybrid_fast"),
+            "sop_cards": self._get_sop_cards()[0],
+            "active_sop_card_id": self._get_sop_cards()[1],
+            "journal_prefs": self._get_journal_prefs(),
             "watch_active": bool(self._watch_active),
             "persona": dict(uicfg.get("persona") or {"preset": "warm", "custom_prompt": ""}),
             "macros": self._get_macros(),
@@ -4526,10 +4929,67 @@ class BuddyCore:
             dm = str(payload.get("deep_model") or "").strip()
             if dm:
                 p_entry["deep_model"] = dm
+        if payload.get("vision_model") is not None:
+            p_entry["vision_model"] = str(payload.get("vision_model") or "").strip()
         if payload.get("base_url") is not None:
             u = str(payload.get("base_url") or "").strip().rstrip("/")
             if u:
                 p_entry["base_url"] = u
+        # 2b. POYO v1.1 独立 ASR（语音转文字）与自定义 TTS 与云存档配置（密钥一律只进 HKCU\Environment）
+        asr_in = payload.get("asr")
+        asr_touched = False
+        if isinstance(asr_in, dict):
+            asr_cfg = bcfg.setdefault("asr", {})
+            if asr_in.get("mode") in ("auto", "custom", "off"):
+                asr_cfg["mode"] = asr_in["mode"]
+            if asr_in.get("base_url") is not None:
+                asr_cfg["base_url"] = str(asr_in.get("base_url") or "").strip().rstrip("/")
+            if asr_in.get("model") is not None:
+                asr_cfg["model"] = str(asr_in.get("model") or "").strip()
+            asr_cfg["api_key_env"] = "POYO_ASR_API_KEY"
+            asr_k = str(asr_in.get("api_key") or "").strip()
+            if asr_k:
+                usage_store.save_user_env_key("POYO_ASR_API_KEY", asr_k)
+                log("settings 已安全更新系统环境变量 POYO_ASR_API_KEY（值已脱敏）")
+            asr_touched = True
+        tts_in = payload.get("tts")
+        if isinstance(tts_in, dict):
+            vcfg = self.cfg.setdefault("voice", {})
+            if tts_in.get("mode") in ("edge", "custom"):
+                vcfg["tts_mode"] = tts_in["mode"]
+            if tts_in.get("base_url") is not None:
+                vcfg["tts_base_url"] = str(tts_in.get("base_url") or "").strip().rstrip("/")
+            if tts_in.get("model") is not None:
+                vcfg["tts_model"] = str(tts_in.get("model") or "").strip()
+            if tts_in.get("voice") is not None:
+                vcfg["tts_voice"] = str(tts_in.get("voice") or "").strip()
+            tts_k = str(tts_in.get("api_key") or "").strip()
+            if tts_k:
+                usage_store.save_user_env_key("POYO_TTS_API_KEY", tts_k)
+                log("settings 已安全更新系统环境变量 POYO_TTS_API_KEY（值已脱敏）")
+            self._sync_custom_tts()
+        cs_in = payload.get("cloud_sync")
+        if isinstance(cs_in, dict):
+            csc = self.cfg.setdefault("cloud_sync", {})
+            if cs_in.get("mode") in ("off", "local_folder", "webdav"):
+                csc["mode"] = cs_in["mode"]
+            if cs_in.get("local_folder") is not None:
+                csc["local_folder"] = str(cs_in.get("local_folder") or "").strip()
+            if cs_in.get("webdav_url") is not None:
+                csc["webdav_url"] = str(cs_in.get("webdav_url") or "").strip().rstrip("/")
+            if cs_in.get("webdav_user") is not None:
+                csc["webdav_user"] = str(cs_in.get("webdav_user") or "").strip()
+            if cs_in.get("sync_journal_images") is not None:
+                csc["sync_journal_images"] = bool(cs_in.get("sync_journal_images"))
+            csc["webdav_pass_env"] = "POYO_WEBDAV_PASS"
+            wd_pwd = str(cs_in.get("webdav_pass") or "").strip()
+            if wd_pwd:
+                try:
+                    usage_store.save_user_env_key("POYO_WEBDAV_PASS", wd_pwd)
+                    log("settings 已安全更新系统环境变量 POYO_WEBDAV_PASS（值已脱敏）")
+                except Exception as e:
+                    log("settings 保存 WebDAV 密码失败: %r" % (e,))
+                    return {"ok": False, "note": "保存 WebDAV 密码到系统环境变量失败"}
         bcfg["provider"] = target_p
         self.provider = target_p
 
@@ -4582,6 +5042,19 @@ class BuddyCore:
         if payload.get("bubble_auto_close_game_only") is not None:
             self.cfg.setdefault("ui", {})["bubble_auto_close_game_only"] = bool(payload["bubble_auto_close_game_only"])
             ac_changed = True
+        bpos_changed = False
+        if payload.get("bubble_pos_mode") in ("smart", "corner"):
+            self.cfg.setdefault("ui", {})["bubble_pos_mode"] = str(payload["bubble_pos_mode"])
+            bpos_changed = True
+        if payload.get("memory_mode") in ("enabled", "pure_sop"):
+            self.set_memory_mode(str(payload["memory_mode"]), silent=True)
+        if payload.get("control_mode") in ("hybrid_fast", "pure_vision"):
+            self.set_control_mode(str(payload["control_mode"]), silent=True)
+        if payload.get("watch_max_duration_s") is not None:
+            try:
+                self.cfg.setdefault("watch", {})["max_duration_s"] = max(0, int(payload["watch_max_duration_s"]))
+            except Exception:
+                pass
         lang_changed = False
         if payload.get("lang") is not None:
             lraw = str(payload.get("lang") or "auto").strip().lower()
@@ -4674,14 +5147,20 @@ class BuddyCore:
                 pass
 
         # 8. 落盘 config.json 并热重载大脑（仅在涉及模型/密钥时重载，改主题/自启不打断连接）
+        if isinstance(payload.get("privacy_mask"), dict):
+            cur_pm = privacy_mask.merge_privacy_cfg(self.cfg.get("privacy_mask"))
+            cur_pm.update(payload["privacy_mask"])
+            self.cfg["privacy_mask"] = privacy_mask.merge_privacy_cfg(cur_pm)
+        if payload.get("sketch_semantic") is not None:
+            self.cfg.setdefault("ui", {})["sketch_semantic"] = bool(payload["sketch_semantic"])
         try:
             self._save_config_disk()
         except Exception as e:
             log("settings 写 config.json 失败: %r" % (e,))
             return {"ok": False, "note": "保存配置文件失败"}
 
-        brain_touched = any(k in payload for k in (
-            "provider", "mode", "model", "fast_model", "deep_model", "base_url", "api_key"))
+        brain_touched = asr_touched or any(k in payload for k in (
+            "provider", "mode", "model", "fast_model", "deep_model", "vision_model", "base_url", "api_key"))
         if brain_touched:
             try:
                 self.brain = make_brain(self.cfg.get("brain") or {})
@@ -4726,6 +5205,11 @@ class BuddyCore:
                 self.push_bubble_auto_close(acs, bool(uic.get("bubble_auto_close_game_only", False)))
             except Exception:
                 pass
+        if bpos_changed:
+            try:
+                self.push_bubble_pos_mode(str((self.cfg.get("ui") or {}).get("bubble_pos_mode") or "smart"))
+            except Exception:
+                pass
         if lang_changed:
             try:
                 self.push_lang(self.lang)
@@ -4741,7 +5225,7 @@ class BuddyCore:
             pr = str(persona_in.get("preset") or "warm").strip().lower()
             if pr not in ("warm", "sharp", "playful", "custom"):
                 pr = "warm"
-            cp = str(persona_in.get("custom_prompt") or "").strip()[:240]
+            cp = str(persona_in.get("custom_prompt") or "").strip()[:1200]
             self.cfg.setdefault("ui", {})["persona"] = {"preset": pr, "custom_prompt": cp}
             self._save_config_disk()
         macros_in = payload.get("macros")
@@ -4776,6 +5260,7 @@ class BuddyCore:
                 log("settings 已推送热键热重载: %r" % (hk_now,))
             except Exception as e:
                 log("settings 推送热键热重载失败: %r" % (e,))
+        self.cloud_sync.schedule_push()
 
         note = "设置已保存并立即生效"
         if key_saved:
@@ -4972,58 +5457,109 @@ class BuddyCore:
         self.memory_facts = len(facts)
 
     def memory_list(self):
-        _hdr, facts = self._read_memory_parts()
-        return {"ok": True, "items": [{"id": i, "text": t} for i, t in enumerate(facts)], "count": len(facts)}
+        topics = self.mem_store.list_topics()
+        g = next((t for t in topics if t.get("id") == "global"), None)
+        items = [x.get("text", "") for x in ((g or {}).get("items") or [])]
+        return {"ok": True, "items": [{"id": i, "text": t} for i, t in enumerate(items)], "count": len(items)}
 
-    def memory_add(self, fact):
+    def memory_add(self, fact, topic_id=None, force=False):
+        if getattr(self, "memory_mode", "enabled") == "pure_sop" and not force:
+            msg = self._tr(
+                "当前为「纯净 SOP 模式」（零记忆 · 仅按角色卡执行），已锁定记忆写入防污染；切回「记忆陪伴模式」即可恢复。",
+                "Pure SOP mode is active (memory locked to prevent pollution). Switch back to Memory Companion mode to save memories.",
+            )
+            return {"ok": False, "locked": True, "note": msg}
         txt = " ".join(str(fact or "").splitlines()).strip()
         if not txt:
             return {"ok": False, "note": "记忆内容不能为空"}
-        headers, facts = self._read_memory_parts()
-        if txt in facts:
-            return {"ok": True, "already": True, "note": "记忆卡里已经记过这条啦",
-                    "items": [{"id": i, "text": t} for i, t in enumerate(facts)]}
-        facts.append(txt)
-        self._write_memory_facts(headers, facts)
-        log("memory_add 已新增记忆 len=%d" % len(facts))
-        return {"ok": True, "note": "已记到记忆卡里",
-                "items": [{"id": i, "text": t} for i, t in enumerate(facts)]}
+        fg_proc = ""
+        try:
+            fg = int(cw.foreground_hwnd() or 0)
+            if fg and _is_window(fg):
+                fg_proc = cw.window_process_name(fg) or ""
+        except Exception:
+            fg_proc = ""
+        target_tid = topic_id
+        try:
+            if not target_tid:
+                guessed = self.mem_store.guess_topic_for_text(txt, fg_proc)
+                if guessed == "global" and (self.game_companion or self._watch_active):
+                    target_tid = "game"
+                else:
+                    target_tid = guessed
+            r_t = self.mem_store.add_item(txt, topic_id=target_tid, foreground_proc=fg_proc)
+        except Exception as e:
+            log("memory_add 写入 TopicMemoryStore 失败: %r" % (e,))
+            r_t = None
+        # 若记的是人物外貌→角色名（如「这个黑发小姐姐是漂泊者，也就是游戏玩家」），同步写入本场 _session_aliases，看屏立刻生效！
+        try:
+            m_al = re.search(
+                r"(?:这个|这位|那个|那位)?([^\s，,。！!？?]{2,14}?)(?:其实|就是|是|叫|名叫)\s*([\u4e00-\u9fffA-Za-z0-9·]{1,10})",
+                txt,
+            )
+            if m_al:
+                a_desc = m_al.group(1).strip()
+                a_name = m_al.group(2).strip()
+                if a_desc and a_name and re.search(
+                    r"发|毛|衣|帽|裙|少女|小姐姐|小哥|少年|男人|女人|帅哥|美女|妹子|萝莉|正太|红|黑|白|蓝|紫|金|银|粉|绿|黄",
+                    a_desc,
+                ):
+                    self._session_aliases[a_desc] = a_name
+                    while len(self._session_aliases) > 20:
+                        self._session_aliases.pop(next(iter(self._session_aliases)))
+                    log("memory_add 同步本场角色别名: %r -> %r" % (a_desc, a_name))
+        except Exception:
+            pass
+        cur_list = self.memory_list().get("items") or []
+        log("memory_add topic=%s text=%r" % (
+            (r_t.get("topic_id") if isinstance(r_t, dict) else target_tid), txt[:50]))
+        return {
+            "ok": bool(r_t.get("ok")) if isinstance(r_t, dict) else False,
+            "topic_id": (r_t.get("topic_id") if isinstance(r_t, dict) else (target_tid or "global")),
+            "topic_name": (r_t.get("topic_name") if isinstance(r_t, dict) else "全局偏好"),
+            "note": (r_t.get("note") if isinstance(r_t, dict) else "写入记忆卡失败"),
+            "items": cur_list,
+        }
 
     def memory_update(self, idx, fact):
         txt = " ".join(str(fact or "").splitlines()).strip()
         if not txt:
             return {"ok": False, "note": "记忆内容不能为空"}
-        try:
-            idx = int(idx)
-        except Exception:
-            return {"ok": False, "note": "编号无效"}
-        headers, facts = self._read_memory_parts()
-        if idx < 0 or idx >= len(facts):
-            return {"ok": False, "note": "找不到这条记忆"}
-        facts[idx] = txt
-        self._write_memory_facts(headers, facts)
-        log("memory_update idx=%d" % idx)
+        r = self.mem_store.update_item("global", idx, new_text=txt)
+        if not r.get("ok"):
+            return {"ok": False, "note": r.get("note") or "找不到这条记忆"}
+        log("memory_update idx=%r" % (idx,))
         return {"ok": True, "note": "已更新记忆",
-                "items": [{"id": i, "text": t} for i, t in enumerate(facts)]}
+                "items": self.memory_list().get("items") or []}
 
     def memory_delete(self, idx):
-        try:
-            idx = int(idx)
-        except Exception:
-            return {"ok": False, "note": "编号无效"}
-        headers, facts = self._read_memory_parts()
-        if idx < 0 or idx >= len(facts):
-            return {"ok": False, "note": "找不到这条记忆"}
-        removed = facts.pop(idx)
-        self._write_memory_facts(headers, facts)
-        log("memory_delete idx=%d removed=%r" % (idx, removed[:30]))
+        r = self.mem_store.delete_item("global", idx)
+        if not r.get("ok"):
+            return {"ok": False, "note": r.get("note") or "找不到这条记忆"}
+        removed = r.get("removed") or ""
+        log("memory_delete idx=%r removed=%r" % (idx, removed[:30]))
         return {"ok": True, "removed": removed, "note": "已删除这条记忆",
-                "items": [{"id": i, "text": t} for i, t in enumerate(facts)]}
+                "items": self.memory_list().get("items") or []}
 
-    def memory_remove_by_query(self, query):
+    def memory_remove_by_query(self, query, force=False):
+        if getattr(self, "memory_mode", "enabled") == "pure_sop" and not force:
+            msg = self._tr(
+                "当前为「纯净 SOP 模式」（零记忆），已锁定记忆改动；切回「记忆陪伴模式」即可操作。",
+                "Pure SOP mode is active (memory locked). Switch back to Memory Companion mode to modify memories.",
+            )
+            return {"ok": False, "locked": True, "note": msg}
         q = str(query or "").strip()
         if not q:
             return {"ok": False, "note": "没说明要忘掉哪条记忆"}
+        try:
+            r_t = self.mem_store.remove_by_query(q)
+            if isinstance(r_t, dict) and r_t.get("ok"):
+                cnt = len(r_t.get("removed") or [])
+                log("memory_remove_by_query (topic_store) q=%r count=%d" % (q[:30], cnt))
+                return {"ok": True, "removed_count": cnt,
+                        "note": "已忘掉 %d 条关于「%s」的记忆" % (cnt, q[:16])}
+        except Exception:
+            pass
         headers, facts = self._read_memory_parts()
         kept, removed = [], []
         for f in facts:
@@ -5223,9 +5759,25 @@ class BuddyCore:
                 self.push_bubble("已经在陪你看啦，想停就说「退出陪看」")
                 self.push_activity("idle")
                 return {"ok": True, "active": True, "already": True, "route": "watch_start"}
+            # 防覆盖归档：若上一轮有未归档的陪看记录，开启新一轮前先异步归档成独立时间戳手帐，永不覆盖！
+            if (getattr(self, "_last_watch_notes", None) or getattr(self, "_last_watch_dialog", None)) and not getattr(self, "_last_watch_archived", True):
+                prev_notes = list(getattr(self, "_last_watch_notes", []) or [])
+                prev_frames = list(getattr(self, "_last_watch_frames", []) or [])
+                prev_dialog = list(getattr(self, "_last_watch_dialog", []) or [])
+                prev_dur = int(getattr(self, "_last_watch_dur_min", 0) or 0)
+                self._last_watch_archived = True
+                if len(prev_notes) >= 2 or len(prev_dialog) >= 2:
+                    threading.Thread(
+                        target=self._auto_archive_watch_session,
+                        args=(prev_notes, prev_frames, prev_dialog, prev_dur),
+                        daemon=True,
+                    ).start()
             self._watch_active = True
             self._watch_stop.clear()
             self._watch_notes = []
+            self._watch_frames = []
+            self._watch_dialog = []
+            self._watch_started_ts = time.time()
             self._watch_stats = {
                 "polls": 0, "skipped_static": 0, "skipped_cooldown": 0,
                 "model_calls": 0, "model_skips": 0, "reactions": 0,
@@ -5248,16 +5800,53 @@ class BuddyCore:
             self._watch_active = False
             self._watch_stop.set()
             stats = dict(self._watch_stats)
+            notes_snap = list(self._watch_notes)
+            frames_snap = list(self._watch_frames)
+            dialog_snap = list(self._watch_dialog)
+            dur_min = max(1, int(round((time.time() - (self._watch_started_ts or time.time())) / 60.0))) if self._watch_started_ts else 0
+        if notes_snap or dialog_snap:
+            self._last_watch_notes = notes_snap
+            self._last_watch_frames = frames_snap
+            self._last_watch_dialog = dialog_snap
+            self._last_watch_dur_min = dur_min
+            self._last_watch_archived = False
         log("watch_mode 已退出 was=%s stats=%r" % (was, stats))
         try:
             self.push_watch_state(False)
         except Exception:
             pass
-        msg = "好嘞，退出陪看啦" if was else "现在没开陪看模式哦"
-        self.push_bubble(msg)
+        if was and (len(notes_snap) >= 2 or len(dialog_snap) >= 2):
+            # 退出陪看自动静默归档一页独立时间戳手帐，彻底不怕忘点导出被明天覆盖！
+            self._last_watch_archived = True
+            threading.Thread(
+                target=self._auto_archive_watch_session,
+                args=(notes_snap, frames_snap, dialog_snap, dur_min),
+                daemon=True,
+            ).start()
+            msg = "好嘞，退出陪看啦～已自动把这轮 %d 条精彩互动归档进「陪看手帐本」（独立时间戳保存，永不覆盖）！" % max(len(notes_snap), len(dialog_snap))
+            self.push_bubble(msg)
+        else:
+            msg = "好嘞，退出陪看啦" if was else "现在没开陪看模式哦"
+            self.push_bubble(msg)
         self.push_activity("idle")
         return {"ok": True, "active": False, "was_active": was,
-                "stats": stats, "route": "watch_stop"}
+                "stats": stats, "auto_archived": (was and (len(notes_snap) >= 2 or len(dialog_snap) >= 2)), "route": "watch_stop"}
+
+    def _auto_archive_watch_session(self, notes_snap, frames_snap, dialog_snap, dur_min):
+        try:
+            skin = str(((self.cfg.get("ui") or {}).get("skin") or "a1")).strip().lower()
+            self.journal_store.create_journal(
+                notes=notes_snap,
+                frames=frames_snap,
+                dialog=dialog_snap,
+                topic="game",
+                skin=skin,
+                duration_min=dur_min,
+                brain=self.brain,
+            )
+            log("watch_mode 已自动静默归档陪看手帐（notes=%d, dur=%dmin）" % (len(notes_snap), dur_min))
+        except Exception as e:
+            log("watch_mode 自动归档手帐失败: %r" % (e,))
 
     def toggle_watch(self):
         return self.stop_watch() if self._watch_active else self.start_watch()
@@ -5295,7 +5884,7 @@ class BuddyCore:
         except Exception as e:
             log("watch_mode 基准帧采样失败: %r" % (e,))
 
-        max_dur_s = float(wcfg.get("max_duration_s", 1200.0) or 1200.0)
+        max_dur_s = float(wcfg.get("max_duration_s") if wcfg.get("max_duration_s") is not None else 7200.0)
         started_ts = time.time()
         last_call_ts = 0.0
         skip_streak = 0
@@ -5303,16 +5892,30 @@ class BuddyCore:
             if not self._watch_active:
                 break
             if max_dur_s > 0 and (time.time() - started_ts) >= max_dur_s:
+                actual_min = max(1, int(round((time.time() - started_ts) / 60.0)))
                 with self._watch_lock:
                     self._watch_active = False
                     self._watch_stop.set()
                     stats = dict(self._watch_stats)
-                log("watch_mode 满时长自动休眠（防忘关省额度） stats=%r" % (stats,))
+                    notes_snap = list(self._watch_notes)
+                    frames_snap = list(self._watch_frames)
+                    dialog_snap = list(self._watch_dialog)
+                if notes_snap or dialog_snap:
+                    self._last_watch_notes = notes_snap
+                    self._last_watch_frames = frames_snap
+                    self._last_watch_dialog = dialog_snap
+                    self._last_watch_dur_min = actual_min
+                log("watch_mode 满时长自动休眠（防忘关省额度） dur_min=%d stats=%r" % (actual_min, stats))
                 try:
                     self.push_watch_state(False)
                 except Exception:
                     pass
-                self.push_bubble("已经陪你看满 20 分钟先歇会儿省额度，还想继续看随时喊「陪我看」～")
+                self.push_bubble("已经陪你看满 %d 分钟先歇会儿省额度，还想继续看随时喊「陪我看」～" % actual_min)
+                if len(notes_snap) >= 2:
+                    try:
+                        self.push_journal_prompt({"notes_count": len(notes_snap), "topic": "game", "duration_min": actual_min})
+                    except Exception:
+                        pass
                 self.push_activity("idle")
                 break
             if self._busy or self._recorder is not None:
@@ -5355,7 +5958,7 @@ class BuddyCore:
                 ref_sig, ref_mask = cur_sig, cur_mask
                 continue
             try:
-                jpeg = watch_mode.encode_jpeg(img, quality=jpeg_q)
+                jpeg = self._apply_privacy_mask_if_enabled(watch_mode.encode_jpeg(img, quality=jpeg_q))
             except Exception as e:
                 log("watch_mode JPEG 编码失败: %r" % (e,))
                 continue
@@ -5379,8 +5982,15 @@ class BuddyCore:
             if react:
                 skip_streak = 0
                 self._watch_notes.append(react)
-                if len(self._watch_notes) > 6:
-                    self._watch_notes = self._watch_notes[-6:]
+                if len(self._watch_notes) > 40:
+                    self._watch_notes = self._watch_notes[-40:]
+                self._watch_dialog.append({"role": "assistant", "text": react[:200]})
+                if len(self._watch_dialog) > 80:
+                    self._watch_dialog = self._watch_dialog[-80:]
+                if jpeg:
+                    self._watch_frames.append(jpeg)
+                    if len(self._watch_frames) > 9:
+                        self._watch_frames = self._watch_frames[-9:]
                 # 同步写进主对话滑动窗口（不污染 recent_qa 列表），让语音追问与陪看剧情无缝连贯
                 with self._chat_lock:
                     self._chat_history.append({
@@ -5398,6 +6008,650 @@ class BuddyCore:
                 skip_streak += 1
                 self._watch_stats["model_skips"] += 1
                 log("watch_mode 变化 mad=%.1f ratio=%.2f -> SKIP (streak=%d)" % (mad, ratio, skip_streak))
+
+    # ---------- POYO v1.1：分主题长期记忆 / 陪看手帐 / 自带网盘云存档 / 自定义 TTS
+    def _sync_custom_tts(self):
+        vcfg = self.cfg.get("voice") or {}
+        audio_io.configure_custom_tts({
+            "mode": vcfg.get("tts_mode") or "edge",
+            "base_url": vcfg.get("tts_base_url") or "",
+            "model": vcfg.get("tts_model") or "",
+            "voice": vcfg.get("tts_voice") or "",
+            "api_key_env": "POYO_TTS_API_KEY",
+        })
+
+    def set_memory_mode(self, mode="enabled", silent=False):
+        want = "pure_sop" if str(mode or "").strip().lower() == "pure_sop" else "enabled"
+        self.memory_mode = want
+        self.cfg.setdefault("ui", {})["memory_mode"] = want
+        try:
+            self._save_config_disk()
+        except Exception as e:
+            log("set_memory_mode 落盘失败: %r" % (e,))
+        if want == "pure_sop":
+            self.memory = ""
+        else:
+            try:
+                self.memory = self.mem_store.build_prompt_memory()
+            except Exception:
+                self.memory = ""
+        try:
+            self.push_memory_mode(want)
+        except Exception:
+            pass
+        note = (
+            self._tr(
+                "已切入「纯净 SOP 模式」：已彻底隔离所有历史记忆并锁定写入，仅按当前角色卡与话术规则执行，防串味防污染！",
+                "Pure SOP Mode ON: all long-term memories isolated & write-locked — following persona & SOP rules only.",
+            )
+            if want == "pure_sop"
+            else self._tr(
+                "已切回「记忆陪伴模式」：分主题长期记忆重新上线，继续越陪越懂你～",
+                "Memory Companion Mode ON: topic memories restored!",
+            )
+        )
+        if not silent:
+            self.push_bubble(note)
+            self.push_activity("idle")
+        log("memory_mode -> %s" % want)
+        return {"ok": True, "memory_mode": want, "note": note}
+
+    def toggle_memory_mode(self):
+        return self.set_memory_mode("enabled" if getattr(self, "memory_mode", "enabled") == "pure_sop" else "pure_sop")
+
+    def _should_skip_uia(self, hwnd):
+        """判定是否应对当前前台窗口跳过 UIA 控件树探测（纯视觉模式全局跳过；高敏 IM/游戏永久静默跳过）。"""
+        if getattr(self, "control_mode", "hybrid_fast") == "pure_vision":
+            return True
+        if not hwnd:
+            return True
+        try:
+            if is_wechat_window(hwnd):
+                return True
+            proc = (cw.window_process_name(hwnd) or "").strip().lower()
+            if proc in ZERO_UIA_PROCS:
+                return True
+            is_g, _, _ = game_guard.detect_fullscreen_game(hwnd)
+            if is_g:
+                return True
+        except Exception:
+            pass
+        return False
+
+    def set_control_mode(self, mode="hybrid_fast", silent=False):
+        want = "pure_vision" if str(mode or "").strip().lower() == "pure_vision" else "hybrid_fast"
+        self.control_mode = want
+        self.cfg.setdefault("ui", {})["control_mode"] = want
+        try:
+            self._save_config_disk()
+        except Exception as e:
+            log("set_control_mode 落盘失败: %r" % (e,))
+        note = (
+            self._tr(
+                "已切换为「纯视觉模拟模式」：彻底关闭 UIA 控件树探测与注册表直开，全程看屏视觉坐标＋自然轨迹鼠标点击。",
+                "Switched to Pure Vision mode: zero UIA probing & zero registry launch — pure screen vision + smooth mouse clicks.",
+            )
+            if want == "pure_vision"
+            else self._tr(
+                "已切换为「极速混合模式」：安全软件走毫秒秒开与 UIA 精准定位，微信/企微/QQ/钉钉/游戏仍保持零 UIA 静默保护。",
+                "Switched to Hybrid Fast mode: instant app launch + UIA precision on safe apps (zero-UIA guard always on for IM & games).",
+            )
+        )
+        if not silent:
+            self.push_bubble(note)
+            self.push_activity("idle")
+        log("control_mode -> %s" % want)
+        return {"ok": True, "control_mode": want, "note": note}
+
+    def _on_memory_store_changed(self):
+        if getattr(self, "memory_mode", "enabled") == "pure_sop":
+            self.memory = ""
+        else:
+            try:
+                self.memory = self.mem_store.build_prompt_memory()
+            except Exception:
+                pass
+        self.cloud_sync.schedule_push()
+
+    def _active_memory(self, question=""):
+        if getattr(self, "memory_mode", "enabled") == "pure_sop":
+            self.memory = ""
+            return ""
+        try:
+            fg = cw.foreground_hwnd()
+            proc = cw.window_process_name(fg) if fg else ""
+        except Exception:
+            proc = ""
+        try:
+            m = self.mem_store.build_prompt_memory(foreground_proc=proc, question=question)
+            self.memory = m
+            return m
+        except Exception:
+            return self.memory
+
+    def _get_reminders_for_sync(self):
+        try:
+            from app import reminders as rem_mod
+            return rem_mod.load_all()
+        except Exception:
+            return []
+
+    def _apply_synced_profile(self, prof):
+        if not isinstance(prof, dict) or prof.get("schema") != "poyo_profile_sync_v1":
+            return
+        if isinstance(prof.get("ui"), dict):
+            self.cfg["ui"] = dict(prof["ui"])
+        if isinstance(prof.get("hotkeys"), dict):
+            self.cfg["hotkeys"] = dict(prof["hotkeys"])
+        if isinstance(prof.get("macros"), list):
+            self.cfg["macros"] = list(prof["macros"])
+        if isinstance(prof.get("watch"), dict):
+            self.cfg["watch"] = dict(prof["watch"])
+        if isinstance(prof.get("voice"), dict):
+            v = self.cfg.setdefault("voice", {})
+            for k in ("edge_voice", "speak", "tts_mode", "tts_base_url", "tts_model", "tts_voice"):
+                if k in prof["voice"]:
+                    v[k] = prof["voice"][k]
+            self._sync_custom_tts()
+        if isinstance(prof.get("brain"), dict):
+            bc = self.cfg.setdefault("brain", {})
+            if prof["brain"].get("provider") in ("gemini", "deepseek", "openai_compat", "local"):
+                bc["provider"] = prof["brain"]["provider"]
+            if prof["brain"].get("mode") in ("fast", "deep", "auto"):
+                bc["mode"] = prof["brain"]["mode"]
+            if isinstance(prof["brain"].get("asr"), dict):
+                a = bc.setdefault("asr", {})
+                for k in ("mode", "base_url", "model"):
+                    if k in prof["brain"]["asr"]:
+                        a[k] = prof["brain"]["asr"][k]
+            for pn, pv in (prof["brain"].get("providers") or {}).items():
+                if isinstance(pv, dict):
+                    dst = bc.setdefault("providers", {}).setdefault(pn, {})
+                    for k in ("base_url", "fast_model", "deep_model", "vision_model"):
+                        if pv.get(k) is not None:
+                            dst[k] = pv[k]
+        try:
+            self._save_config_disk()
+        except Exception:
+            pass
+
+    def _startup_cloud_sync(self):
+        time.sleep(2.5)
+        try:
+            r = self.cloud_sync.sync_now()
+            log("cloud_sync 启动拉取结果: %r" % (r.get("note"),))
+            self.memory = self.mem_store.build_prompt_memory()
+        except Exception as e:
+            log("cloud_sync 启动拉取异常: %r" % (e,))
+
+    def topics_list(self):
+        return {"ok": True, "topics": self.mem_store.list_topics()}
+
+    def topic_create(self, name, icon="📌", keywords=None):
+        return self.mem_store.create_topic(name, icon=icon, keywords=keywords)
+
+    def topic_update(self, tid, enabled=None, pinned=None, name=None, keywords=None):
+        return self.mem_store.update_topic(tid, enabled=enabled, pinned=pinned, name=name, keywords=keywords)
+
+    def topic_delete(self, tid):
+        return self.mem_store.delete_topic(tid)
+
+    def topic_add_item(self, topic_id, text, pinned=False):
+        try:
+            fg = cw.foreground_hwnd()
+            proc = cw.window_process_name(fg) if fg else ""
+        except Exception:
+            proc = ""
+        return self.mem_store.add_item(text, topic_id=topic_id, pinned=pinned, foreground_proc=proc)
+
+    def topic_update_item(self, topic_id, idx, new_text=None, pinned=None):
+        return self.mem_store.update_item(topic_id, idx, new_text=new_text, pinned=pinned)
+
+    def topic_delete_item(self, topic_id, idx):
+        return self.mem_store.delete_item(topic_id, idx)
+
+    def topic_move_item(self, src_topic_id, idx, dst_topic_id):
+        return self.mem_store.move_item(src_topic_id, idx, dst_topic_id)
+
+    def topic_auto_sort(self):
+        return self.mem_store.auto_sort_global()
+
+    def topic_compress_preview(self, topic_id):
+        return self.mem_store.preview_compress(topic_id, brain=self.brain)
+
+    def topic_compress_apply(self, topic_id, merged_lines):
+        return self.mem_store.apply_compress(topic_id, merged_lines)
+
+    def create_watch_journal(self, topic_hint="game"):
+        notes = list(self._watch_notes) if self._watch_notes else list(self._last_watch_notes)
+        frames = list(self._watch_frames) if self._watch_frames else list(self._last_watch_frames)
+        dialog = list(self._watch_dialog) if self._watch_dialog else list(self._last_watch_dialog)
+        dur = self._last_watch_dur_min
+        if not notes and not dialog:
+            with self._chat_lock:
+                dialog = [{"role": x.get("role") or "assistant", "text": x.get("text") or ""} for x in self._chat_history[-10:] if x.get("text")]
+                notes = [x["text"] for x in dialog if x["role"] == "assistant"]
+        if not notes and not dialog:
+            msg = "还没有陪看或对话记录可以写手帐哦，先开一次「陪我看」或聊两句吧～"
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            return {"ok": False, "note": msg, "route": "journal_create"}
+        cur_skin = str(((self.cfg.get("ui") or {}).get("skin") or "a1")).strip().lower()
+        self.push_activity("thinking")
+        self.push_bubble("正在帮你整理一页陪看小手帐…")
+        r = self.journal_store.create_journal(
+            notes=notes, frames=frames, brain=self.brain, topic_hint=topic_hint,
+            duration_min=dur, dialog=dialog, skin=cur_skin,
+        )
+        if r.get("ok"):
+            ent = r["entry"]
+            msg = "手帐写好啦：《%s》！去后台「手帐本」可翻看、一键导长图或小红书 3:4 套图～" % ent.get("title")
+            self.push_bubble(msg)
+            self.push_activity("idle")
+            r["note"] = msg
+        else:
+            self.push_bubble(r.get("note") or "写手帐失败")
+            self.push_activity("error")
+        r["route"] = "journal_create"
+        return r
+
+    def journals_list(self):
+        return {"ok": True, "entries": self.journal_store.list_journals()}
+
+    def journal_get(self, jid):
+        ent = self.journal_store.get_journal(jid)
+        if not ent:
+            return {"ok": False, "note": "未找到该页手帐"}
+        return {"ok": True, "entry": ent}
+
+    def journal_update(self, jid, title=None, closing=None):
+        return self.journal_store.update_journal(jid, title=title, closing=closing)
+
+    def journal_delete(self, jid):
+        return self.journal_store.delete_journal(jid)
+
+    def journal_promote_memory(self, jid, pid):
+        return self.journal_store.promote_pending_memory(jid, pid, self.mem_store)
+
+    def _get_journal_prefs(self):
+        jcfg = self.cfg.get("journal") or {}
+        default_dir = os.path.join(computer_use.get_known_folder("Desktop"), "POYO手帐本")
+        exp_dir = str(jcfg.get("export_dir") or "").strip() or default_dir
+        try:
+            wd = int(jcfg.get("postcard_weekday") if jcfg.get("postcard_weekday") is not None else 6)
+        except Exception:
+            wd = 6
+        try:
+            hr = int(jcfg.get("postcard_hour") if jcfg.get("postcard_hour") is not None else 21)
+        except Exception:
+            hr = 21
+        return {
+            "export_dir": exp_dir,
+            "postcard_auto": bool(jcfg.get("postcard_auto", True)),
+            "postcard_weekday": max(0, min(6, wd)),
+            "postcard_hour": max(0, min(23, hr)),
+            "postcard_last_week": str(jcfg.get("postcard_last_week") or ""),
+        }
+
+    def _journal_export_dir(self):
+        d = self._get_journal_prefs()["export_dir"]
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            fb = computer_use.get_known_folder("Desktop")
+            return fb if os.path.isdir(fb) else ROOT
+
+    def journal_prefs_save(self, payload=None):
+        p = payload if isinstance(payload, dict) else {}
+        jcfg = self.cfg.setdefault("journal", {})
+        if p.get("export_dir") is not None:
+            jcfg["export_dir"] = str(p.get("export_dir") or "").strip()
+        if p.get("postcard_auto") is not None:
+            jcfg["postcard_auto"] = bool(p.get("postcard_auto"))
+        if p.get("postcard_weekday") is not None:
+            try:
+                jcfg["postcard_weekday"] = max(0, min(6, int(p.get("postcard_weekday"))))
+            except Exception:
+                pass
+        if p.get("postcard_hour") is not None:
+            try:
+                jcfg["postcard_hour"] = max(0, min(23, int(p.get("postcard_hour"))))
+            except Exception:
+                pass
+        try:
+            self._save_config_disk()
+        except Exception:
+            pass
+        return {"ok": True, "journal_prefs": self._get_journal_prefs(), "note": "已保存手帐与明信片归档设置"}
+
+    def journal_pick_export_dir(self):
+        import subprocess
+        ps = (
+            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            "$d.Description = '选择 POYO 手帐与每周明信片的固定保存目录'; "
+            "if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
+        )
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-Command", ps],
+                timeout=90, stderr=subprocess.DEVNULL, creationflags=0x08000000,
+            ).decode("utf-8", errors="replace").strip()
+            if out:
+                self.journal_prefs_save({"export_dir": out})
+                return {"ok": True, "export_dir": out, "journal_prefs": self._get_journal_prefs(),
+                        "note": "已设置固定保存目录：" + out}
+            return {"ok": False, "cancelled": True, "export_dir": self._get_journal_prefs()["export_dir"]}
+        except Exception as e:
+            return {"ok": False, "note": "打开目录选择框失败：" + str(e)}
+
+    def journal_open_export_dir(self):
+        d = self._journal_export_dir()
+        if not SANDBOX:
+            try:
+                os.startfile(d)
+            except Exception as e:
+                return {"ok": False, "note": "打开保存目录失败：" + str(e)}
+        return {"ok": True, "folder": d, "note": "已打开手帐保存目录"}
+
+    def journal_export_png(self, jid, skin=None):
+        eff_skin = skin if (skin and skin != "auto") else str(((self.cfg.get("ui") or {}).get("skin") or "a1")).strip().lower()
+        r = self.journal_store.export_share_png(jid, out_dir=self._journal_export_dir(), skin=eff_skin)
+        if r.get("ok") and r.get("path") and not SANDBOX:
+            try:
+                os.startfile(r["path"])
+            except Exception:
+                pass
+        return r
+
+    def journal_export_xhs(self, jid, skin=None):
+        eff_skin = skin if (skin and skin != "auto") else str(((self.cfg.get("ui") or {}).get("skin") or "a1")).strip().lower()
+        r = self.journal_store.export_xhs_cards(jid, out_dir=self._journal_export_dir(), skin=eff_skin)
+        if r.get("ok") and r.get("folder") and not SANDBOX:
+            try:
+                os.startfile(r["folder"])
+            except Exception:
+                pass
+        return r
+
+    def cloud_sync_open_folder(self):
+        folder = str(((self.cfg.get("cloud_sync") or {}).get("local_folder") or "")).strip()
+        if not folder or not os.path.isdir(folder):
+            return {"ok": False, "note": "尚未配置本地云存档目录或目录不存在"}
+        if not SANDBOX:
+            try:
+                os.startfile(folder)
+            except Exception as e:
+                return {"ok": False, "note": "打开目录失败：" + str(e)}
+        return {"ok": True, "folder": folder, "note": "已打开云存档目录"}
+
+    def cloud_sync_status(self):
+        return {"ok": True, "status": dict(self.cloud_sync.last_status)}
+
+    def cloud_sync_now(self):
+        r = self.cloud_sync.sync_now()
+        try:
+            self.memory = self.mem_store.build_prompt_memory()
+        except Exception:
+            pass
+        return r
+
+    def cloud_sync_pick_folder(self):
+        """弹出 Windows 原生目录选择器，让用户一键选中坚果云/百度/阿里/OneDrive 同步目录。"""
+        import subprocess
+        ps = (
+            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            "$d.Description = '选择用于 POYO 云存档的网盘同步文件夹（如坚果云/OneDrive/百度同步盘）'; "
+            "if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
+        )
+        try:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-Command", ps],
+                timeout=90, stderr=subprocess.DEVNULL,
+                creationflags=0x08000000,
+            ).decode("utf-8", errors="replace").strip()
+            if out:
+                return {"ok": True, "folder": out}
+            return {"ok": False, "cancelled": True, "folder": ""}
+        except Exception as e:
+            return {"ok": False, "note": "打开目录选择框失败：" + str(e), "folder": ""}
+
+    # ---------- POYO v1.1+ 新亮点统一接口（卡带生态 / 番茄钟明信片 / 生词本 / 场景快捷条 / 剪贴板识 Key）
+    def _apply_poyo_card_patch(self, card_res):
+        if not isinstance(card_res, dict) or not card_res.get("ok"):
+            return {"ok": False, "note": "没有可应用的卡带"}
+        patch = card_res.get("apply_patch") or {}
+        card = card_res.get("card") or {}
+        ui_p = patch.get("ui") or {}
+        save_p = {}
+        for k in ("skin", "shape", "icon_style", "theme", "persona", "memory_mode"):
+            if k in ui_p:
+                save_p[k] = dict(ui_p[k]) if isinstance(ui_p[k], dict) else ui_p[k]
+        skill_p = str(patch.get("skill_prompt") or card.get("skill_prompt") or "").strip()
+        if skill_p and isinstance(save_p.get("persona"), dict):
+            base_cp = str(save_p["persona"].get("custom_prompt") or "").strip()
+            if skill_p not in base_cp:
+                save_p["persona"]["custom_prompt"] = ((base_cp + "\n" + skill_p).strip())[:1200]
+        if save_p:
+            self.save_settings(save_p)
+        tseed = patch.get("topic_seed") or {}
+        t_items = tseed.get("items") or []
+        if t_items and save_p.get("memory_mode") != "pure_sop":
+            tid = str(tseed.get("topic_id") or "daily").strip()
+            tname = str(tseed.get("topic_name") or tid).strip()
+            ticon = str(tseed.get("icon") or "📌").strip()
+            existing_ids = {t.get("id") for t in self.mem_store.list_topics()}
+            if tid not in existing_ids:
+                cr = self.mem_store.create_topic(tname, icon=ticon, keywords=[tname], topic_id=tid)
+                if isinstance(cr, dict) and cr.get("ok") and isinstance(cr.get("topic"), dict):
+                    tid = cr["topic"].get("id") or tid
+            for it in t_items[:8]:
+                self.mem_store.add_item(str(it), topic_id=tid, pinned=False)
+        nm = str(card.get("name") or "POYO 灵魂卡带")
+        self.push_bubble(self._tr(
+            f"咔哒！已吃下「{nm}」卡带，外观皮肤、性格与技能记忆全部同步就位啦～",
+            f"Snap! Applied '{nm}' card — style, persona & starter memory are live!",
+        ))
+        return {"ok": True, "card": card, "note": f"已应用「{nm}」"}
+
+    def poyo_card_apply(self):
+        res = self._pending_poyo_card
+        self._pending_poyo_card = None
+        return self._apply_poyo_card_patch(res)
+
+    def poyo_card_apply_starter(self, card_id=""):
+        spec = poyo_card.get_starter_card(card_id)
+        if not spec:
+            return {"ok": False, "note": "未找到该内置样板卡"}
+        norm = poyo_card.validate_and_normalize_card(spec)
+        res = {
+            "ok": True,
+            "card": norm,
+            "apply_patch": {
+                "ui": {
+                    "skin": norm["appearance"]["skin"],
+                    "shape": norm["appearance"]["shape"],
+                    "icon_style": norm["appearance"]["icon_style"],
+                    "theme": {"preset": "custom", "color": norm["appearance"]["color"]},
+                    "persona": {
+                        "preset": norm["persona"]["mode"],
+                        "custom_prompt": norm["persona"]["prompt"],
+                    },
+                },
+                "topic_seed": norm.get("topic_seed") or {},
+                "skill_prompt": norm.get("skill_prompt") or "",
+            },
+        }
+        return self._apply_poyo_card_patch(res)
+
+    def poyo_card_export_current(self):
+        uicfg = self.cfg.get("ui") or {}
+        theme = uicfg.get("theme") or {}
+        persona = uicfg.get("persona") or {}
+        desk = computer_use.get_known_folder("Desktop")
+        if not os.path.isdir(desk):
+            desk = ROOT
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_path = os.path.join(desk, f"POYO_搭子卡_{stamp}.poyo-card.png")
+        skin_val = str(uicfg.get("skin") or "a1").strip().lower()
+        if skin_val not in poyo_card.VALID_SKINS:
+            skin_val = "a1"
+        col_val = str(theme.get("color") or "#ff9ec0").strip()
+        if not re.match(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", col_val):
+            col_val = "#ff9ec0"
+        prompt_val = str(persona.get("custom_prompt") or "").strip() or "温柔简短大白话回复"
+        spec = {
+            "id": "custom_" + stamp,
+            "name": "我的 POYO 专属搭子",
+            "tagline": "拖到 POYO 悬浮球即可一键复刻我的皮肤与性格",
+            "author": "POYO User",
+            "tags": ["POYO", "桌面搭子"] if getattr(self, "memory_mode", "enabled") != "pure_sop" else ["POYO", "纯净SOP", "标准话术"],
+            "badge_color": col_val,
+            "memory_mode": getattr(self, "memory_mode", "enabled"),
+            "appearance": {
+                "skin": skin_val,
+                "shape": str(uicfg.get("shape") or "paw").strip() or "paw",
+                "icon_style": str(uicfg.get("icon_style") or "velvet_light").strip() or "velvet_light",
+                "color": col_val,
+            },
+            "persona": {
+                "mode": str(persona.get("preset") or "warm").strip() or "warm",
+                "prompt": prompt_val,
+            },
+            "topic_seed": {"topic_id": "daily", "topic_name": "日常与兴趣", "icon": "🫧", "items": []},
+        }
+        try:
+            r = poyo_card.export_card_png(spec, out_path)
+            return {"ok": True, "path": r.get("path", out_path), "note": "已导出零泄密 .poyo-card 卡带图到桌面！"}
+        except (poyo_card.CardSecurityError, poyo_card.CardFormatError) as e:
+            return {"ok": False, "note": str(e)}
+
+    def poyo_card_list_starters(self):
+        return {"ok": True, "cards": poyo_card.list_starter_cards()}
+
+    def focus_start(self, minutes=25):
+        try:
+            mins = max(5, min(120, int(minutes if minutes is not None else 25)))
+        except (TypeError, ValueError):
+            mins = 25
+        res = self.focus_guard.start(duration_min=mins)
+        st = res.get("status") if (isinstance(res, dict) and isinstance(res.get("status"), dict)) else self.focus_guard.status()
+        self.push_focus_state(st)
+        self.push_bubble(self._tr(
+            f"🍅 专注番茄钟已开（{mins} 分钟 · 0 Token 摸鱼抓包守护中），我去安静陪你写东西啦～",
+            f"🍅 Focus Pomodoro started ({mins}m · 0-Token distraction guard active)!",
+        ))
+        return {"ok": True, "status": st, "note": res.get("note", "") if isinstance(res, dict) else ""}
+
+    def focus_stop(self):
+        res = self.focus_guard.stop()
+        st = res.get("status") if (isinstance(res, dict) and isinstance(res.get("status"), dict)) else self.focus_guard.status()
+        self.push_focus_state(st)
+        self.push_bubble(self._tr("专注番茄钟已结束，辛苦啦～", "Focus Pomodoro stopped."))
+        return {"ok": True, "status": st, "note": res.get("note", "") if isinstance(res, dict) else ""}
+
+    def focus_status(self):
+        return {"ok": True, "status": self.focus_guard.status()}
+
+    def weekly_postcard_export(self, auto=False):
+        base_dir = os.path.dirname(self.cfg_path) if self.cfg_path else ROOT
+        extra_stats = {}
+        today_calls = 0
+        try:
+            u_sum = usage_store.get_summary()
+            if isinstance(u_sum, dict):
+                today_calls = sum(int((v or {}).get("today_calls") or 0) for v in u_sum.values())
+                if today_calls > 0:
+                    extra_stats["usage_today_calls"] = today_calls
+        except Exception:
+            pass
+        # 空周防无聊：本周 0 互动 / 0 手帐 / 0 番茄时不生成空白卡片
+        preview_st = focus_companion._collect_weekly_stats(base_dir)
+        has_content = (
+            int(preview_st.get("companions") or 0) > 0
+            or int(preview_st.get("journal_pages") or 0) > 0
+            or float(preview_st.get("focus_min") or 0) > 0
+            or today_calls > 0
+        )
+        if not has_content:
+            return {
+                "ok": False,
+                "empty": True,
+                "note": "这周还没有陪伴记录哦，多聊几句或记一页手帐再来寄明信片吧～",
+            }
+        out_dir = self._journal_export_dir()
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_path = os.path.join(out_dir, f"POYO_本周桌伴明信片_{stamp}.png")
+        skin = str((self.cfg.get("ui") or {}).get("skin") or "a1")
+        r = focus_companion.render_weekly_postcard(base_dir, out_path, skin=skin, stats=(extra_stats or None))
+        if r.get("ok") and r.get("path") and (not auto) and (not SANDBOX):
+            try:
+                os.startfile(r["path"])
+            except Exception:
+                pass
+        return {
+            "ok": bool(r.get("ok")),
+            "path": r.get("path", out_path),
+            "note": "已保存本周桌伴明信片到「%s」！" % os.path.basename(out_dir),
+        }
+
+    def vocab_list(self):
+        return {"ok": True, "words": self.vocab_store.list_words()}
+
+    def vocab_add(self, term="", meaning="", example=""):
+        r = self.vocab_store.add_word(term=term, meaning=meaning, example=example)
+        card = r.get("card") if isinstance(r, dict) else None
+        return {
+            "ok": bool(r.get("ok")) if isinstance(r, dict) else False,
+            "word": card,
+            "card": card,
+            "note": (r.get("note") or "") if isinstance(r, dict) else "",
+            "words": self.vocab_store.list_words(),
+        }
+
+    def vocab_delete(self, wid=""):
+        r = self.vocab_store.delete_word(wid)
+        return {"ok": bool(r.get("ok")), "words": self.vocab_store.list_words()}
+
+    def vocab_review(self, wid="", remembered=True):
+        r = self.vocab_store.mark_reviewed(wid, remembered=bool(remembered))
+        return {"ok": bool(r.get("ok")), "words": self.vocab_store.list_words()}
+
+    def app_quick_actions(self):
+        proc, title = "", ""
+        try:
+            fg = int(cw.foreground_hwnd() or 0)
+            if fg and _is_window(fg):
+                proc = cw.window_process_name(fg) or ""
+                title = _window_title(fg) or ""
+        except Exception:
+            pass
+        return app_aware.resolve_app_quick_actions(foreground_proc=proc, window_title=title, lang=self.lang)
+
+    def clipboard_key_hint(self):
+        try:
+            txt = cw.get_clipboard_text() or ""
+        except Exception:
+            txt = ""
+        det = app_aware.detect_clipboard_api_key(txt, lang=self.lang)
+        if not det:
+            return {"ok": True, "detected": False}
+        return {"ok": True, **det}
+
+    def clipboard_key_fill(self):
+        """仅在用户亲自点击「一键填入」按钮时，把剪贴板里的合法 Key 返回给前端输入框（绝不写日志）。"""
+        try:
+            txt = (cw.get_clipboard_text() or "").strip()
+        except Exception:
+            txt = ""
+        det = app_aware.detect_clipboard_api_key(txt, lang=self.lang)
+        if not det:
+            return {"ok": False, "note": "剪贴板里已没有有效 Key"}
+        return {"ok": True, "key": txt, "hint_provider": det.get("hint_provider")}
 
     # ---------- 两态
     def collapse(self):
@@ -5662,7 +6916,8 @@ class _Bridge:
         bcfg = self.core.cfg.get("brain") or {}
         prov = str(bcfg.get("provider") or "gemini").strip().lower()
         p_entry = (bcfg.get("providers") or {}).get(prov) or {}
-        env_name = str(p_entry.get("api_key_env") or ("GEMINI_API_KEY" if prov == "gemini" else "")).strip()
+        def_envs = {"gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY", "openai_compat": "OPENAI_API_KEY"}
+        env_name = str(p_entry.get("api_key_env") or def_envs.get(prov, "")).strip()
         needs_key = (prov != "local") and bool(env_name) and (not usage_store.has_api_key(env_name))
         hk = self.core.cfg.get("hotkeys") or {}
         return {"ok": True, "speak": self.core.speak_on,
@@ -5672,9 +6927,13 @@ class _Bridge:
                 "bubble_font_size": max(11, min(18, int(uicfg.get("bubble_font_size") or 13))),
                 "bubble_auto_close_s": max(0, min(180, int(uicfg.get("bubble_auto_close_s") if uicfg.get("bubble_auto_close_s") is not None else 20))),
                 "bubble_auto_close_game_only": bool(uicfg.get("bubble_auto_close_game_only", False)),
+                "bubble_pos_mode": str(uicfg.get("bubble_pos_mode") or "smart").strip().lower(),
+                "memory_mode": getattr(self.core, "memory_mode", "enabled"),
+                "control_mode": getattr(self.core, "control_mode", "hybrid_fast"),
                 "needs_key_setup": needs_key,
                 "game_companion": bool(self.core.game_companion),
                 "watch_active": bool(self.core._watch_active),
+                "focus_active": bool(self.core.focus_guard.status().get("active")),
                 "hotkeys": {
                     "start_key": hk.get("start_key") or "F9",
                     "stop_key": hk.get("stop_key") or "F10",
@@ -5778,6 +7037,78 @@ def _api_lookup(core, bridge, name):
         "roster_clear": lambda *a: core.roster_clear(),
         "selection_magic_trigger": lambda *a: core.selection_magic_trigger(),
         "selection_magic_run": lambda *a: core.selection_magic_run(a[0] if a else "explain"),
+        "topics_list": lambda *a: core.topics_list(),
+        "topic_create": lambda *a: core.topic_create(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else "📌",
+            a[2] if len(a) > 2 else None),
+        "topic_update": lambda *a: core.topic_update(
+            a[0] if len(a) > 0 else "",
+            enabled=a[1] if len(a) > 1 else None,
+            pinned=a[2] if len(a) > 2 else None,
+            name=a[3] if len(a) > 3 else None,
+            keywords=a[4] if len(a) > 4 else None),
+        "topic_delete": lambda *a: core.topic_delete(a[0] if a else ""),
+        "topic_add_item": lambda *a: core.topic_add_item(
+            a[0] if len(a) > 0 else None, a[1] if len(a) > 1 else "",
+            bool(a[2]) if len(a) > 2 else False),
+        "topic_update_item": lambda *a: core.topic_update_item(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else -1,
+            new_text=a[2] if len(a) > 2 else None,
+            pinned=a[3] if len(a) > 3 else None),
+        "topic_delete_item": lambda *a: core.topic_delete_item(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else -1),
+        "topic_move_item": lambda *a: core.topic_move_item(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else -1,
+            a[2] if len(a) > 2 else "global"),
+        "topic_auto_sort": lambda *a: core.topic_auto_sort(),
+        "topic_compress_preview": lambda *a: core.topic_compress_preview(a[0] if a else ""),
+        "topic_compress_apply": lambda *a: core.topic_compress_apply(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else []),
+        "journals_list": lambda *a: core.journals_list(),
+        "journal_get": lambda *a: core.journal_get(a[0] if a else ""),
+        "journal_update": lambda *a: core.journal_update(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else None,
+            a[2] if len(a) > 2 else None),
+        "journal_create": lambda *a: core.create_watch_journal(a[0] if a else "game"),
+        "journal_delete": lambda *a: core.journal_delete(a[0] if a else ""),
+        "journal_promote_memory": lambda *a: core.journal_promote_memory(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else ""),
+        "journal_export_png": lambda *a: core.journal_export_png(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else None),
+        "journal_export_xhs": lambda *a: core.journal_export_xhs(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else None),
+        "journal_prefs_save": lambda *a: core.journal_prefs_save(a[0] if a else {}),
+        "journal_pick_export_dir": lambda *a: core.journal_pick_export_dir(),
+        "journal_open_export_dir": lambda *a: core.journal_open_export_dir(),
+        "sop_cards_list": lambda *a: core.sop_cards_list(),
+        "sop_card_select": lambda *a: core.sop_card_select(a[0] if a else ""),
+        "sop_card_save": lambda *a: core.sop_card_save(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else "", a[2] if len(a) > 2 else ""),
+        "sop_card_delete": lambda *a: core.sop_card_delete(a[0] if a else ""),
+        "cloud_sync_status": lambda *a: core.cloud_sync_status(),
+        "cloud_sync_now": lambda *a: core.cloud_sync_now(),
+        "cloud_sync_pick_folder": lambda *a: core.cloud_sync_pick_folder(),
+        "cloud_sync_open_folder": lambda *a: core.cloud_sync_open_folder(),
+        "poyo_card_apply": lambda *a: core.poyo_card_apply(),
+        "poyo_card_apply_starter": lambda *a: core.poyo_card_apply_starter(a[0] if a else ""),
+        "poyo_card_export_current": lambda *a: core.poyo_card_export_current(),
+        "poyo_card_list_starters": lambda *a: core.poyo_card_list_starters(),
+        "focus_start": lambda *a: core.focus_start(a[0] if a else 25),
+        "focus_stop": lambda *a: core.focus_stop(),
+        "focus_status": lambda *a: core.focus_status(),
+        "set_memory_mode": lambda *a: core.set_memory_mode(a[0] if a else "enabled"),
+        "toggle_memory_mode": lambda *a: core.toggle_memory_mode(),
+        "set_control_mode": lambda *a: core.set_control_mode(a[0] if a else "hybrid_fast"),
+        "weekly_postcard_export": lambda *a: core.weekly_postcard_export(),
+        "vocab_list": lambda *a: core.vocab_list(),
+        "vocab_add": lambda *a: core.vocab_add(
+            a[0] if len(a) > 0 else "", a[1] if len(a) > 1 else "", a[2] if len(a) > 2 else ""),
+        "vocab_delete": lambda *a: core.vocab_delete(a[0] if a else ""),
+        "vocab_review": lambda *a: core.vocab_review(
+            a[0] if len(a) > 0 else "", bool(a[1]) if len(a) > 1 else True),
+        "app_quick_actions": lambda *a: core.app_quick_actions(),
+        "clipboard_key_hint": lambda *a: core.clipboard_key_hint(),
+        "clipboard_key_fill": lambda *a: core.clipboard_key_fill(),
     }
     return table.get(name)
 
@@ -5792,6 +7123,30 @@ def _serve_comp(core_ref, bridge_ref):
             pass
 
         def do_GET(self):
+            if self.path.startswith("/journal_img/"):
+                import re as _re
+                rel = self.path.split("?")[0][len("/journal_img/"):].lstrip("/")
+                if ".." in rel or not _re.match(r"^[0-9]{4}-[0-9]{2}/assets/[a-zA-Z0-9._-]+\.(jpg|jpeg|png)$", rel):
+                    self.send_error(404)
+                    return
+                jdir = getattr(getattr(core_ref[0], "journal_store", None), "dir", None) or os.path.join(ROOT, "journals")
+                fpath = os.path.join(jdir, rel.replace("/", os.sep))
+                if not os.path.isfile(fpath):
+                    self.send_error(404)
+                    return
+                try:
+                    with open(fpath, "rb") as f:
+                        blob = f.read()
+                    mime = "image/png" if rel.lower().endswith(".png") else "image/jpeg"
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(blob)))
+                    self.send_header("Cache-Control", "max-age=3600")
+                    self.end_headers()
+                    self.wfile.write(blob)
+                except Exception:
+                    self.send_error(500)
+                return
             if self.path.startswith("/tts_audio/"):
                 import re as _re
                 fname = os.path.basename(self.path.split("?")[0][len("/tts_audio/"):])
@@ -5879,7 +7234,15 @@ def _serve_comp(core_ref, bridge_ref):
                 try:
                     length = int(self.headers.get("Content-Length") or 0)
                     payload = json.loads(self.rfile.read(length) or b"{}") if length else {}
-                    args = payload.get("args") or []
+                    if not isinstance(payload, dict):
+                        payload = {}
+                    raw_args = payload.get("args")
+                    if raw_args is None:
+                        args = []
+                    elif isinstance(raw_args, list):
+                        args = raw_args
+                    else:
+                        args = [raw_args]
                 except Exception:
                     args = []
                 fn = _api_lookup(core_ref[0], bridge_ref[0], name)
@@ -5966,6 +7329,8 @@ def main():
     core.push_bubble_font_size = lambda sz: PUSH.push("buddySetBubbleFontSize", int(sz or 13))
     core.push_bubble_auto_close = lambda sec, game_only: PUSH.push(
         "buddySetAutoClose", int(sec if sec is not None else 20), bool(game_only))
+    core.push_bubble_pos_mode = lambda mode: PUSH.push(
+        "buddySetBubblePosMode", str(mode or "smart"))
     core.push_lang = lambda lang: PUSH.push("buddySetLang", lang or "zh-CN")
     core.push_task_active = lambda active, label="": PUSH.push(
         "buddySetTaskActive", bool(active), label or "")
@@ -5975,6 +7340,14 @@ def main():
         "buddyShowAttachedFile", info)
     core.push_selection_magic = lambda info: PUSH.push(
         "buddyShowSelectionMagic", info or {})
+    core.push_journal_prompt = lambda info: PUSH.push(
+        "buddyPromptJournal", info or {})
+    core.push_poyo_card = lambda info: PUSH.push(
+        "buddyShowPoyoCard", info or {})
+    core.push_focus_state = lambda st: PUSH.push(
+        "buddySetFocus", st or {})
+    core.push_memory_mode = lambda mode: PUSH.push(
+        "buddySetMemoryMode", str(mode or "enabled"))
     usage_store.set_usage_listener(lambda u: PUSH.push("buddyUsageUpdated", u or {}))
     core.do_collapse = lambda: PUSH.push("buddySetState", "dot")
     core.do_expand = lambda: PUSH.push("buddySetState", "bar")
@@ -5989,8 +7362,24 @@ def main():
         extra_procs = safety_cfg.get("game_processes") or []
         extra_titles = safety_cfg.get("game_titles") or []
         non_game_streak = 0
+        parent_pid = 0
+        try:
+            parent_pid = int(os.environ.get("BUDDY_PARENT_PID") or "0")
+        except Exception:
+            parent_pid = 0
+        k32 = ctypes.windll.kernel32
         while True:
             try:
+                # 父进程（Poyo.exe）被强杀时自动清理退出，杜绝孤儿 pythonw 残留占麦克风/内存
+                if parent_pid > 0:
+                    hp = k32.OpenProcess(0x1000, False, parent_pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+                    if not hp:
+                        os._exit(0)
+                    ec = wt.DWORD(0)
+                    ok_ec = k32.GetExitCodeProcess(hp, ctypes.byref(ec))
+                    k32.CloseHandle(hp)
+                    if ok_ec and ec.value != 259:  # STILL_ACTIVE
+                        os._exit(0)
                 fg = cw.foreground_hwnd()
                 if fg:
                     n = user32.GetWindowTextLengthW(wt.HWND(fg))
@@ -5999,8 +7388,9 @@ def main():
                         buf = ctypes.create_unicode_buffer(n + 1)
                         user32.GetWindowTextW(wt.HWND(fg), buf, n + 1)
                         title = buf.value
-                    if (not title.startswith("小搭档")
-                            and not title.startswith("小小爱桌面搭档")
+                    fg_proc = (cw.window_process_name(fg) or "").lower()
+                    if (fg_proc not in core._OWN_PROCS
+                            and not title.startswith(core._OWN_TITLE_PREFIXES)
                             and not cw.is_blocked_window(fg)[0]):
                         core.last_target_hwnd = int(fg)
                     is_gfs, g_reason, _g_info = game_guard.detect_fullscreen_game(
@@ -6116,6 +7506,42 @@ def main():
                             core.say("提醒你一下：" + str(info.get("content")))
                         except Exception:
                             pass
+                # 3. 零 Token 专注番茄钟摸鱼抓包 & 艾宾浩斯生词轻复习（纯本地零消耗）
+                try:
+                    fg_hwnd = int(cw.foreground_hwnd() or 0)
+                    fg_proc = cw.window_process_name(fg_hwnd) if (fg_hwnd and _is_window(fg_hwnd)) else ""
+                    fg_title = _window_title(fg_hwnd) if (fg_hwnd and _is_window(fg_hwnd)) else ""
+                    fev = core.focus_guard.tick(foreground_proc=fg_proc, window_title=fg_title)
+                    if fev and fev.get("message"):
+                        core.push_bubble(fev["message"])
+                        if fev.get("type") == "pomodoro_complete":
+                            core.push_focus_state(core.focus_guard.status())
+                except Exception:
+                    pass
+                # 4. 每周桌伴明信片定时自动寄出（每 60s 轻查一次，本周有真实记录且到点才自动存进固定目录）
+                try:
+                    now_t = time.time()
+                    if now_t - getattr(core, "_last_postcard_check_ts", 0.0) >= 60.0:
+                        core._last_postcard_check_ts = now_t
+                        jp = core._get_journal_prefs()
+                        if jp.get("postcard_auto"):
+                            iso_y, iso_w, _ = now_dt.isocalendar()
+                            wk_key = "%04d-W%02d" % (iso_y, iso_w)
+                            if (
+                                now_dt.weekday() == int(jp.get("postcard_weekday", 6))
+                                and now_dt.hour >= int(jp.get("postcard_hour", 21))
+                                and jp.get("postcard_last_week") != wk_key
+                            ):
+                                pr = core.weekly_postcard_export(auto=True)
+                                if pr.get("ok"):
+                                    core.cfg.setdefault("journal", {})["postcard_last_week"] = wk_key
+                                    try:
+                                        core._save_config_disk()
+                                    except Exception:
+                                        pass
+                                    core.push_bubble("💌 本周桌伴明信片已自动寄到「%s」文件夹啦！" % os.path.basename(core._journal_export_dir()))
+                except Exception:
+                    pass
             except Exception:
                 pass
             time.sleep(1.5)

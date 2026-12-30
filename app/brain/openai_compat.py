@@ -4,11 +4,14 @@
 拉取可选模型列表与查询实时余额（DeepSeek / OpenRouter / 本地免费）。"""
 import base64
 import json
+import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from app import usage_store
+from app import asr_client
 from .base import BrainProvider, BrainError, get_api_key
 from .gemini import (
     COMPOSE_SYSTEM,
@@ -65,15 +68,8 @@ class OpenAICompatProvider(BrainProvider):
         self.base = (self.cfg.get("base_url") or def_base).rstrip("/")
         self.fast_model = (self.cfg.get("fast_model") or self.cfg.get("model") or def_fast).strip()
         self.deep_model = (self.cfg.get("deep_model") or def_deep).strip()
+        self.vision_model = str(self.cfg.get("vision_model") or "").strip()
         self.model = self.deep_model if self.mode == "deep" else self.fast_model
-        # 按实际供应商与模型如实声明能力（避免 DeepSeek/纯文本模型被业务层误当成视觉大脑调用崩溃）
-        if self.name == "deepseek":
-            has_vision = False
-        elif self.name == "local":
-            has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
-        else:
-            has_vision = True
-        self.capabilities = {"audio_in": False, "vision": has_vision, "text": True}
         self.api_key_env = self.cfg.get("api_key_env")
         if self.api_key_env is None:
             self.api_key_env = def_env
@@ -81,8 +77,47 @@ class OpenAICompatProvider(BrainProvider):
         self.key = override_key or (get_api_key(self.api_key_env) if self.api_key_env else "")
         if self.name != "local" and not self.key:
             raise BrainError("还没有配置 %s 密钥，请在后台设置里填一次即可" % (self.api_key_env or self.name))
+        # 按实际供应商、独立视觉模型与独立 ASR 配置如实声明能力
+        self._asr_resolved = asr_client.resolve_asr_config(
+            self.cfg.get("asr"), main_base_url=self.base, main_key=self.key, main_provider=self.name
+        )
+        if self.vision_model:
+            has_vision = True
+        elif self.name == "deepseek":
+            has_vision = False
+        elif self.name == "local":
+            has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
+        else:
+            has_vision = (
+                _looks_like_vision_model(self.fast_model)
+                or _looks_like_vision_model(self.deep_model)
+                or any(k in (self.fast_model + " " + self.deep_model).lower()
+                       for k in ("gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4", "gemini", "glm-4v", "glm-4.1v", "glm-4.5v", "kimi", "doubao", "qwen-vl", "qwen2-vl", "qwen2.5-vl", "qwen3-vl", "vl", "vision"))
+            )
+        self.capabilities = {
+            "audio_in": bool(self._asr_resolved),
+            "vision": has_vision,
+            "text": True,
+        }
 
-    def _pick_model(self, tier="fast"):
+    def _urlopen(self, req, timeout=90):
+        """对本机地址（127.0.0.1 / localhost）显式绕过 HTTP_PROXY，防止本地 Ollama 遭代理劫持报 502。"""
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        if host in ("127.0.0.1", "localhost", "::1"):
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            return opener.open(req, timeout=timeout)
+        return urllib.request.urlopen(req, timeout=timeout)
+
+    def _pick_model(self, tier="fast", vision=False):
+        if vision:
+            if self.vision_model:
+                return self.vision_model
+            if self.name == "local":
+                if _looks_like_vision_model(self.fast_model):
+                    return self.fast_model
+                if _looks_like_vision_model(self.deep_model):
+                    return self.deep_model
         if self.mode == "fast":
             return self.fast_model
         if self.mode == "deep":
@@ -90,14 +125,14 @@ class OpenAICompatProvider(BrainProvider):
         return self.deep_model if tier == "deep" else self.fast_model
 
     def _chat_url(self):
-        if self.base.endswith("/v1"):
+        if re.search(r"/v\d+$", self.base):
             return self.base + "/chat/completions"
         return self.base + "/v1/chat/completions"
 
     def _models_url(self):
         if self.name == "local":
             return self.base + "/api/tags"
-        if self.base.endswith("/v1"):
+        if re.search(r"/v\d+$", self.base):
             return self.base + "/models"
         return self.base + "/v1/models"
 
@@ -107,15 +142,24 @@ class OpenAICompatProvider(BrainProvider):
             h["Authorization"] = "Bearer " + self.key
         return h
 
-    def _call(self, user_content, system, timeout=90, max_tokens=1024, temperature=0.2, tier="fast"):
-        use_model = self._pick_model(tier)
+    def _call(self, user_content, system, timeout=90, max_tokens=1024, temperature=0.2, tier="fast", vision=False):
+        use_model = self._pick_model(tier, vision=vision)
         try:
             return self._call_with_model(use_model, user_content, system, timeout, max_tokens, temperature)
         except BrainError as e:
-            if use_model != self.fast_model and any(
+            if (not vision) and use_model != self.fast_model and any(
                     code in str(e) for code in ("HTTP 404", "HTTP 400", "HTTP 429")):
                 return self._call_with_model(self.fast_model, user_content, system, timeout, max_tokens, temperature)
             raise
+
+    def transcribe(self, audio_wav=None, memory=""):
+        """通过独立 ASR（如硅基流动免费 SenseVoiceSmall / OpenAI Whisper）把录音转为纯文字。"""
+        if not audio_wav or not self._asr_resolved:
+            return None
+        try:
+            return asr_client.transcribe_wav(audio_wav, self._asr_resolved)
+        except Exception:
+            return None
 
     def _call_with_model(self, use_model, user_content, system, timeout, max_tokens, temperature):
         body = {
@@ -132,7 +176,7 @@ class OpenAICompatProvider(BrainProvider):
                                      headers=self._headers(), method="POST")
         t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with self._urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             raise BrainError("%s HTTP %s" % (self.name, e.code))
@@ -164,12 +208,35 @@ class OpenAICompatProvider(BrainProvider):
         return {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, b64)}}
 
     def tidy_text(self, audio_wav=None, raw_text=None, memory=""):
+        if not raw_text and audio_wav and self._asr_resolved:
+            raw_text = self.transcribe(audio_wav=audio_wav, memory=memory)
         if not raw_text:
-            raise BrainError("当前模型不支持直接听音频，请切换 Gemini 或使用打字输入")
+            raise BrainError("当前模型不支持直接听音频，请配置独立听觉 ASR（如硅基流动免费 SenseVoice）或切换 Gemini / 打字输入")
         txt = raw_text
         if memory:
             txt = "背景记忆卡（不要复述）：\n%s\n\n请把下面这段草稿整理成正文：\n%s" % (memory, raw_text)
         return self._call(txt, TIDY_SYSTEM, max_tokens=2048)
+
+    def selection_magic(self, action="explain", text="", memory="", on_delta=None):
+        """划词轻魔法（解释/翻译/润色/改写）：所有 OpenAI 兼容、国产厂商、DeepSeek 与本地 Ollama 全支持。"""
+        act_prompts = {
+            "explain": "请用最通俗简短的大白话直接解释这段文字的意思（1~4 句话，不废话、不用 Markdown 符号）：",
+            "translate": "请把下面内容精准自然地翻译成中文（如果本身是中文则翻译成自然地道的英文；只给译文本身，不用 Markdown 符号）：",
+            "polish": "请帮我把下面文字润色得更自然流畅、表达更得体（只给润色后的正文，不加解释与引号）：",
+            "summarize": "请用 2~3 句简短要点提炼这段文字的核心结论（不用 Markdown 符号）：",
+        }
+        prompt = act_prompts.get(str(action or "explain").lower(), act_prompts["explain"])
+        user_txt = (
+            ("背景记忆卡（不要复述）：\n%s\n\n" % memory if memory else "")
+            + prompt + "\n\n" + str(text or "").strip()
+        )
+        ans = self._call(user_txt, TEXT_ONLY_SYSTEM, max_tokens=1024)
+        if callable(on_delta) and ans:
+            try:
+                on_delta(ans)
+            except Exception:
+                pass
+        return ans
 
     def see_and_answer(self, image_png=None, question="", memory="", context=""):
         prefix = []
@@ -184,7 +251,7 @@ class OpenAICompatProvider(BrainProvider):
         if image_png and can_see:
             content = [self._image_part(image_png), {"type": "text", "text": q_txt}]
             try:
-                return self._call(content, SEE_SYSTEM, max_tokens=512)
+                return self._call(content, SEE_SYSTEM, max_tokens=512, vision=True)
             except BrainError:
                 # 若所选纯文本模型拒绝 image_url，自动降级为纯文字回答
                 return self._call(q_txt, TEXT_ONLY_SYSTEM, max_tokens=512)
@@ -221,7 +288,7 @@ class OpenAICompatProvider(BrainProvider):
                 self._image_part(file_info["data_bytes"]),
                 {"type": "text", "text": "%s文件名：%s\n用户的问题：%s" % (hdr, fname, q)},
             ]
-            ans = self._call(content, sys_p, timeout=45, max_tokens=900, tier="fast")
+            ans = self._call(content, sys_p, timeout=45, max_tokens=900, tier="fast", vision=True)
         elif kind == "pdf" and not (file_info.get("text") or "").strip():
             ans = "这份 PDF 似乎是纯图片扫描件，当前引擎暂不支持直接读原生 PDF 图像；切回「Gemini 全能」即可直接看懂扫描 PDF 哦～"
         else:
@@ -260,11 +327,11 @@ class OpenAICompatProvider(BrainProvider):
         return None
 
     def locate(self, image_png=None, query="", memory=""):
-        if not image_png or self.name == "deepseek":
+        if not image_png or not self.capabilities.get("vision"):
             return None
         content = [self._image_part(image_png), {"type": "text", "text": "要找的目标：%s" % (query or "")}]
         try:
-            out = self._call(content, LOCATE_SYSTEM, max_tokens=128)
+            out = self._call(content, LOCATE_SYSTEM, max_tokens=128, vision=True)
             data = json.loads(out[out.index("{"):out.rindex("}") + 1])
             x, y = int(data["x"]), int(data["y"])
             if x >= 0 and y >= 0:
@@ -293,17 +360,17 @@ class OpenAICompatProvider(BrainProvider):
             return None
 
     def extract_text(self, image_png=None):
-        if not image_png or self.name == "deepseek":
+        if not image_png or not self.capabilities.get("vision"):
             return None
         try:
             return self._call([self._image_part(image_png), {"type": "text", "text": "把这张图里的文字原样打出来。"}],
-                              OCR_SYSTEM, max_tokens=2048, tier="deep")
+                              OCR_SYSTEM, max_tokens=2048, tier="deep", vision=True)
         except Exception:
             return None
 
     def plan_action(self, image_png=None, goal="", history=None, memory="", ui_controls="",
                     chat_context="", last_answer=""):
-        if not image_png or self.name == "deepseek":
+        if not image_png or not self.capabilities.get("vision"):
             return None
         hist = ""
         if history:
@@ -320,7 +387,7 @@ class OpenAICompatProvider(BrainProvider):
         txt = "目标：%s%s%s\n决定下一步动作。" % (goal or "", extra, hist)
         try:
             out = self._call([self._image_part(image_png), {"type": "text", "text": txt}],
-                             PLAN_SYSTEM, max_tokens=512, tier="fast")
+                             PLAN_SYSTEM, max_tokens=512, tier="fast", vision=True)
             data = json.loads(out[out.index("{"):out.rindex("}") + 1])
             return {
                 "action": str(data.get("action") or "").strip(),
@@ -335,7 +402,7 @@ class OpenAICompatProvider(BrainProvider):
             return None
 
     def locate_avatars(self, image_png=None, instruction=""):
-        if not image_png or not (instruction or "").strip() or self.name == "deepseek":
+        if not image_png or not (instruction or "").strip() or not self.capabilities.get("vision"):
             return []
         sys_p = (
             "你是游戏角色头像几何定位器。按用户口述的角色名与位置，输出对应头像的 JSON 数组，不要多余文字："
@@ -344,7 +411,7 @@ class OpenAICompatProvider(BrainProvider):
         try:
             out = self._call(
                 [self._image_part(image_png), {"type": "text", "text": "角色名与位置：" + instruction.strip()}],
-                sys_p, timeout=20, max_tokens=512, tier="fast",
+                sys_p, timeout=20, max_tokens=512, tier="fast", vision=True,
             )
             arr = json.loads(out[out.index("["):out.rindex("]") + 1])
             cleaned = []
@@ -364,8 +431,8 @@ class OpenAICompatProvider(BrainProvider):
         imgs = [im for im in (images or []) if im]
         if not imgs:
             return "没有抓到屏幕截图"
-        if self.name == "deepseek":
-            return "当前 DeepSeek 模型不支持看图翻屏哦，切回 Google Gemini 就能上翻看长上下文啦～"
+        if not self.capabilities.get("vision"):
+            return "当前引擎为纯文本模式，暂不支持看图翻屏哦～请在设置里切到支持视觉的多模态引擎（如硅基流动 / 阿里云百炼 / Gemini）！"
         content = []
         if memory:
             content.append({"type": "text", "text": "背景记忆卡（不要复述）：\n" + memory})
@@ -379,7 +446,7 @@ class OpenAICompatProvider(BrainProvider):
             "你是用户的桌面伙伴 POYO。上面是按从早到晚顺序截取的连续画面。"
             "请先定位当前讨论的话题起点，自动忽略起点之前无关的历史记录，再清晰简洁地回答用户（不用 Markdown 符号）。"
         )
-        ans = self._call(content, sys_p, timeout=45, max_tokens=1024, tier="fast")
+        ans = self._call(content, sys_p, timeout=45, max_tokens=1024, tier="fast", vision=True)
         if on_delta and ans:
             try:
                 on_delta(ans)
@@ -388,7 +455,7 @@ class OpenAICompatProvider(BrainProvider):
         return ans
 
     def watch_react(self, image_png=None, recent_notes=None, memory="", chat_context=""):
-        if not image_png or self.name == "deepseek":
+        if not image_png or not self.capabilities.get("vision"):
             return None
         prompt = "看看最新画面（优先认准屏幕字幕栏真名，没写名字按外貌称呼绝不瞎猜），有新亮点就自然搭一句短话；没啥新变化就只回 SKIP。"
         ctx_blocks = []
@@ -400,7 +467,7 @@ class OpenAICompatProvider(BrainProvider):
             prompt = "\n\n".join(ctx_blocks) + "\n\n" + prompt
         try:
             out = (self._call([self._image_part(image_png), {"type": "text", "text": prompt}],
-                              WATCH_SYSTEM, timeout=12, max_tokens=512, temperature=0.4) or "").strip()
+                              WATCH_SYSTEM, timeout=12, max_tokens=512, temperature=0.4, vision=True) or "").strip()
             up = out.upper().strip(" .!。！'\"`")
             if not out or up.startswith("SKIP"):
                 return None
@@ -422,7 +489,7 @@ class OpenAICompatProvider(BrainProvider):
         self.last_models_error = ""
         try:
             req = urllib.request.Request(self._models_url(), headers=self._headers(), method="GET")
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with self._urlopen(req, timeout=12) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             if self.name == "local":
                 for m in (data.get("models") or []):
@@ -452,7 +519,7 @@ class OpenAICompatProvider(BrainProvider):
         if self.name == "local":
             try:
                 req = urllib.request.Request(self._models_url(), method="GET")
-                with urllib.request.urlopen(req, timeout=5) as resp:
+                with self._urlopen(req, timeout=5) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 n = len(data.get("models") or [])
                 return {

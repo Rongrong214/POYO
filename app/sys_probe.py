@@ -51,7 +51,7 @@ def _get_gpu_info():
     try:
         r = subprocess.run(
             ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=3, creationflags=cflags,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3, creationflags=cflags,
         )
         if r.returncode == 0 and (r.stdout or "").strip():
             best_name, best_mb = "", 0
@@ -72,9 +72,9 @@ def _get_gpu_info():
     # 回退 PowerShell Get-CimInstance Win32_VideoController
     try:
         r = subprocess.run(
-            ["powershell", "-NoProfile", "-Command",
-             "Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM | ConvertTo-Json -Compress"],
-            capture_output=True, text=True, timeout=4, creationflags=cflags,
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+             "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM | ConvertTo-Json -Compress"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=4, creationflags=cflags,
         )
         if r.returncode == 0 and (r.stdout or "").strip():
             data = json.loads(r.stdout.strip())
@@ -98,7 +98,8 @@ def _get_gpu_info():
 def _probe_ollama(base_url="http://127.0.0.1:11434"):
     try:
         req = urllib.request.Request(base_url.rstrip("/") + "/api/tags", method="GET")
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=1.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         models = [str(m.get("name") or "").strip() for m in (data.get("models") or []) if m.get("name")]
         return True, models

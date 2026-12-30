@@ -1,7 +1,10 @@
 # ===== 个人隐私与本地运行数据（绝不提交到 GitHub） =====
 config.json
 memory.txt
+memory/
+journals/
 reminders.json
+focus_stats.json
 fired_*.flag
 .env
 .env.*
@@ -21,6 +24,8 @@ logs/
 speedbench/
 tests/
 poyo_6skins_showcase.png
+tmp_*.png
+screenshot_*.png
 mk_*.ps1
 probe_task.ps1
 check_states.ps1

@@ -163,7 +163,7 @@ BLOCKED_PROCESSES = ("mumunxmain.exe", "mumuplayer.exe", "mumunxdevice.exe",
 
 # 配置扩展黑名单（config.json 的 safety.blocked_processes，由宿主在
 # BuddyCore 初始化时灌进来；2026-12-22 阿米四：《鸣潮》禁区——进程名
-# 已在容容电脑上实查：游戏主程序 Client-Win64-Shipping.exe、游戏
+# 已在用户电脑上实查：游戏主程序 Client-Win64-Shipping.exe、游戏
 # 启动器 Wuthering Waves.exe）
 EXTRA_BLOCKED_PROCESSES = set()
 

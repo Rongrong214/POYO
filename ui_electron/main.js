@@ -1,7 +1,7 @@
 /* Poyo（XiaoAiBuddy）Electron 壳 · 主进程（2026-12-22 路线 B）
  *
  * 止损背景：C# Composition 壳的胶囊阴影在白底上呈矩形方框（宿主窗的
- * DWM 矩形影），容容 2026-12-22 真屏终验未过、亲定切 Electron。
+ * DWM 矩形影），用户 2026-12-22 真屏终验未过、亲定切 Electron。
  * 本壳的对策：窗口 hasShadow:false（系统不给矩形影）+ 完全透明窗，
  * 阴影只由页面元素自身的 CSS box-shadow 承担、跟随圆角；页面四周
  * 留足透明边距（见 renderer 的 #stage），阴影绝不被窗口边缘裁切。
@@ -15,7 +15,7 @@
  *  - 本壳给后端多设 BUDDY_CONVO=1：开启对话主路由（语音先转写判意图
  *    再分派做事）。C# 壳不设，后端行为与旧版逐字一致（回退不受影响）。
  */
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, Menu, Tray, nativeImage, powerMonitor } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, Menu, Tray, nativeImage, powerMonitor, dialog } = require('electron');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -201,7 +201,8 @@ function startBackend() {
     BUDDY_NO_HOST: '1',
     BUDDY_PORT_FILE: PORT_FILE,
     BUDDY_CONVO: '1',
-    BUDDY_PTT_POLL: '1'
+    BUDDY_PTT_POLL: '1',
+    BUDDY_PARENT_PID: String(process.pid)
   });
   if (VERIFY) env.BUDDY_CTL = '1';
   backendProc = spawn(pythonw, [script], { cwd: ROOT, env, windowsHide: true });
@@ -243,7 +244,7 @@ function startShellServer() {
   return new Promise((resolve) => {
     shellServer = http.createServer((req, res) => {
       const url = req.url.split('?')[0];
-      if (url.startsWith('/api/') || url === '/events' || url.startsWith('/tts_audio/')) {
+      if (url.startsWith('/api/') || url === '/events' || url.startsWith('/tts_audio/') || url.startsWith('/journal_img/')) {
         if (!backendPort) {
           res.writeHead(502, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: false, error: '后端还没就绪，请稍等再试' }));
@@ -262,18 +263,39 @@ function startShellServer() {
              端真断开才触发，正常答完不误伤）；②连接被拒
              (ECONNREFUSED，后端多半在重启窗口）退避重试一次；
              ③失败一律回 JSON 人话体，不再回纯文本，原文只进日志。 */
+          let activePreq = null;
+          const cleanupUpstream = () => {
+            if (activePreq) {
+              try { activePreq.destroy(); } catch (e) { }
+              activePreq = null;
+            }
+          };
+          res.on('close', () => { if (!res.writableEnded) cleanupUpstream(); });
+          req.on('aborted', cleanupUpstream);
+
           const attempt = (isRetry) => {
             let responded = false;
+            const proxyHeaders = {};
+            const hasBody = body.length > 0 || (req.method !== 'GET' && req.method !== 'HEAD');
+            if (hasBody) {
+              proxyHeaders['Content-Type'] = req.headers['content-type'] || 'application/json';
+              proxyHeaders['Content-Length'] = body.length;
+            } else if (req.headers['content-type']) {
+              proxyHeaders['Content-Type'] = req.headers['content-type'];
+            }
+            for (const hk of ['accept', 'range', 'if-none-match', 'if-modified-since', 'cache-control']) {
+              if (req.headers[hk]) proxyHeaders[hk] = req.headers[hk];
+            }
             const preq = http.request({
               host: '127.0.0.1', port: backendPort, path: req.url,
               method: req.method,
-              headers: { 'Content-Type': req.headers['content-type'] || 'application/json',
-                         'Content-Length': body.length }
+              headers: proxyHeaders
             }, (pres) => {
               responded = true;
               res.writeHead(pres.statusCode || 200, pres.headers);
               pres.pipe(res);
             });
+            activePreq = preq;
             preq.on('error', (e) => {
               log('proxy upstream error ' + req.url + ' ' + (e.code || e.message));
               if (!isRetry && e && e.code === 'ECONNREFUSED'
@@ -294,8 +316,6 @@ function startShellServer() {
                 try { res.end(); } catch (err) { }
               }
             });
-            res.on('close', () => { try { preq.destroy(); } catch (e) { } });
-            req.on('aborted', () => { try { preq.destroy(); } catch (e) { } });
             if (url === '/events') {
               try { req.socket && req.socket.setNoDelay(true); } catch (e) { }
             }
@@ -467,22 +487,32 @@ function setGameQuiet(active, reason) {
 
 /* 直连后端 SSE 监听系统级控制事件（游戏全屏自动闭嘴 + 快捷键热重载）：
    不依赖渲染页是否重载，主进程直接接收并同步 OS 全局热键。 */
+let eventWatchGen = 0;
 function startBackendEventWatcher() {
   if (quitting || !backendPort) return;
+  const myGen = ++eventWatchGen;
   if (eventWatchTimer) { clearTimeout(eventWatchTimer); eventWatchTimer = null; }
   if (eventWatchReq) { try { eventWatchReq.destroy(); } catch (e) { } eventWatchReq = null; }
+  const scheduleReconnect = () => {
+    if (quitting || myGen !== eventWatchGen || eventWatchTimer) return;
+    eventWatchTimer = setTimeout(() => {
+      eventWatchTimer = null;
+      startBackendEventWatcher();
+    }, 1500);
+  };
   const req = http.get({
     host: '127.0.0.1', port: backendPort, path: '/events'
   }, (res) => {
     let buf = '';
     res.setEncoding('utf8');
     res.on('data', (chunk) => {
-      buf += chunk;
+      if (myGen !== eventWatchGen) return;
+      buf += chunk.replace(/\r\n/g, '\n');
       let idx;
       while ((idx = buf.indexOf('\n\n')) >= 0) {
         const block = buf.slice(0, idx);
         buf = buf.slice(idx + 2);
-        const lines = block.split(/\r?\n/);
+        const lines = block.split('\n');
         for (const ln of lines) {
           if (!ln.startsWith('data:')) continue;
           try {
@@ -522,13 +552,11 @@ function startBackendEventWatcher() {
         }
       }
     });
-    res.on('end', () => {
-      if (!quitting) eventWatchTimer = setTimeout(startBackendEventWatcher, 1500);
-    });
+    res.on('end', scheduleReconnect);
+    res.on('close', scheduleReconnect);
+    res.on('error', scheduleReconnect);
   });
-  req.on('error', () => {
-    if (!quitting) eventWatchTimer = setTimeout(startBackendEventWatcher, 1500);
-  });
+  req.on('error', scheduleReconnect);
   eventWatchReq = req;
 }
 
@@ -748,6 +776,7 @@ async function createWindow() {
   let savePosTimer = null;
   let nativeDragTimer = null;
   let nativeDragState = null;
+  let bubbleTempMoved = false;
 
   function stopNativeDrag() {
     if (nativeDragTimer) {
@@ -790,43 +819,71 @@ async function createWindow() {
         const nw = Math.round(m.w || 106);
         const nh = Math.round(m.h || 106);
         const hasPanel = !!m.hasPanel;
+        const posMode = String(m.bubblePosMode || 'smart');
+        const isCompact = !!m.compact;
+
+        if (m.mode !== 'bubble') bubbleTempMoved = false;
 
         let nx = Math.round(anchorScreenCx - nw / 2);
-        if (m.anchor === 'tr') {
-          nx = Math.round(b.x + b.width - nw);
-          anchorScreenCx = nx + Math.round(nw / 2);
-        } else if (m.anchor === 'tl') {
-          nx = b.x;
-          anchorScreenCx = nx + Math.round(nw / 2);
-        }
-        // 靠左右屏幕边缘自动收进工作区，避免气泡或菜单被裁切
-        nx = Math.max(wa.x, Math.min(nx, wa.x + wa.width - nw));
-
-        // 靠屏幕底部弹出气泡/菜单时，自动向上展开，单圆仍钉在原地
-        let flipUp = false;
         let ny = anchorScreenTopY;
-        if (hasPanel && (anchorScreenTopY + nh > wa.y + wa.height)) {
-          flipUp = true;
-          ny = Math.max(wa.y, anchorScreenTopY + 106 - nh);
+        let flipUp = false;
+        let cornerMode = false;
+
+        if (m.mode === 'bubble' && bubbleTempMoved) {
+          // 用户临时拖开了气泡：保持当前临时位置不弹回，仅做边界兜底
+          nx = Math.max(wa.x + 8, Math.min(b.x, wa.x + wa.width - nw - 8));
+          ny = Math.max(wa.y + 8, Math.min(b.y, wa.y + wa.height - nh - 8));
+          flipUp = lastFlipUp;
+        } else if (m.mode === 'bubble' && posMode === 'corner') {
+          // 固定右上角通知位（不改写 anchorScreenCx / anchorScreenTopY，关闭气泡后单圆原位回归）
+          cornerMode = true;
+          nx = Math.max(wa.x + 8, wa.x + wa.width - nw - 16);
+          ny = wa.y + 16;
+          flipUp = false;
         } else {
-          ny = Math.max(wa.y, Math.min(anchorScreenTopY, wa.y + wa.height - nh));
+          if (m.anchor === 'tr') {
+            nx = Math.round(b.x + b.width - nw);
+            anchorScreenCx = nx + Math.round(nw / 2);
+          } else if (m.anchor === 'tl') {
+            nx = b.x;
+            anchorScreenCx = nx + Math.round(nw / 2);
+          }
+          // 靠左右屏幕边缘自动收进工作区，避免气泡或菜单被裁切
+          const padX = hasPanel ? 10 : 0;
+          nx = Math.max(wa.x + padX, Math.min(nx, wa.x + wa.width - nw - padX));
+
+          // 四向智能避让：靠屏幕下半区或游戏/陪看字幕区时自动上翻，单圆仍钉在原地
+          const lowerThreshold = isCompact ? 0.54 : 0.62;
+          const preferFlipUp = hasPanel && (
+            (anchorScreenTopY + nh > wa.y + wa.height - 12) ||
+            (m.mode === 'bubble' && anchorScreenTopY > wa.y + Math.round(wa.height * lowerThreshold))
+          );
+          if (preferFlipUp) {
+            flipUp = true;
+            ny = Math.max(wa.y + 8, anchorScreenTopY + 106 - nh);
+          } else {
+            ny = Math.max(wa.y, Math.min(anchorScreenTopY, wa.y + wa.height - nh));
+          }
         }
         lastFlipUp = flipUp;
         win.setBounds({ x: nx, y: ny, width: nw, height: nh });
 
         // 通知页面把单圆水平对齐到真实锚点（靠边弹气泡/菜单时单圆纹丝不动）
         const maxLeft = Math.max(0, nw - 48 - 58);
-        const orbStageLeft = Math.max(0, Math.min(maxLeft, Math.round(anchorScreenCx - nx - 24 - 29)));
+        const orbStageLeft = cornerMode
+          ? maxLeft
+          : Math.max(0, Math.min(maxLeft, Math.round(anchorScreenCx - nx - 24 - 29)));
         lastOrbStageLeft = orbStageLeft;
         win.webContents.send('host-msg', {
           type: 'layout_hints',
           orbLeft: orbStageLeft,
-          flipUp: flipUp
+          flipUp: flipUp,
+          cornerMode: cornerMode
         });
 
         if (m.mode !== createWindow._lastMode) {
           createWindow._lastMode = m.mode;
-          log('resize mode=' + m.mode + ' bounds=' + nw + 'x' + nh + ' flipUp=' + flipUp);
+          log('resize mode=' + m.mode + ' bounds=' + nw + 'x' + nh + ' flipUp=' + flipUp + ' corner=' + cornerMode);
         }
         if (m.mode === 'bubble' || m.mode === 'menu') {
           ensureOverlayOnTop();
@@ -870,7 +927,13 @@ async function createWindow() {
           type: 'winpos', req: m.req, x: b.x, y: b.y, scale: 1, scale_y: 1
         });
       } else if (m.op === 'move') {
+        bubbleTempMoved = false;
         applyWinPosition(m.x, m.y);
+      } else if (m.op === 'move_temp') {
+        bubbleTempMoved = true;
+        if (win && !win.isDestroyed()) {
+          win.setPosition(Math.round(m.x), Math.round(m.y));
+        }
       } else if (m.op === 'open_settings') {
         openSettingsWindow();
       } else if (m.op === 'minimize_settings') {
@@ -915,8 +978,22 @@ async function createWindow() {
     const d0 = screen.getPrimaryDisplay().workArea;
     anchorScreenCx = d0.x + d0.width - 96;
     anchorScreenTopY = d0.y + 42;
+    bubbleTempMoved = false;
+    lastFlipUp = false;
     const b = win.getBounds();
-    win.setPosition(Math.round(anchorScreenCx - b.width / 2), anchorScreenTopY);
+    const nx = Math.max(d0.x + 10, Math.min(Math.round(anchorScreenCx - b.width / 2), d0.x + d0.width - b.width - 10));
+    const ny = Math.max(d0.y + 8, Math.min(anchorScreenTopY, d0.y + d0.height - b.height - 8));
+    win.setPosition(nx, ny);
+    const maxLeft = Math.max(0, b.width - 48 - 58);
+    lastOrbStageLeft = Math.max(0, Math.min(maxLeft, Math.round(anchorScreenCx - nx - 24 - 29)));
+    try {
+      win.webContents.send('host-msg', {
+        type: 'layout_hints',
+        orbLeft: lastOrbStageLeft,
+        flipUp: false,
+        cornerMode: false
+      });
+    } catch (e) { }
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver');
     scheduleSavePos();
@@ -961,6 +1038,13 @@ app.whenReady().then(async () => {
     });
   } catch (e) {
     log('startup failed: ' + e.message);
+    try {
+      dialog.showErrorBox(
+        'POYO 启动未就绪',
+        'POYO 本地后端暂时没能启动成功（' + (e && e.message ? e.message : '未知原因') + '）。\n\n' +
+        '建议关闭后双击文件夹里的 Start_POYO.bat 重新初始化运行环境，或查看 logs/host_comp.log 排查。'
+      );
+    } catch (_) { }
     shutdown();
   }
 });

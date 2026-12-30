@@ -36,6 +36,7 @@
     --ink: #593e28;
     --ink-2: #8c6f55;
     --ink-3: #a88f76;
+    --border: rgba(120, 108, 100, .22);
     --ok: #2c967a;
     --warn: #d48938;
     --err: #d15b6d;
@@ -288,7 +289,7 @@
 
   .stage-center { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
   .prev-orb-wrap {
-    width: 62px; height: 62px; position: relative;
+    width: 62px; height: 62px; flex-shrink: 0; aspect-ratio: 1 / 1; position: relative;
     display: flex; align-items: center; justify-content: center;
   }
   .studio-ctrl { display: flex; flex-direction: column; justify-content: space-between; gap: 15px; }
@@ -572,6 +573,49 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  .pill-badge {
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; color: var(--ok);
+    background: rgba(44, 150, 122, .12); border: 1px solid rgba(44, 150, 122, .28);
+    white-space: nowrap;
+  }
+  .shell[data-skin="d1"] .pill-badge {
+    background: #9de0b5; color: #151517; border: 1.8px solid #151517;
+  }
+  .shell[data-skin="b1"] .pill-badge {
+    border-radius: 2px; background: #dff5ea; color: #221d28; border: 1.5px solid #221d28;
+  }
+
+  .j-img-fallback {
+    width: 132px; height: 76px; border-radius: 9px;
+    border: 1.2px dashed var(--border); background: rgba(120,114,120,.08);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--ink-2); text-align: center; padding: 4px;
+  }
+
+  /* 内置模态弹窗（替代 Electron 不支持的 window.prompt / window.confirm） */
+  .poyo-dlg-backdrop {
+    position: absolute; inset: 0; z-index: 80;
+    background: rgba(20, 18, 28, .42); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+    border-radius: inherit;
+  }
+  .poyo-dlg-backdrop.show { display: flex; }
+  .poyo-dlg-box {
+    width: 100%; max-width: 390px; padding: 18px 20px 16px 20px; border-radius: 20px;
+    background: #ffffff; color: #1e1b24; border: 1.5px solid rgba(120,114,120,.22);
+    box-shadow: 0 18px 44px rgba(18, 16, 28, .28);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .shell[data-skin="d1"] .poyo-dlg-box {
+    border: 2.5px solid #151517; box-shadow: 5px 5px 0 #151517; border-radius: 16px;
+  }
+  .shell[data-skin="b1"] .poyo-dlg-box {
+    border: 2px solid #221d28; box-shadow: 4px 4px 0 #221d28; border-radius: 3px;
+  }
+  .poyo-dlg-title { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.45; }
+  .poyo-dlg-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+
   /* =========================================================================
      皮肤 1: A1 薄荷小岛（猫爪贴纸原创版 · 高清清晰字效，已去除小叶子）
      ========================================================================= */
@@ -714,19 +758,19 @@
   .shell[data-skin="a1"] .card-hd { margin-bottom: 11px; }
   .shell[data-skin="a1"] .card-title {
     position: absolute; top: -13px; left: 18px;
-    padding: 4px 14px; border-radius: 99px; background: #49c3a2; color: #ffffff;
-    font-size: 12.2px; border: 2.5px solid #ffffff; box-shadow: 0 3px 0 rgba(42, 130, 104, .34);
+    padding: 4px 14px; border-radius: 99px; background: #2b9c7e; color: #ffffff;
+    font-size: 12.2px; border: 2.5px solid #ffffff; box-shadow: 0 3px 0 rgba(30, 108, 86, .34);
   }
   .shell[data-skin="a1"] .tab-pane > .card:nth-of-type(even) .card-title { background: #f6c43a; color: #3c2614; box-shadow: 0 3px 0 rgba(196, 144, 22, .34); }
   .shell[data-skin="a1"] .eng-seg { background: #f6eed9; border: 1.5px solid #eadcb8; }
   .shell[data-skin="a1"] .eng-btn.active { background: #ffffff; color: #593e28; box-shadow: 0 3px 0 #dfd0aa; }
-  .shell[data-skin="a1"] .eng-btn .dot-sm { background: #49c3a2; }
+  .shell[data-skin="a1"] .eng-btn .dot-sm { background: #2b9c7e; }
   .shell[data-skin="a1"] .mode-card { background: #fcf6e5; border: 2px solid #ece0c2; }
-  .shell[data-skin="a1"] .mode-card.active { background: #ffffff; border: 2.5px solid #49c3a2; box-shadow: 0 5px 0 #bfe9db; }
+  .shell[data-skin="a1"] .mode-card.active { background: #ffffff; border: 2.5px solid #2b9c7e; box-shadow: 0 5px 0 #bfe9db; }
   .shell[data-skin="a1"] .mini-tag { background: #fff1be; color: #8c6210; }
   .shell[data-skin="a1"] .mode-card.active .mini-tag { background: #dff7ef; color: #247e65; }
   .shell[data-skin="a1"] .btn { border: 2.2px solid #ebdcb8; background: #fffdf5; color: #593e28; box-shadow: 0 4px 0 #e2d1a8; }
-  .shell[data-skin="a1"] .btn.primary { background: #49c3a2; border-color: #ffffff; color: #ffffff; box-shadow: 0 4px 0 #2c967a; }
+  .shell[data-skin="a1"] .btn.primary { background: #2b9c7e; border-color: #ffffff; color: #ffffff; box-shadow: 0 4px 0 #1f7a61; }
   .shell[data-skin="a1"] .btn.ghost { background: #fff3c7; border-color: #f3d578; color: #593e28; box-shadow: 0 3px 0 #e6c665; }
 
   /* =========================================================================
@@ -857,6 +901,7 @@
   }
   .b2-idx.active { width: 60px; transform: translateX(4px); box-shadow: 6px 5px 14px rgba(72,50,30,.22); }
   .b2-idx-cnt { writing-mode: horizontal-tb; font-size: 10px; background: #fff; border-radius: 99px; padding: 1px 5px; }
+  html[lang="en"] .b2-idx { text-orientation: mixed; height: auto; min-height: 82px; padding: 9px 4px 9px 8px; font-size: 12px; }
 
   .shell[data-skin="b2"] .main-surface {
     margin-left: -14px;
@@ -974,7 +1019,7 @@
   .shell[data-skin="b3"] .mode-card.active { background: linear-gradient(180deg, #fff9fc 0%, rgba(var(--accent-rgb),.18) 100%); border-color: var(--accent); box-shadow: 0 6px 16px rgba(var(--accent-rgb),.28); }
   .shell[data-skin="b3"] .mini-tag { background: #fff; border: 1px solid rgba(var(--accent-rgb),.55); color: var(--accent-deep); }
   .shell[data-skin="b3"] .btn { border: 2px solid #ffffff; background: linear-gradient(180deg, #ffffff 0%, #f1ecfa 60%, #e4dcf5 100%); color: #3c3348; box-shadow: 0 5px 12px rgba(124,114,162,.16); }
-  .shell[data-skin="b3"] .btn.primary { background: linear-gradient(180deg, var(--orb-1) 0%, var(--accent) 54%, var(--accent-deep) 100%); color: #ffffff; box-shadow: inset 0 3px 5px rgba(255,255,255,.85), 0 6px 16px rgba(var(--accent-rgb),.42); }
+  .shell[data-skin="b3"] .btn.primary { background: linear-gradient(180deg, var(--orb-1) 0%, var(--accent) 54%, var(--accent-deep) 100%); color: #ffffff; text-shadow: 0 1px 2px rgba(68, 34, 54, .36); box-shadow: inset 0 3px 5px rgba(255,255,255,.85), 0 6px 16px rgba(var(--accent-rgb),.42); }
 
   /* =========================================================================
      皮肤 5: C1 极光液态玻璃 · 未来极简风
@@ -1106,15 +1151,16 @@
     background: #ffffff; border: 2.5px solid #151517; border-radius: 18px;
     box-shadow: 4px 4px 0 #151517;
   }
-  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) { background: #2858f0; color: #ffffff; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) { background: #2858f0; color: #ffffff; --ink-2: #e8f1ff; }
   .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .card-title { background: #f5cf42; color: #151517; border: 2px solid #151517; border-radius: 8px; padding: 2px 10px; }
-  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .hand-note { color: #dbeafe; }
-  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .eng-seg { background: rgba(255,255,255,.15); border: 2px solid #151517; }
-  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .eng-btn { color: #ffffff; }
-  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .eng-btn.active { background: #ffffff; color: #151517; border: 2px solid #151517; box-shadow: 2px 2px 0 #151517; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .hand-note,
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) #keyAutoHint,
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) #engHint { color: #eef5ff !important; font-weight: 700; }
+  .shell[data-skin="d1"] .v11-chip { background: #ffffff; color: #151517; border: 2px solid #151517; box-shadow: 2px 2px 0 #151517; }
+  .shell[data-skin="d1"] .v11-chip.active { background: #f5cf42; color: #151517; border: 2px solid #151517; box-shadow: 3px 3px 0 #151517; }
   .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(3) { background: #f3a8c4; }
   .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(3) .card-title { background: #ffffff; color: #151517; border: 2px solid #151517; border-radius: 8px; padding: 2px 10px; }
-  .shell[data-skin="d1"] #engHint { color: #24242a !important; font-weight: 600; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(3) .hand-note { color: #3d1828; font-weight: 700; }
   .shell[data-skin="d1"] .tab-pane:not(#pane-brain) > .card .card-title { background: #f5cf42; color: #151517; border: 2px solid #151517; border-radius: 8px; padding: 2px 10px; }
   .shell[data-skin="d1"] .tab-pane:not(#pane-brain) > .card:nth-of-type(2) .card-title { background: #76c4f8; }
   .shell[data-skin="d1"] .tab-pane:not(#pane-brain) > .card:nth-of-type(3) .card-title { background: #f3a8c4; }
@@ -1133,6 +1179,437 @@
   }
   .d1-buddies { display: flex; align-items: flex-end; }
   .d1-buddies svg { margin: 0 -2px; }
+  /* ==================== POYO v1.1 组件样式（自动适配 6 套皮肤主题色） ==================== */
+  .v11-chip-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .v11-chip {
+    padding: 6px 11px; border-radius: 999px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+    border: 1.5px solid rgba(120,114,120,.22); background: rgba(255,255,255,.90); color: var(--ink);
+    transition: all .14s ease; font-family: inherit;
+  }
+  .v11-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .v11-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); box-shadow: 0 2px 8px rgba(var(--accent-rgb), .20); }
+  .mem-grid.v11-stack { display: flex; flex-direction: column; gap: 8px; }
+  .mem-card-v11 {
+    padding: 10px 12px; border-radius: 13px; background: rgba(255,255,255,.88);
+    border: 1.3px solid rgba(120,114,120,.15); display: flex; flex-direction: column; gap: 7px;
+  }
+  .mem-card-v11.is-pinned { border-color: var(--accent); background: rgba(255,255,255,.96); }
+  .mem-card-txt { font-size: 12.6px; line-height: 1.55; color: var(--ink); word-break: break-word; }
+  .mem-card-txt.clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .mem-card-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .mem-card-acts { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .mem-move-sel {
+    height: 26px; padding: 0 8px; border-radius: 99px; font-size: 11.2px; font-weight: 700;
+    border: 1.2px solid rgba(120,114,120,.24); background: #fff; color: var(--ink); font-family: inherit; cursor: pointer;
+  }
+  .v11-guide-card {
+    display: none; margin-top: 9px; padding: 10px 12px; border-radius: 13px;
+    background: rgba(255, 248, 232, .88); border: 1.2px solid rgba(230, 178, 60, .35);
+    font-size: 12px; line-height: 1.55; color: #5c4310;
+  }
+  .v11-guide-card.show { display: block; }
+  .v11-sub-sec {
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(120,114,120,.20);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .v11-sub-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12.2px; font-weight: 800; color: var(--ink); }
+  .topic-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; align-items: center; }
+  .topic-tab {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border: 1.4px solid rgba(120,114,120,.18); background: rgba(255,255,255,.78); color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 5px; font-family: inherit;
+  }
+  .topic-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+  .topic-meta-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 11.8px; color: var(--ink-2); }
+  .compress-banner {
+    display: none; margin-bottom: 8px; padding: 9px 12px; border-radius: 12px;
+    background: rgba(255, 245, 224, .92); border: 1.2px solid rgba(230, 165, 50, .4);
+    font-size: 12px; color: #5d400c;
+  }
+  .compress-banner.show { display: block; }
+  .j-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .j-card {
+    padding: 12px 14px; border-radius: 15px; background: rgba(255,255,255,.86);
+    border: 1.3px solid rgba(120,114,120,.14); display: flex; flex-direction: column; gap: 7px;
+  }
+  .j-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .j-card-t { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+  .j-thumbs { display: flex; gap: 7px; flex-wrap: wrap; }
+  .j-thumbs img { width: 132px; height: 76px; object-fit: cover; border-radius: 9px; border: 1px solid rgba(0,0,0,.08); }
+  .j-hl { font-size: 12.2px; color: var(--ink); line-height: 1.55; padding-left: 14px; }
+  .j-close { font-size: 12px; color: var(--ink-2); font-style: italic; background: var(--accent-soft); padding: 6px 10px; border-radius: 10px; }
+  .j-pending-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sync-box { display: flex; flex-direction: column; gap: 9px; }
+
+  /* ==================== POYO v1.1 精修版：灵魂卡带 · 器官装配台 v2.5 + 日常极简胶囊 ==================== */
+  .brain-mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .brain-mode-seg {
+    display: inline-flex; padding: 3px; border-radius: 999px;
+    background: rgba(255,255,255,.78); border: 1.4px solid rgba(120,114,120,.16);
+    gap: 3px;
+  }
+  .brain-mode-btn {
+    border: none; background: transparent; padding: 5px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; color: var(--ink-2); cursor: pointer; font-family: inherit;
+    transition: all .15s ease;
+  }
+  .brain-mode-btn.active {
+    background: #3eb88f; color: #ffffff;
+    box-shadow: 0 3px 10px rgba(62, 184, 143, .26);
+  }
+  .shell[data-skin="a1"] .brain-mode-btn.active { background: linear-gradient(180deg, #4ecba1, #34af86); color: #ffffff; box-shadow: 0 3px 9px rgba(52,175,134,.28); }
+  .shell[data-skin="b1"] .brain-mode-btn.active { background: #221d28; color: #ffffff; border-radius: 2px; box-shadow: none; }
+  .shell[data-skin="b2"] .brain-mode-btn.active { background: #8a6a4f; color: #fffdf6; box-shadow: 0 2px 8px rgba(110,82,56,.24); }
+  .shell[data-skin="b3"] .brain-mode-btn.active { background: linear-gradient(180deg, #86b4ff, #6592e8); color: #ffffff; box-shadow: 0 3px 10px rgba(101,146,232,.28); }
+  .shell[data-skin="c1"] .brain-mode-btn.active { background: #171923; color: #ffffff; box-shadow: 0 4px 12px rgba(23,25,35,.18); }
+  .shell[data-skin="d1"] .brain-mode-btn.active { background: #f5cf42; color: #151517; box-shadow: none; }
+  .daily-capsule-card {
+    display: none; padding: 14px 16px; border-radius: 18px;
+    background: rgba(255,255,255,.92); border: 1.5px solid rgba(120,114,120,.14);
+    box-shadow: 0 6px 18px rgba(32,28,40,.06);
+    align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .daily-capsule-card.show { display: flex; }
+  .daily-cap-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .daily-cap-orb { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .daily-cap-orb .prev-orb-wrap {
+    width: 76px; height: 76px; min-width: 76px; min-height: 76px;
+    flex-shrink: 0; aspect-ratio: 1 / 1;
+    transform: scale(.60); transform-origin: center;
+  }
+  .daily-cap-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .cap-mini-pill {
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(25,180,120,.11); color: #167a54; border: 1px solid rgba(25,180,120,.22);
+  }
+  .cap-mini-pill.sleep { background: rgba(120,118,132,.10); color: var(--ink-3); border-color: rgba(120,118,132,.18); }
+
+  .organ-studio-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .organ-studio-wrap.collapsed { display: none; }
+
+  .organ-stage-box {
+    position: relative; padding: 15px 15px 12px 15px; border-radius: 18px;
+    background: radial-gradient(circle at 50% 42%, rgba(var(--accent-rgb), .10) 0%, rgba(255,255,255,.86) 54%, rgba(255,255,255,.72) 100%);
+    border: 1.4px solid rgba(120,114,120,.11);
+    overflow: hidden;
+  }
+  .organ-grid-stage {
+    position: relative; display: grid;
+    grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+    grid-template-rows: auto auto; gap: 11px 16px; align-items: center;
+    z-index: 2;
+  }
+  .organ-silk-svg { display: none !important; }
+  .organ-center-cell {
+    position: relative; z-index: 3;
+    grid-column: 2; grid-row: 1 / span 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  }
+  .organ-center-orb {
+    position: relative;
+    width: 84px; height: 84px; flex-shrink: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(255,255,255,.92) 48%, rgba(var(--accent-rgb),.14) 100%);
+    box-shadow: 0 0 0 6px rgba(255,255,255,.55), 0 8px 22px rgba(var(--accent-rgb),.16);
+    cursor: pointer; transition: transform .18s ease;
+  }
+  .organ-center-orb .prev-orb-wrap {
+    width: 76px; height: 76px; min-width: 76px; min-height: 76px;
+    flex-shrink: 0; aspect-ratio: 1 / 1;
+  }
+  .organ-center-orb:hover { transform: scale(1.05); }
+  .organ-center-tag {
+    font-size: 11px; font-weight: 700; color: var(--ink-2);
+    background: rgba(255,255,255,.88); border: 1px solid rgba(120,114,120,.14);
+    padding: 2px 9px; border-radius: 99px; white-space: nowrap;
+  }
+  .organ-node {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 15px; cursor: pointer; text-align: left; font-family: inherit;
+    background: rgba(255,255,255,.92); border: 1.5px solid rgba(120,114,120,.14);
+    box-shadow: 0 3px 10px rgba(32,28,40,.04);
+    transition: all .16s ease;
+  }
+  .organ-node:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(var(--accent-rgb), .16); }
+  .organ-node.editing { border-color: var(--accent-deep); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .20); background: #ffffff; }
+  .organ-node.sleep { background: rgba(248,247,250,.76); border-color: rgba(120,114,120,.12); }
+  .organ-node.sleep .organ-ico { filter: grayscale(.65); opacity: .7; }
+  .organ-node-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .organ-ico {
+    width: 32px; height: 32px; border-radius: 11px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(62, 184, 143, .12); color: #2b8a6b;
+  }
+  .shell[data-skin="a1"] .organ-ico { background: #e6f7f0; color: #298a6b; }
+  .shell[data-skin="b1"] .organ-ico { background: #f1eef7; color: #221d28; border-radius: 2px; border: 1px solid #221d28; }
+  .shell[data-skin="b2"] .organ-ico { background: #f5ede0; color: #7e5f44; }
+  .shell[data-skin="b3"] .organ-ico { background: #eef3ff; color: #5b78c7; }
+  .shell[data-skin="c1"] .organ-ico { background: #eef2fb; color: #435785; }
+  .shell[data-skin="d1"] .organ-ico { background: #fff3c4; color: #151517; border: 1.5px solid #151517; }
+  .organ-t { font-size: 12.6px; font-weight: 800; color: var(--ink); }
+  .organ-s { font-size: 11px; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 175px; }
+  .organ-pill {
+    font-size: 10.6px; font-weight: 800; padding: 2px 8px; border-radius: 99px; flex-shrink: 0;
+    background: rgba(34,197,138,.14); color: #158058;
+  }
+  .organ-node.sleep .organ-pill { background: rgba(245,158,11,.14); color: #b4690e; }
+
+  .organ-speech {
+    margin-top: 10px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(255,255,255,.88); border: 1px solid rgba(120,114,120,.12);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-size: 12px; color: var(--ink-2);
+  }
+  .organ-drawer {
+    display: none; margin-top: 10px; padding: 12px 14px; border-radius: 15px;
+    background: rgba(255,255,255,.96); border: 1.5px solid var(--accent);
+    box-shadow: 0 8px 22px rgba(var(--accent-rgb), .15);
+    flex-direction: column; gap: 9px;
+  }
+  .organ-drawer.open { display: flex; }
+  .organ-drawer-sec { display: none; flex-direction: column; gap: 8px; }
+  .organ-drawer-sec.active { display: flex; }
+
+  /* ==================== 4 张灵魂卡：6 套皮肤 1:1 原生专属材质（薄荷果冻 / 像素掌机 / MUJI 手帐票券 / 水晶亚克力 / 极光液态玻璃 / 波普贴纸） ==================== */
+  .soul-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 9px; }
+  .soul-card {
+    position: relative; padding: 13px 13px 11px 13px; border-radius: 18px; cursor: pointer;
+    text-align: left; font-family: inherit;
+    background: rgba(255,255,255,.94); border: 1.5px solid rgba(120,114,120,.14);
+    box-shadow: 0 4px 14px rgba(30,26,38,.05), inset 0 1px 0 rgba(255,255,255,.95);
+    display: flex; flex-direction: column; gap: 7px;
+    transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .18s ease, border-color .18s ease, background .18s ease;
+    overflow: hidden;
+  }
+  .soul-card:hover { transform: translateY(-2.5px); }
+  .soul-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; position: relative; z-index: 2; }
+  .soul-ico {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--sc-bg, #e6f7f0); color: var(--sc-fg, #298a6b);
+    border: 1px solid rgba(0,0,0,.04);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .soul-tag {
+    font-size: 10.4px; font-weight: 800; padding: 2.5px 8px; border-radius: 99px;
+    background: var(--sc-bg, #e6faf2); color: var(--sc-fg, #298a6b);
+    white-space: nowrap; transition: all .16s ease;
+  }
+  .soul-title { font-size: 13.4px; font-weight: 800; color: var(--ink); line-height: 1.25; position: relative; z-index: 2; margin-top: 2px; }
+  .soul-sub { font-size: 11px; color: var(--ink-2); line-height: 1.38; min-height: 16px; position: relative; z-index: 2; }
+  .soul-cap-bar {
+    margin-top: auto; padding: 5px 8px; border-radius: 11px; position: relative; z-index: 2;
+    background: rgba(120,118,132,.06); border: 1px solid rgba(120,118,132,.09);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .soul-cap-icons { display: flex; align-items: center; gap: 5px; }
+  .soul-cico {
+    width: 18px; height: 18px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--sc-bg, #e6faf2); color: var(--sc-fg, #298a6b);
+  }
+  .soul-cico svg { width: 11px; height: 11px; }
+  .soul-cico.off { background: rgba(130,126,142,.10); color: var(--ink-3); opacity: .48; }
+  .soul-cap-ratio { font-size: 10.4px; font-weight: 800; color: var(--sc-fg, #298a6b); letter-spacing: .2px; }
+
+  /* 皮肤 1: A1 薄荷小岛（动森海岛柔和统一色板：薄荷叶 / 奶油杏 / 晴空蓝 / 燕麦鼠尾草，告别突兀彩虹与深粉） */
+  .shell[data-skin="a1"] .soul-card[data-soul="cn_all"]     { --sc-bg:#e3f7ee; --sc-fg:#258565; --sc-tint:#f2fbf7; --sc-glow:rgba(62,184,143,.18); --sc-ring:rgba(62,184,143,.22); }
+  .shell[data-skin="a1"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#fdf2db; --sc-fg:#9c6e22; --sc-tint:#fffaf0; --sc-glow:rgba(222,175,86,.18); --sc-ring:rgba(222,175,86,.24); }
+  .shell[data-skin="a1"] .soul-card[data-soul="global_all"] { --sc-bg:#e6f3fc; --sc-fg:#3277a8; --sc-tint:#f3f9fe; --sc-glow:rgba(92,168,218,.18); --sc-ring:rgba(92,168,218,.24); }
+  .shell[data-skin="a1"] .soul-card[data-soul="local_off"]  { --sc-bg:#eff3ef; --sc-fg:#556e5f; --sc-tint:#f7f9f6; --sc-glow:rgba(105,130,115,.15); --sc-ring:rgba(105,130,115,.22); }
+  .shell[data-skin="a1"] .soul-card {
+    border-radius: 20px; border: 1.8px solid #ffffff;
+    background: linear-gradient(160deg, #ffffff 0%, #fffdf6 60%, var(--sc-tint, #f2fbf7) 100%);
+    box-shadow: 0 5px 14px rgba(108,92,68,.08), inset 0 2px 3px #ffffff, inset 0 -2px 5px rgba(150,132,102,.07);
+  }
+  .shell[data-skin="a1"] .soul-card.active {
+    border-color: #3bb88d;
+    background: linear-gradient(155deg, #ffffff 0%, var(--sc-tint, #eefbf5) 100%);
+    box-shadow: 0 0 0 3px rgba(59,184,141,.20), 0 8px 20px var(--sc-glow, rgba(59,184,141,.20)), inset 0 2px 3px #ffffff;
+  }
+  .shell[data-skin="a1"] .soul-card.active .soul-tag { background: #3bb88d; color: #ffffff; }
+  .shell[data-skin="a1"] .soul-cap-bar { background: rgba(255,255,255,.82); border-color: rgba(215,198,170,.32); border-radius: 99px; }
+
+  /* 皮肤 2: B1 复古像素窗 → 经典像素掌机存档卡（统一复古像素柔色） */
+  .shell[data-skin="b1"] .soul-card[data-soul="cn_all"]     { --sc-bg:#dff5ea; --sc-fg:#1d6b4d; }
+  .shell[data-skin="b1"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#fef0d6; --sc-fg:#8a5b14; }
+  .shell[data-skin="b1"] .soul-card[data-soul="global_all"] { --sc-bg:#e5ecff; --sc-fg:#394c9e; }
+  .shell[data-skin="b1"] .soul-card[data-soul="local_off"]  { --sc-bg:#eceaf2; --sc-fg:#4a4458; }
+  .shell[data-skin="b1"] .organ-stage-box,
+  .shell[data-skin="b1"] .organ-node,
+  .shell[data-skin="b1"] .organ-speech,
+  .shell[data-skin="b1"] .daily-capsule-card,
+  .shell[data-skin="b1"] .soul-slot-bar {
+    border-radius: 3px; border: 2px solid #221d28; box-shadow: 3px 3px 0 #221d28; background: #ffffff;
+  }
+  .shell[data-skin="b1"] .soul-card {
+    border-radius: 3px; border: 2px solid #221d28; background: #faf8fd;
+    box-shadow: 3px 3px 0 #221d28; transition: transform .1s steps(2);
+  }
+  .shell[data-skin="b1"] .soul-card:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #221d28; }
+  .shell[data-skin="b1"] .soul-card.active {
+    background: #f3effb; border-color: #221d28;
+    box-shadow: 4px 4px 0 #221d28, inset 0 0 0 2px #221d28;
+  }
+  .shell[data-skin="b1"] .soul-ico { border-radius: 2px; border: 1.6px solid #221d28; box-shadow: 1.5px 1.5px 0 #221d28; }
+  .shell[data-skin="b1"] .soul-tag { border-radius: 2px; border: 1.4px solid #221d28; background: var(--sc-bg); color: #221d28; }
+  .shell[data-skin="b1"] .soul-card.active .soul-tag { background: #221d28; color: #ffffff; }
+  .shell[data-skin="b1"] .soul-cap-bar { border-radius: 2px; border: 1.4px solid #221d28; background: #f2eef8; }
+  .shell[data-skin="b1"] .soul-cico { border-radius: 2px; border: 1px solid rgba(34,29,40,.24); }
+
+  /* 皮肤 3: B2 活页手帐本 → MUJI 大地文具色系（鼠尾草绿 / 焦糖棕 / 雾霾蓝 / 暖亚麻灰，告别深粉） */
+  .shell[data-skin="b2"] .soul-card[data-soul="cn_all"]     { --sc-bg:#e5efe6; --sc-fg:#4d7053; }
+  .shell[data-skin="b2"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#f4e8db; --sc-fg:#8f603f; }
+  .shell[data-skin="b2"] .soul-card[data-soul="global_all"] { --sc-bg:#e6ecf2; --sc-fg:#506a85; }
+  .shell[data-skin="b2"] .soul-card[data-soul="local_off"]  { --sc-bg:#efeae3; --sc-fg:#6e6053; }
+  .shell[data-skin="b2"] .organ-stage-box {
+    background: #fffdf6; border: 1.5px dashed #d6c5ad; border-radius: 14px;
+  }
+  .shell[data-skin="b2"] .organ-node {
+    background: #fcf8ee; border: 1.4px dashed #d6c5ad; border-radius: 12px; box-shadow: none;
+  }
+  .shell[data-skin="b2"] .soul-card {
+    border-radius: 12px; border: 1.4px dashed #cfbda4; background: #fffdf6;
+    box-shadow: 0 3px 10px rgba(96,72,48,.07); overflow: visible; padding-top: 15px;
+  }
+  .shell[data-skin="b2"] .soul-card::before {
+    content: ""; position: absolute; top: -6px; left: 50%; transform: translateX(-50%) rotate(-1.5deg);
+    width: 44px; height: 11px; border-radius: 2px;
+    background: var(--sc-bg); border: 1px solid rgba(120,96,72,.18);
+    pointer-events: none;
+  }
+  .shell[data-skin="b2"] .soul-card.active {
+    border: 1.8px solid #8a6a4f; background: #fffaf0;
+    box-shadow: 0 6px 16px rgba(120,90,60,.14);
+  }
+  .shell[data-skin="b2"] .soul-ico {
+    background: var(--sc-bg); color: var(--sc-fg); border: 1.2px dashed var(--sc-fg);
+    box-shadow: none; border-radius: 9px;
+  }
+  .shell[data-skin="b2"] .soul-tag {
+    border-radius: 5px; border: 1.2px solid var(--sc-fg); background: transparent;
+    transform: rotate(-2deg); padding: 1.5px 7px;
+  }
+  .shell[data-skin="b2"] .soul-card.active .soul-tag { background: #8a6a4f; border-color: #8a6a4f; color: #fffdf6; }
+  .shell[data-skin="b2"] .soul-cap-bar {
+    background: transparent; border: none; border-top: 1.2px dashed #d9cab3;
+    border-radius: 0; padding: 7px 2px 0 2px;
+  }
+
+  /* 皮肤 4: B3 水晶扭蛋机 → 轻盈马卡龙水晶亚克力（薄荷奶昔 / 蜜桃乳 / 晴空蓝 / 紫罗兰雾） */
+  .shell[data-skin="b3"] .soul-card[data-soul="cn_all"]     { --sc-bg:#e5f9f2; --sc-fg:#28886e; --sc-tint:#f2fcf9; }
+  .shell[data-skin="b3"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#ffefe8; --sc-fg:#b5654a; --sc-tint:#fff7f3; }
+  .shell[data-skin="b3"] .soul-card[data-soul="global_all"] { --sc-bg:#ebf1ff; --sc-fg:#536ec4; --sc-tint:#f5f7ff; }
+  .shell[data-skin="b3"] .soul-card[data-soul="local_off"]  { --sc-bg:#f2eefb; --sc-fg:#6e5e96; --sc-tint:#f8f5fd; }
+  .shell[data-skin="b3"] .organ-stage-box {
+    background: linear-gradient(155deg, rgba(255,255,255,.94), rgba(244,238,255,.84));
+    border: 2px solid #ffffff; border-radius: 22px;
+    box-shadow: inset 0 4px 14px #ffffff, 0 8px 20px rgba(130,120,174,.12);
+  }
+  .shell[data-skin="b3"] .soul-card {
+    border-radius: 20px; border: 2px solid #ffffff;
+    background: linear-gradient(145deg, rgba(255,255,255,.95) 0%, var(--sc-tint, #f5f0ff) 100%);
+    box-shadow: 0 3px 0 rgba(255,255,255,.95), 0 8px 18px rgba(124,114,162,.13), inset 0 2px 6px #ffffff;
+  }
+  .shell[data-skin="b3"] .soul-card::after {
+    content: ""; position: absolute; top: -40%; right: -25%; width: 70%; height: 140%;
+    background: linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.65) 52%, rgba(255,255,255,0) 74%);
+    transform: rotate(18deg); pointer-events: none;
+  }
+  .shell[data-skin="b3"] .soul-card.active {
+    border-color: #7ea8f8;
+    box-shadow: 0 0 0 3px rgba(126,168,248,.22), 0 4px 0 rgba(255,255,255,.95), 0 12px 24px rgba(126,168,248,.22), inset 0 2px 6px #ffffff;
+  }
+  .shell[data-skin="b3"] .soul-card.active .soul-tag { background: linear-gradient(180deg,#7da8fa,#5a84de); color: #ffffff; }
+  .shell[data-skin="b3"] .soul-cap-bar { background: rgba(255,255,255,.76); border: 1.5px solid #ffffff; border-radius: 99px; }
+
+  /* 皮肤 5: C1 极光液态玻璃 → Apple 克制冷调空间色系（青翡翠 / 琥珀金 / 苹果蓝 / 钛金属灰） */
+  .shell[data-skin="c1"] .soul-card[data-soul="cn_all"]     { --sc-bg:#e8f6f1; --sc-fg:#247a60; --sc-glow:rgba(70,190,155,.16); }
+  .shell[data-skin="c1"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#f8f2e6; --sc-fg:#8c682b; --sc-glow:rgba(218,175,95,.15); }
+  .shell[data-skin="c1"] .soul-card[data-soul="global_all"] { --sc-bg:#ebf1fe; --sc-fg:#3c5ec9; --sc-glow:rgba(96,142,250,.18); }
+  .shell[data-skin="c1"] .soul-card[data-soul="local_off"]  { --sc-bg:#eef1f6; --sc-fg:#4e5a6e; --sc-glow:rgba(120,136,160,.14); }
+  .shell[data-skin="c1"] .organ-stage-box {
+    background: linear-gradient(160deg, rgba(255,255,255,.86), rgba(244,247,255,.76));
+    border: 1px solid #ffffff; border-radius: 20px;
+    box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px rgba(28,40,74,.06);
+  }
+  .shell[data-skin="c1"] .soul-card {
+    border-radius: 18px; border: 1px solid rgba(255,255,255,.95);
+    background: radial-gradient(circle at 82% 96%, var(--sc-glow) 0%, rgba(255,255,255,.84) 66%);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: inset 0 1.5px 0 #ffffff, 0 8px 22px rgba(28,40,74,.05);
+  }
+  .shell[data-skin="c1"] .soul-card.active {
+    border-color: rgba(23,25,35,.32);
+    background: radial-gradient(circle at 82% 96%, var(--sc-glow) 0%, rgba(255,255,255,.97) 64%);
+    box-shadow: inset 0 1.5px 0 #ffffff, 0 0 0 2px rgba(23,25,35,.08), 0 12px 26px rgba(28,40,74,.10);
+  }
+  .shell[data-skin="c1"] .soul-card.active .soul-tag { background: #171923; color: #ffffff; }
+  .shell[data-skin="c1"] .soul-cap-bar { background: rgba(255,255,255,.68); border: 1px solid rgba(255,255,255,.95); border-radius: 99px; }
+
+  .soul-slot-bar {
+    margin-top: 10px; min-height: 38px; padding: 6px 11px; border-radius: 12px;
+    background: rgba(255,255,255,.76); border: 1px solid rgba(120,114,120,.13);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11.8px; color: var(--ink-2);
+  }
+  .soul-subchips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .clip-key-banner {
+    display: none; margin-top: 8px; padding: 7px 11px; border-radius: 11px;
+    background: rgba(56,189,248,.12); border: 1.2px solid rgba(56,189,248,.35);
+    align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink);
+  }
+  .clip-key-banner.show { display: flex; }
+
+  /* 皮肤 6: D1 波普贴布版 → 原汁原味波普海报撞色（森林绿 / 珊瑚橘 / 宝蓝 / 明黄） */
+  .shell[data-skin="d1"] .soul-card[data-soul="cn_all"]     { --sc-bg:#9de0b5; --sc-fg:#0d5234; }
+  .shell[data-skin="d1"] .soul-card[data-soul="cn_vision"]  { --sc-bg:#ffd59e; --sc-fg:#8a3a14; }
+  .shell[data-skin="d1"] .soul-card[data-soul="global_all"] { --sc-bg:#b7d9ff; --sc-fg:#1a3d9e; }
+  .shell[data-skin="d1"] .soul-card[data-soul="local_off"]  { --sc-bg:#e8e6df; --sc-fg:#27272a; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-card {
+    border-radius: 15px; background: #ffffff; border: 2.3px solid #151517; box-shadow: 3.5px 3.5px 0 #151517; color: #151517;
+  }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-card.active {
+    background: #fff6c2; border-color: #151517; box-shadow: 0 0 0 2.5px #f5cf42, 4.5px 4.5px 0 #151517;
+  }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-ico { border: 1.8px solid #151517; box-shadow: 1.8px 1.8px 0 #151517; color: #151517; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-tag { border: 1.6px solid #151517; background: #ffffff; color: #151517; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-card.active .soul-tag { background: #151517; color: #f5cf42; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-cap-bar { background: #fdfbf4; border: 1.6px solid #151517; border-radius: 99px; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-title { color: #151517; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-sub { color: #3f3f46; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-slot-bar { background: rgba(255,255,255,.94); color: #151517; border: 2px solid #151517; }
+  .shell[data-skin="d1"] .organ-node { background: #ffffff; border: 2px solid #151517; color: #151517; }
+  .shell[data-skin="d1"] .organ-t { color: #151517; }
+  .shell[data-skin="d1"] .organ-s { color: #3f3f46; }
+  .shell[data-skin="d1"] .organ-speech { background: #ffffff; color: #151517; border: 2px solid #151517; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .organ-speech #engHint { color: #151517 !important; font-weight: 700; }
+  .shell[data-skin="d1"] .organ-center-tag { background: #ffffff; color: #151517 !important; border: 1.8px solid #151517; }
+  .shell[data-skin="d1"] #soulSectionLbl { color: #ffffff !important; }
+  .shell[data-skin="d1"] .brain-mode-seg { background: #ffffff; border: 2px solid #151517; }
+  .shell[data-skin="d1"] .brain-mode-btn { color: #151517; }
+  .shell[data-skin="d1"] .brain-mode-btn.active { background: #f5cf42; color: #151517; box-shadow: none; }
+  .shell[data-skin="d1"] .organ-drawer { background: #ffffff; color: #151517; border: 2.2px solid #151517; --ink: #151517; --ink-2: #3b3b42; --ink-3: #64646e; }
+  .shell[data-skin="d1"] .daily-capsule-card { background: #ffffff; border: 2.2px solid #151517; color: #151517; box-shadow: 4px 4px 0 #151517; --ink: #151517; --ink-2: #3b3b42; --ink-3: #64646e; }
+  .shell[data-skin="d1"] .organ-stage-box { --ink: #151517; --ink-2: #3b3b42; --ink-3: #64646e; }
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-slot-bar,
+  .shell[data-skin="d1"] #pane-brain > .card:nth-of-type(2) .soul-card { --ink: #151517; --ink-2: #3b3b42; --ink-3: #64646e; }
+
+  .sop-cards-panel {
+    display: none; flex-direction: column; gap: 8px; padding: 11px 13px;
+    border-radius: 13px; border: 1.5px solid var(--border);
+    background: rgba(255, 255, 255, .78);
+  }
+  .shell[data-skin="d1"] .sop-cards-panel {
+    background: #fffdf5; border: 2px solid #151517; box-shadow: 2.5px 2.5px 0 #151517;
+  }
+  .shell[data-skin="b1"] .sop-cards-panel {
+    background: #ffffff; border: 1.5px solid #221d28; border-radius: 3px;
+  }
 </style>
 </head>
 <body>
@@ -1396,9 +1873,9 @@
         <!-- ==================== 5 个共享实时功能滚动区 ==================== -->
         <div class="scroll-area">
 
-          <!-- TAB 1: 大脑与额度 -->
+          <!-- TAB 1: 大脑与额度（精修版：真实同步球 · 柔光曲线四器官装配台 · 柔雾四卡 · 日常极简胶囊） -->
           <section class="tab-pane active" id="pane-brain">
-            <!-- 4 列高留白微指标 Bento 卡片 + 轻手写暖心小注 -->
+            <!-- 4 列微指标 Bento 卡片 -->
             <div class="bento-4">
               <div class="bento-tile"><div class="bento-val js-bento-calls">0 次</div><div class="bento-lbl">今日已对话</div></div>
               <div class="bento-tile"><div class="bento-val js-bento-toks">0</div><div class="bento-lbl">今日消耗</div></div>
@@ -1406,18 +1883,293 @@
               <div class="bento-tile"><div class="bento-val"><span class="js-mem-cnt">0</span> 条</div><div class="bento-lbl">我的记忆卡</div></div>
             </div>
 
+            <!-- 主卡：日常极简生命胶囊 ⇄ 器官装配台 -->
+            <div class="card">
+              <div class="brain-mode-bar">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="card-title">POYO 灵魂卡 · 器官装配台</span>
+                  <div class="brain-mode-seg" id="brainViewSeg">
+                    <button class="brain-mode-btn" data-bview="daily" type="button">日常极简胶囊</button>
+                    <button class="brain-mode-btn active" data-bview="studio" type="button">展开装配台</button>
+                  </div>
+                </div>
+                <button class="btn sm ghost" id="openBillingBtn" type="button">领 Key / 额度页</button>
+              </div>
+
+              <!-- 日常已连极简胶囊态（配完后一键收起，清爽无压迫） -->
+              <div class="daily-capsule-card" id="dailyCapsuleCard">
+                <div class="daily-cap-left">
+                  <div class="daily-cap-orb" id="dailyCapOrb"></div>
+                  <div style="min-width:0;">
+                    <div style="font-size:13.8px;font-weight:800;color:var(--ink);" id="dailyCapTitle">Google Gemini · 全能就绪</div>
+                    <div style="font-size:11.6px;color:var(--ink-2);margin-top:2px;" id="dailyCapSub">密钥仅存本机环境变量 · 待机零消耗</div>
+                    <div class="daily-cap-pills" id="dailyCapPills">
+                      <span class="cap-mini-pill">大脑在线</span>
+                      <span class="cap-mini-pill">看屏就绪</span>
+                      <span class="cap-mini-pill">语音就绪</span>
+                      <span class="cap-mini-pill">播报免费</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:7px;flex-shrink:0;">
+                  <button class="btn sm" id="dailyQuickTestBtn" type="button">测速</button>
+                  <button class="btn sm primary" id="dailyExpandStudioBtn" type="button">换脑 / 补器官</button>
+                </div>
+              </div>
+
+              <!-- 展开器官装配台（真实球自动跟随外观设置，无重复外观条；柔光细曲线无虚线） -->
+              <div class="organ-studio-wrap" id="organStudioWrap">
+                <div class="organ-stage-box">
+                  <div class="organ-grid-stage" id="organGridStage">
+                    <svg class="organ-silk-svg" id="organSilkSvg" viewBox="0 0 800 132" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="silkGradL" gradientUnits="userSpaceOnUse" x1="296" y1="0" x2="368" y2="0">
+                          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/>
+                          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.78"/>
+                        </linearGradient>
+                        <linearGradient id="silkGradR" gradientUnits="userSpaceOnUse" x1="432" y1="0" x2="504" y2="0">
+                          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.78"/>
+                          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.28"/>
+                        </linearGradient>
+                      </defs>
+                      <path id="silkBrain"  d="" fill="none" stroke="url(#silkGradL)" stroke-width="1.6" stroke-linecap="round"/>
+                      <path id="silkVision" d="" fill="none" stroke="url(#silkGradL)" stroke-width="1.6" stroke-linecap="round"/>
+                      <path id="silkEar"    d="" fill="none" stroke="url(#silkGradR)" stroke-width="1.6" stroke-linecap="round"/>
+                      <path id="silkMouth"  d="" fill="none" stroke="url(#silkGradR)" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle id="dotBrain"  cx="0" cy="0" r="3.2" fill="var(--accent)" opacity="0.7"/>
+                      <circle id="dotVision" cx="0" cy="0" r="3.2" fill="var(--accent)" opacity="0.7"/>
+                      <circle id="dotEar"    cx="0" cy="0" r="3.2" fill="var(--accent)" opacity="0.7"/>
+                      <circle id="dotMouth"  cx="0" cy="0" r="3.2" fill="var(--accent)" opacity="0.7"/>
+                    </svg>
+                    <button class="organ-node" id="orgNodeBrain" data-organ="brain" type="button" style="grid-column:1;grid-row:1;">
+                      <div class="organ-node-l">
+                        <div class="organ-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4a3.5 3.5 0 0 0-3.2 5 3.5 3.5 0 0 0-.3 6.4A3.5 3.5 0 0 0 12 18.5V4.5A2.5 2.5 0 0 0 9.5 4Z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 5 3.5 3.5 0 0 1 .3 6.4A3.5 3.5 0 0 1 12 18.5V4.5A2.5 2.5 0 0 1 14.5 4Z"/></svg></div>
+                        <div style="min-width:0;"><div class="organ-t">大脑 · 思考写作</div><div class="organ-s" id="orgSubBrain">点我微调模型与地址</div></div>
+                      </div>
+                      <span class="organ-pill" id="orgPillBrain">已点亮</span>
+                    </button>
+
+                    <button class="organ-node" id="orgNodeVision" data-organ="vision" type="button" style="grid-column:1;grid-row:2;">
+                      <div class="organ-node-l">
+                        <div class="organ-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+                        <div style="min-width:0;"><div class="organ-t">眼睛 · 看屏涂鸦</div><div class="organ-s" id="orgSubVision">原生看屏与游戏陪玩</div></div>
+                      </div>
+                      <span class="organ-pill" id="orgPillVision">已点亮</span>
+                    </button>
+
+                    <div class="organ-center-cell">
+                      <div class="organ-center-orb" id="brainOrganOrb" title="自动同步你在「外观皮肤」页选好的图案、质感与配色"></div>
+                      <span class="organ-center-tag" id="brainOrbTag">4 / 4 器官在线</span>
+                    </div>
+
+                    <button class="organ-node" id="orgNodeEar" data-organ="ear" type="button" style="grid-column:3;grid-row:1;">
+                      <div class="organ-node-l">
+                        <div class="organ-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></div>
+                        <div style="min-width:0;"><div class="organ-t">耳朵 · 听声唤醒</div><div class="organ-s" id="orgSubEar">F9 说话与免键陪玩</div></div>
+                      </div>
+                      <span class="organ-pill" id="orgPillEar">已点亮</span>
+                    </button>
+
+                    <button class="organ-node" id="orgNodeMouth" data-organ="mouth" type="button" style="grid-column:3;grid-row:2;">
+                      <div class="organ-node-l">
+                        <div class="organ-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18.2 7a8 8 0 0 1 0 10"/></svg></div>
+                        <div style="min-width:0;"><div class="organ-t">嘴巴 · 开口播报</div><div class="organ-s" id="orgSubMouth">免费微软神经语音</div></div>
+                      </div>
+                      <span class="organ-pill" id="orgPillMouth">免费自带</span>
+                    </button>
+                  </div>
+
+                  <div class="organ-speech">
+                    <span id="engHint">点上方任意器官即可单独微调它自己的参数，平时零表单压迫～</span>
+                    <button class="btn sm ghost" id="organQuickFixBtn" type="button" style="display:none;">1 秒补免费耳朵</button>
+                  </div>
+
+                  <!-- 按需翻开的单器官 2 格迷你装配卡（彻底取代 13 格平铺墙！） -->
+                  <div class="organ-drawer" id="organDrawer">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <strong style="font-size:12.6px;color:var(--ink);" id="organDrawerTitle">微调器官参数</strong>
+                      <button class="btn sm" id="organDrawerCloseBtn" type="button">收起</button>
+                    </div>
+                    <datalist id="modelDataList"></datalist>
+
+                    <div class="organ-drawer-sec" id="orgSecBrain">
+                      <div class="grid-2">
+                        <div><div class="card-sub" style="margin-bottom:4px;">快模型（日常/极速）</div><input class="inp" id="fastModelInp" list="modelDataList"></div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">强模型（深度/操控）</div><input class="inp" id="deepModelInp" list="modelDataList"></div>
+                      </div>
+                      <div class="grid-2">
+                        <div><div class="card-sub" style="margin-bottom:4px;">自定义接口地址</div><input class="inp" id="baseUrlInp"></div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">每日用量提醒线</div><input class="inp" id="dailyLimitInp" type="number" min="5000" step="10000" value="100000"></div>
+                      </div>
+                      <div class="btn-row">
+                        <button class="btn sm" id="refreshModelsBtn" type="button">拉取可选模型列表</button>
+                        <span class="card-sub" id="modelsHint">支持手动填写任意模型名</span>
+                      </div>
+                    </div>
+
+                    <div class="organ-drawer-sec" id="orgSecVision">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span class="card-sub">留空则跟随主模型看屏；若主模型纯文本，可填多模态视觉模型名</span>
+                        <button class="btn sm ghost" id="visionQuickSfBtn" type="button">填入 Qwen2.5-VL 看屏</button>
+                      </div>
+                      <input class="inp" id="visionModelInp" list="modelDataList" placeholder="如 Qwen/Qwen2.5-VL-72B-Instruct 或 qwen-vl-plus">
+                    </div>
+
+                    <div class="organ-drawer-sec" id="orgSecEar">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span class="card-sub">给国产/纯文本模型装上独立耳朵，解锁 F9 说话与免键游戏陪玩</span>
+                        <button class="btn sm ghost" id="asrPresetSfBtn" type="button">填入硅基免费 SenseVoice</button>
+                      </div>
+                      <div class="grid-2">
+                        <div>
+                          <div class="card-sub" style="margin-bottom:4px;">语音转写模式</div>
+                          <select class="sel" id="asrModeSel">
+                            <option value="auto">自动（Gemini 原生 / 硅基自动）</option>
+                            <option value="custom">独立 OpenAI 兼容语音 API</option>
+                            <option value="off">关闭独立转写</option>
+                          </select>
+                        </div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">ASR 模型名</div><input class="inp" id="asrModelInp" placeholder="FunAudioLLM/SenseVoiceSmall"></div>
+                      </div>
+                      <div class="grid-2">
+                        <div><div class="card-sub" style="margin-bottom:4px;">ASR 接口地址</div><input class="inp" id="asrUrlInp" placeholder="https://api.siliconflow.cn/v1"></div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">独立 ASR 密钥（同平台可留空复用）</div><input class="inp" id="asrKeyInp" type="password" autocomplete="off" placeholder="仅存环境变量 POYO_ASR_API_KEY"></div>
+                      </div>
+                    </div>
+
+                    <div class="organ-drawer-sec" id="orgSecMouth">
+                      <div class="grid-2">
+                        <div>
+                          <div class="card-sub" style="margin-bottom:4px;">播报引擎</div>
+                          <select class="sel" id="ttsModeSel">
+                            <option value="edge">免费微软神经语音 + 本地兜底（推荐）</option>
+                            <option value="custom">自定义 OpenAI 兼容 TTS API</option>
+                          </select>
+                        </div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">自定义音色名</div><input class="inp" id="ttsVoiceInp" placeholder="alloy / custom_voice"></div>
+                      </div>
+                      <div class="grid-3">
+                        <div><div class="card-sub" style="margin-bottom:4px;">TTS 接口地址</div><input class="inp" id="ttsUrlInp" placeholder="https://api.openai.com/v1"></div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">TTS 模型</div><input class="inp" id="ttsModelInp" placeholder="tts-1"></div>
+                        <div><div class="card-sub" style="margin-bottom:4px;">独立 TTS 密钥</div><input class="inp" id="ttsKeyInp" type="password" autocomplete="off" placeholder="留空不改"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4 张高颜值柔雾灵魂卡（全员可看屏）＋ 右上 DeepSeek 纯文本轻量入口 -->
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                  <span id="soulSectionLbl" style="font-size:12.4px;font-weight:800;color:var(--ink);">挑一张灵魂卡（4 张主卡全员支持看屏，选场景不纠结接口）</span>
+                  <button class="btn sm ghost" id="deepseekTextCardBtn" type="button">已有 DeepSeek 官方 Key？切纯文本写作 · 2/4</button>
+                </div>
+
+                <div class="soul-grid-4" id="soulCardGrid">
+                  <button class="soul-card" data-soul="cn_all" type="button">
+                    <div class="soul-card-top">
+                      <div class="soul-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.2L20 11.5l-5.8 2.3L12 20l-2.2-6.2L4 11.5l5.8-2.3L12 3Z"/></svg></div>
+                      <span class="soul-tag">推荐全能</span>
+                    </div>
+                    <div class="soul-title">国内全能合集</div>
+                    <div class="soul-sub">硅基流动超市 · 1把Key全亮</div>
+                    <div class="soul-cap-bar">
+                      <div class="soul-cap-icons">
+                        <span class="soul-cico" title="思考写作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.5 4a3.5 3.5 0 0 0-3.2 5 3.5 3.5 0 0 0-.3 6.4A3.5 3.5 0 0 0 12 18.5V4.5A2.5 2.5 0 0 0 9.5 4Z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 5 3.5 3.5 0 0 1 .3 6.4A3.5 3.5 0 0 1 12 18.5V4.5A2.5 2.5 0 0 1 14.5 4Z"/></svg></span>
+                        <span class="soul-cico" title="高清看屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <span class="soul-cico" title="语音唤醒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></span>
+                        <span class="soul-cico" title="免费播报"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg></span>
+                      </div>
+                      <span class="soul-cap-ratio">4/4</span>
+                    </div>
+                  </button>
+
+                  <button class="soul-card" data-soul="cn_vision" type="button">
+                    <div class="soul-card-top">
+                      <div class="soul-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+                      <span class="soul-tag">官方直连</span>
+                    </div>
+                    <div class="soul-title">国产大厂看屏</div>
+                    <div class="soul-sub">千问 / 智谱 / 豆包 / Kimi</div>
+                    <div class="soul-cap-bar">
+                      <div class="soul-cap-icons">
+                        <span class="soul-cico" title="思考写作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.5 4a3.5 3.5 0 0 0-3.2 5 3.5 3.5 0 0 0-.3 6.4A3.5 3.5 0 0 0 12 18.5V4.5A2.5 2.5 0 0 0 9.5 4Z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 5 3.5 3.5 0 0 1 .3 6.4A3.5 3.5 0 0 1 12 18.5V4.5A2.5 2.5 0 0 1 14.5 4Z"/></svg></span>
+                        <span class="soul-cico" title="高清看屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <span class="soul-cico off" title="可选免费语音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></span>
+                        <span class="soul-cico" title="免费播报"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg></span>
+                      </div>
+                      <span class="soul-cap-ratio">3/4</span>
+                    </div>
+                  </button>
+
+                  <button class="soul-card" data-soul="global_all" type="button">
+                    <div class="soul-card-top">
+                      <div class="soul-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></div>
+                      <span class="soul-tag">原生全能</span>
+                    </div>
+                    <div class="soul-title">海外旗舰全能</div>
+                    <div class="soul-sub">Gemini / GPT-4o / 中转站</div>
+                    <div class="soul-cap-bar">
+                      <div class="soul-cap-icons">
+                        <span class="soul-cico" title="思考写作"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.5 4a3.5 3.5 0 0 0-3.2 5 3.5 3.5 0 0 0-.3 6.4A3.5 3.5 0 0 0 12 18.5V4.5A2.5 2.5 0 0 0 9.5 4Z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 5 3.5 3.5 0 0 1 .3 6.4A3.5 3.5 0 0 1 12 18.5V4.5A2.5 2.5 0 0 1 14.5 4Z"/></svg></span>
+                        <span class="soul-cico" title="高清看屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <span class="soul-cico" title="语音唤醒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></span>
+                        <span class="soul-cico" title="免费播报"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg></span>
+                      </div>
+                      <span class="soul-cap-ratio">4/4</span>
+                    </div>
+                  </button>
+
+                  <button class="soul-card" data-soul="local_off" type="button">
+                    <div class="soul-card-top">
+                      <div class="soul-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+                      <span class="soul-tag">0元免Key</span>
+                    </div>
+                    <div class="soul-title">本机免费离线</div>
+                    <div class="soul-sub">Ollama 本地看屏 · 隐私不出机</div>
+                    <div class="soul-cap-bar">
+                      <div class="soul-cap-icons">
+                        <span class="soul-cico" title="本地思考"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.5 4a3.5 3.5 0 0 0-3.2 5 3.5 3.5 0 0 0-.3 6.4A3.5 3.5 0 0 0 12 18.5V4.5A2.5 2.5 0 0 0 9.5 4Z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 5 3.5 3.5 0 0 1 .3 6.4A3.5 3.5 0 0 1 12 18.5V4.5A2.5 2.5 0 0 1 14.5 4Z"/></svg></span>
+                        <span class="soul-cico" title="本地看屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <span class="soul-cico off" title="可选免费语音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></span>
+                        <span class="soul-cico" title="免费播报"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg></span>
+                      </div>
+                      <span class="soul-cap-ratio">3/4</span>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- 恒高 38px 槽位：硅基大白话解释 / 厂商子芯片切换 -->
+                <div class="soul-slot-bar" id="soulSlotBar"></div>
+
+                <!-- 单框 Key 输入 + 剪贴板钥匙被动检测条 -->
+                <div id="apiKeyRow">
+                  <span style="display:none;" id="envNameLbl">GEMINI_API_KEY</span>
+                  <input class="inp" id="apiKeyInp" type="password" autocomplete="off" placeholder="粘贴 API Key（AIza... 自动认 Gemini；密钥仅存本机环境变量，绝不跨站试探）">
+                </div>
+                <div class="clip-key-banner" id="clipKeyBanner">
+                  <span id="clipKeyText">检测到剪贴板里的 API Key，一键填入？</span>
+                  <div style="display:flex;gap:6px;flex-shrink:0;">
+                    <button class="btn sm primary" id="clipKeyFillBtn" type="button">一键填入</button>
+                    <button class="btn sm" id="clipKeyDismissBtn" type="button">忽略</button>
+                  </div>
+                </div>
+
+                <div class="quota-bar ok" id="quotaBar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5 11 15l4.8-5.2"/></svg>
+                  <span id="quotaText">点下方按钮可实时测试接口延迟与连通性</span>
+                </div>
+                <div class="btn-row" style="margin-top:2px;">
+                  <button class="btn" id="checkQuotaBtn" type="button">测试连接并查额度</button>
+                  <button class="btn primary" id="saveBrainBtn" type="button">保存并立即生效</button>
+                </div>
+              </div>
+            </div>
+
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">AI 引擎与场景模式</span>
+                <span class="card-title">思考节奏与省流档位</span>
                 <span class="hand-note">随时按 <span class="js-hk-start">F9</span> 喊我，待机零消耗 ~</span>
               </div>
-              <div class="eng-seg" id="provSeg">
-                <button class="eng-btn active" data-prov="gemini" type="button"><span class="dot-sm"></span>Gemini 全能</button>
-                <button class="eng-btn" data-prov="openai_compat" type="button"><span class="dot-sm"></span>OpenAI / 更多</button>
-                <button class="eng-btn" data-prov="deepseek" type="button"><span class="dot-sm"></span>DeepSeek 文本</button>
-                <button class="eng-btn" data-prov="local" type="button"><span class="dot-sm"></span>本地 Ollama</button>
-              </div>
-              <div class="grid-3" id="modeGrid" style="margin-top:12px;">
+              <div class="grid-3" id="modeGrid">
                 <button class="mode-card" data-mode="fast" type="button">
                   <div class="mode-ico" style="background:#fff3c8;color:#c98a12;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div>
                   <div class="mode-hd">极速日常 <span class="mini-tag">最省</span></div>
@@ -1436,29 +2188,6 @@
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-hd">
-                <span class="card-title">API 密钥与连通状态</span>
-                <button class="btn sm ghost" id="openBillingBtn" type="button">打开官方额度页</button>
-              </div>
-              <div id="apiKeyRow">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px;">
-                  <span>只保存在你的电脑里，填一次以后都不用再输</span>
-                  <span style="display:none;" id="envNameLbl">GEMINI_API_KEY</span>
-                </div>
-                <input class="inp" id="apiKeyInp" type="password" autocomplete="off" placeholder="已安全保存，留空不改；输入新钥匙可覆盖">
-              </div>
-              <div id="engHint" style="margin-top:8px;font-size:12px;line-height:1.55;color:var(--ink-2);"></div>
-                <div class="quota-bar ok" id="quotaBar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5 11 15l4.8-5.2"/></svg>
-                <span id="quotaText">点下方按钮可实时测试接口延迟与连通性</span>
-              </div>
-              <div class="btn-row" style="margin-top:11px;">
-                <button class="btn" id="checkQuotaBtn" type="button">测试连接并查额度</button>
-                <button class="btn primary" id="saveBrainBtn" type="button">保存并立即生效</button>
-              </div>
-            </div>
-
             <!-- Ollama 免费离线小白指南 -->
             <div class="card ollama-card" id="ollamaGuideCard">
               <div class="card-hd">
@@ -1466,34 +2195,11 @@
                 <button class="btn sm primary" id="probeSpecBtn" type="button">一键检测电脑配置</button>
               </div>
               <div class="grid-3">
-                <div class="cmd-card"><div class="cmd-say">8G 显存（甜点档）</div><div class="cmd-do">推荐 qwen2.5:7b，免费离线聊天与写文案很流畅。</div></div>
-                <div class="cmd-card"><div class="cmd-say">16G+ 显存（高配档）</div><div class="cmd-do">可跑 qwen2.5:14b 或视觉模型，推理更稳。</div></div>
+                <div class="cmd-card"><div class="cmd-say">8G 显存（甜点档）</div><div class="cmd-do">推荐 qwen2.5vl:7b（看屏）或 qwen2.5:7b，免费离线流畅。</div></div>
+                <div class="cmd-card"><div class="cmd-say">16G+ 显存（高配档）</div><div class="cmd-do">可跑 qwen2.5:14b 或高精视觉模型，推理更稳。</div></div>
                 <div class="cmd-card"><div class="cmd-say">三步快速装好</div><div class="cmd-do">1. 官网装 Ollama → 2. 运行推荐命令 → 3. 点保存即用。</div></div>
               </div>
               <div class="spec-box" id="specResultBox">点右上角「一键检测电脑配置」，自动识别你的显卡显存与内存并给出推荐命令。</div>
-            </div>
-
-            <!-- 折叠进阶设置 -->
-            <div class="card" style="padding:11px 16px;">
-              <button class="adv-toggle" id="advToggleBtn" type="button">
-                <span>进阶设置（自定义具体快/强模型、接口地址与每日提醒线）</span>
-                <span id="advToggleTxt">展开 ▾</span>
-              </button>
-              <div class="adv-body" id="advBody">
-                <div class="grid-2">
-                  <div><div class="card-sub" style="margin-bottom:4px;">快模型（日常/极速）</div><input class="inp" id="fastModelInp" list="modelDataList"></div>
-                  <div><div class="card-sub" style="margin-bottom:4px;">强模型（深度/操控）</div><input class="inp" id="deepModelInp" list="modelDataList"></div>
-                </div>
-                <datalist id="modelDataList"></datalist>
-                <div class="grid-2">
-                  <div><div class="card-sub" style="margin-bottom:4px;">自定义接口地址</div><input class="inp" id="baseUrlInp"></div>
-                  <div><div class="card-sub" style="margin-bottom:4px;">每日用量提醒线</div><input class="inp" id="dailyLimitInp" type="number" min="5000" step="10000" value="100000"></div>
-                </div>
-                <div class="btn-row">
-                  <button class="btn sm" id="refreshModelsBtn" type="button">拉取可选模型列表</button>
-                  <span class="card-sub" id="modelsHint">支持手动填写任意模型名</span>
-                </div>
-              </div>
             </div>
           </section>
 
@@ -1525,14 +2231,95 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">记忆卡与常用词防听错</span>
-                <button class="btn sm ghost" id="vocabHelperBtn" type="button">+ 添加常用词纠偏</button>
+                <span class="card-title">分主题长期记忆（memory/）与常用词防听错</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn sm primary" id="autoSortMemBtn" type="button">✨ 一键智能分拣</button>
+                  <button class="btn sm ghost" id="newTopicBtn" type="button">+ 新建主题</button>
+                  <button class="btn sm ghost" id="vocabHelperBtn" type="button">+ 常用词纠偏</button>
+                </div>
               </div>
-              <div style="display:flex;gap:8px;">
-                <input class="inp" id="memAddInp" placeholder="例如：常用词：言言抱枕、鸣潮、POYO（听写时会优先认准这里的写法）">
-                <button class="btn primary" id="memAddBtn" type="button" style="flex-shrink:0;">记住</button>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--accent-soft);margin-bottom:8px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;" id="memModeGroup">
+                  <button class="btn sm primary js-mmode-opt" data-mmode="enabled" type="button">🧠 记忆陪伴模式</button>
+                  <button class="btn sm js-mmode-opt" data-mmode="pure_sop" type="button">💼 纯净工作模式（不带记忆 · 选角色卡）</button>
+                </div>
+                <span class="card-sub" id="memModeHint" style="margin:0;">正常启用分主题记忆，越陪越懂你</span>
               </div>
-              <div class="mem-grid" id="memList"></div>
+
+              <!-- 纯净工作模式专属：工作角色 / SOP 话术卡选择与编辑面板 -->
+              <div id="sopCardsPanel" class="sop-cards-panel">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:12.8px;color:var(--ink);">💼 选择当前工作角色卡（零记忆 · 严格按卡片话术执行）</strong>
+                  <button class="btn sm primary" id="sopNewCardBtn" type="button">+ 新建角色卡</button>
+                </div>
+                <div id="sopCardChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;">
+                  <input class="inp" id="sopCardNameInp" placeholder="角色卡名称（例如：工厂招聘标准话术）">
+                  <textarea class="inp" id="sopCardPromptInp" rows="3" style="height:auto;padding:8px 10px;line-height:1.5;" placeholder="填写该工作角色必须严格遵守的话术规范与回复要求…"></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="card-sub" style="margin:0;">当前模式下所有私人记忆均已屏蔽并锁定写入，切回「记忆陪伴模式」即可恢复</span>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn sm danger" id="sopDelCardBtn" type="button">删除此卡</button>
+                      <button class="btn sm primary" id="sopSaveCardBtn" type="button">保存并应用角色卡</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 个人分主题记忆区（默认隐私折叠，点开才显示具体内容） -->
+              <div id="personalMemSection">
+                <div class="topic-tabs" id="topicTabsBar"></div>
+                <div class="topic-meta-bar" id="topicMetaBar">
+                  <span id="topicMetaDesc">全局偏好每次必带，其余主题按前台软件/关键词自动挂载（控字省 Token）</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn sm" id="topicPinBtn" type="button" style="display:none;">📌 钉选常驻</button>
+                    <button class="btn sm" id="topicToggleBtn" type="button" style="display:none;">启用中</button>
+                    <button class="btn sm danger" id="topicDelBtn" type="button" style="display:none;">删主题</button>
+                  </div>
+                </div>
+                <div class="compress-banner" id="compressBanner">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span id="compressBannerTxt">该主题已积累 30+ 条普通记忆，建议一键智能合并去重（置顶条目永不压缩）。</span>
+                    <button class="btn sm primary" id="compressPreviewBtn" type="button">预览合并效果</button>
+                  </div>
+                  <div id="compressPreviewBox" style="display:none;margin-top:8px;"></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:8px;">
+                  <input class="inp" id="memAddInp" placeholder="记入当前主题（例如：常用词：言言抱枕、鸣潮、POYO）">
+                  <button class="btn primary" id="memAddBtn" type="button" style="flex-shrink:0;">记住</button>
+                </div>
+                <div id="memPrivacyBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:12px;border:1px dashed var(--border);background:var(--accent-soft);margin-bottom:6px;">
+                  <span class="card-sub" id="memPrivacyTxt" style="margin:0;">🔒 隐私保护：记忆明细默认折叠，点右侧按钮展开查看或编辑</span>
+                  <button class="btn sm primary" id="memRevealToggleBtn" type="button">👁️ 展开查看记忆</button>
+                </div>
+                <div class="mem-grid v11-stack" id="memList" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-hd">
+                <span class="card-title">POYO 陪看手帐本（journals/）</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <button class="btn sm ghost" id="journalPickDirBtn" type="button">📁 固定保存目录</button>
+                  <button class="btn sm" id="journalOpenDirBtn" type="button">打开目录</button>
+                  <button class="btn sm ghost" id="exportPostcardBtn" type="button">💌 立即导出明信片</button>
+                  <button class="btn sm primary" id="createJournalBtn" type="button">✨ 记一页手帐</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:11px;border:1px solid var(--border);background:var(--accent-soft);margin:6px 0 8px;">
+                <span class="card-sub" id="journalSaveDirTxt" style="margin:0;word-break:break-all;" data-no-i18n="1">保存位置：桌面\POYO手帐本（每轮陪看退出自动归档，永不覆盖）</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span class="card-sub" style="margin:0;">每周自动寄明信片：</span>
+                  <select class="sel" id="postcardAutoSel" style="width:146px;height:28px;padding:0 8px;font-size:11.8px;">
+                    <option value="sun21">每周日 21:00</option>
+                    <option value="fri18">每周五 18:00</option>
+                    <option value="sat21">每周六 21:00</option>
+                    <option value="off">手动导出（关闭）</option>
+                  </select>
+                </div>
+              </div>
+              <div class="card-sub">退出陪看自动静默归档一页独立时间戳手帐（永不覆盖旧记录）；有本周陪伴内容时按时自动寄出明信片，无记录不空发。</div>
+              <div class="j-list" id="journalList"></div>
             </div>
 
             <div class="card">
@@ -1787,6 +2574,14 @@
                   <button class="mode-card active" data-wtier="bal" type="button"><div class="mode-hd">均衡陪玩</div><div class="mode-desc">常规 30s，高能突变 10s 自动插队</div></button>
                   <button class="mode-card" data-wtier="sens" type="button"><div class="mode-hd">话痨高能</div><div class="mode-desc">常规 15s，高能突变 6s 自动插队</div></button>
                 </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;flex-wrap:wrap;">
+                  <span class="card-sub">单次陪看最长时长（支持 2 小时完整电影/主线剧情分章节写手帐）</span>
+                  <select class="sel" id="watchMaxDurSel" style="width:190px;">
+                    <option value="1800">30 分钟（短剧集）</option>
+                    <option value="7200" selected>2 小时（电影/主线推荐）</option>
+                    <option value="0">不限时（手动退出）</option>
+                  </select>
+                </div>
               </div>
               <div class="btn-row" style="margin-top:12px;">
                 <span></span>
@@ -1828,7 +2623,100 @@
               </div>
             </div>
 
+            <!-- 自带网盘云存档（POYO v1.1 双通道 · 绝不上传 API Key） -->
+            <div class="card sync-box">
+              <div class="card-hd">
+                <span class="card-title">自带网盘云存档（双通道 · 🔒 严禁上传 API Key）</span>
+                <button class="btn sm primary" id="cloudSyncNowBtn" type="button">🔄 立即同步</button>
+              </div>
+              <div class="card-sub">同步分主题记忆、陪看手帐、本机头像图鉴与脱敏皮肤/快捷键/提醒；绝不上传任何 API Key 或密码，记忆冲突自动按行无损并集合并。</div>
+              <div class="grid-2">
+                <div>
+                  <div class="card-sub" style="margin-bottom:4px;">云存档通道</div>
+                  <select class="sel" id="cloudModeSel">
+                    <option value="off">未开启（仅存本机）</option>
+                    <option value="local_folder">本地网盘同步文件夹（推荐 · 坚果云/百度/阿里/OneDrive）</option>
+                    <option value="webdav">标准 WebDAV 直连（坚果云 WebDAV / Alist / NAS）</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:700;">同步手帐配图缩略图</div>
+                    <div class="card-sub">关闭后仅同步文字（< 50KB）</div>
+                  </div>
+                  <button class="switch on" id="cloudImgSwitch" type="button" role="switch" aria-checked="true"></button>
+                </div>
+              </div>
+              <div id="cloudLocalRow" style="display:none;gap:8px;flex-wrap:wrap;">
+                <input class="inp" id="cloudFolderInp" style="flex:1;min-width:180px;" placeholder="选择网盘同步盘里的目录，如 D:\OneDrive\POYO_Sync">
+                <button class="btn" id="cloudPickFolderBtn" type="button" style="flex-shrink:0;">📂 选择目录</button>
+                <button class="btn ghost" id="cloudOpenFolderBtn" type="button" style="flex-shrink:0;">查看目录</button>
+              </div>
+              <div id="cloudDavRow" style="display:none;flex-direction:column;gap:8px;">
+                <div class="grid-3">
+                  <div><div class="card-sub" style="margin-bottom:4px;">WebDAV 地址</div><input class="inp" id="cloudDavUrlInp" placeholder="https://dav.jianguoyun.com/dav/POYO"></div>
+                  <div><div class="card-sub" style="margin-bottom:4px;">用户名 / 邮箱</div><input class="inp" id="cloudDavUserInp" placeholder="your@email.com"></div>
+                  <div><div class="card-sub" style="margin-bottom:4px;">应用专用密码（存环境变量）</div><input class="inp" id="cloudDavPassInp" type="password" autocomplete="off" placeholder="留空不改；绝不写进配置"></div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span class="card-sub" id="cloudStatusTxt">云存档未开启</span>
+                <button class="btn sm" id="saveCloudBtn" type="button">保存云存档配置</button>
+              </div>
+            </div>
+
             <div class="card" style="display:flex;flex-direction:column;gap:9px;">
+              <div class="card-hd">
+                <span class="card-title">🛡️ 隐私、操控与安全守护</span>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🛡️ 截屏隐私马赛克防火墙（纯 CPU 10ms）</div>
+                  <div class="card-sub">看屏上传前自动在本地遮罩微信侧栏联系人与游戏右下角 UID，隐私绝不出电脑</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <select class="sel" id="privacyStyleSel" style="width:136px;height:30px;padding:0 10px;font-size:11.8px;">
+                    <option value="pixel">复古马赛克</option>
+                    <option value="blur">柔焦毛玻璃</option>
+                    <option value="solid">盾牌遮罩条</option>
+                  </select>
+                  <button class="switch" id="privacyMaskSwitch" type="button" role="switch" aria-checked="false"></button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🖱️ 桌面操控引擎（微信/企微/QQ/钉钉/游戏默认零 UIA）</div>
+                  <div class="card-sub" id="ctrlModeHint">极速混合模式：安全软件走毫秒秒开＋UIA 精准定位，高敏通讯与游戏自动静默零 UIA 探测</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;" id="ctrlModeGroup">
+                  <button class="btn sm primary js-cmode-opt" data-cmode="hybrid_fast" type="button">⚡ 极速混合</button>
+                  <button class="btn sm js-cmode-opt" data-cmode="pure_vision" type="button">👁️ 纯视觉模拟</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🎨 6 色涂鸦画笔即指令（画圈即干活）</div>
+                  <div class="card-sub">红圈找茬纠错 / 蓝框提取表格 / 黄线润色改写 / 绿笔对比差异（开口明确提问时仍优先听你的话）</div>
+                </div>
+                <button class="switch on" id="sketchSemanticSwitch" type="button" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">🍅 25 分钟零 Token 专注番茄钟</div>
+                  <div class="card-sub" id="focusStatusSub">纯本地进程守护：专注期偷刷 B站/抖音超 2 分钟软萌提醒（0 Token 消耗）</div>
+                </div>
+                <button class="btn sm primary" id="focusToggleBtn" type="button">开启专注</button>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">气泡弹出位置</div>
+                  <div class="card-sub">默认按屏幕象限四向智能避让（下半屏自动上翻不挡任务栏），也可固定在右上角通知位</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button class="btn sm primary js-bpos-opt" data-bpos="smart" type="button">智能避让</button>
+                  <button class="btn sm js-bpos-opt" data-bpos="corner" type="button">固定右上角</button>
+                </div>
+              </div>
               <div class="toggle-row">
                 <div>
                   <div style="font-size:13px;font-weight:700;">界面语言</div>
@@ -1981,6 +2869,16 @@
     <div class="win-resize-grip" id="winResizeGrip" title="拖拽调整窗口大小">
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 3L3 11M11 7.5L7.5 11"/></svg>
     </div>
+    <div class="poyo-dlg-backdrop" id="poyoDialogOverlay" role="dialog" aria-modal="true">
+      <div class="poyo-dlg-box">
+        <div class="poyo-dlg-title" id="poyoDlgTitle"></div>
+        <input class="inp" id="poyoDlgInput" type="text" autocomplete="off">
+        <div class="poyo-dlg-acts">
+          <button class="btn sm" id="poyoDlgCancel" type="button">取消</button>
+          <button class="btn sm primary" id="poyoDlgOk" type="button">确定</button>
+        </div>
+      </div>
+    </div>
     <div class="toast" id="toastEl">已保存</div>
   </div>
 </div>
@@ -2061,10 +2959,60 @@
   function showToast(msg) {
     var el = document.getElementById('toastEl');
     if (!el) return;
-    el.textContent = msg || '已完成';
+    var raw = String(msg || '已完成');
+    if (window.POYO_I18N && POYO_I18N.isEn()) raw = POYO_I18N.translatePhrase(raw);
+    el.textContent = raw;
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function poyoDialog(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var ov = document.getElementById('poyoDialogOverlay');
+      var ttl = document.getElementById('poyoDlgTitle');
+      var inp = document.getElementById('poyoDlgInput');
+      var okB = document.getElementById('poyoDlgOk');
+      var caB = document.getElementById('poyoDlgCancel');
+      if (!ov || !ttl || !inp || !okB || !caB) { resolve(opts.confirmOnly ? false : null); return; }
+      var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
+      ttl.textContent = isEn ? (opts.titleEn || opts.title || '') : (opts.title || '');
+      okB.textContent = isEn ? (opts.okEn || 'Confirm') : (opts.okText || '确定');
+      caB.textContent = isEn ? 'Cancel' : '取消';
+      okB.className = 'btn sm ' + (opts.danger ? 'danger' : 'primary');
+      if (opts.confirmOnly) {
+        inp.style.display = 'none';
+      } else {
+        inp.style.display = 'block';
+        inp.placeholder = isEn ? (opts.placeholderEn || opts.placeholder || '') : (opts.placeholder || '');
+        inp.value = opts.defaultValue || '';
+      }
+      ov.classList.add('show');
+      var done = false;
+      function cleanup(val) {
+        if (done) return;
+        done = true;
+        ov.classList.remove('show');
+        okB.removeEventListener('click', onOk);
+        caB.removeEventListener('click', onCancel);
+        ov.removeEventListener('click', onBackdrop);
+        inp.removeEventListener('keydown', onKey);
+        window.removeEventListener('keydown', onEsc);
+        resolve(val);
+      }
+      function onOk() { cleanup(opts.confirmOnly ? true : inp.value); }
+      function onCancel() { cleanup(opts.confirmOnly ? false : null); }
+      function onBackdrop(e) { if (e.target === ov) onCancel(); }
+      function onKey(e) { if (e.key === 'Enter') { e.preventDefault(); onOk(); } }
+      function onEsc(e) { if (e.key === 'Escape') { e.preventDefault(); onCancel(); } }
+      okB.addEventListener('click', onOk);
+      caB.addEventListener('click', onCancel);
+      ov.addEventListener('click', onBackdrop);
+      inp.addEventListener('keydown', onKey);
+      window.addEventListener('keydown', onEsc);
+      setTimeout(function () { if (opts.confirmOnly) okB.focus(); else { inp.focus(); inp.select(); } }, 20);
+    });
   }
 
   function parseHex(hex) {
@@ -2133,6 +3081,10 @@
     if (cs) cs.textContent = TAB_META[tab].s;
     if (tab === 'memory') { loadMemory(); loadReminders(); loadRecent(); }
     else if (tab === 'general') { loadAudioDevices(); }
+    else if (tab === 'brain' && typeof window.syncOrganSilkLines === 'function') {
+      window.syncOrganSilkLines();
+      requestAnimationFrame(window.syncOrganSilkLines);
+    }
     if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.body);
   }
 
@@ -2180,7 +3132,7 @@
     if (hintEl) {
       var enHint = window.POYO_I18N && POYO_I18N.isEn();
       var hintMap = {
-        gemini: enHint ? 'Screen, voice & game companion — the all-rounder, with an official free tier.' : '看屏、语音、陪玩全能，官方自带免费额度。',
+        gemini: enHint ? 'Screen, voice & game companion — official free tier has RPM/daily limits; link billing for heavy use.' : '看屏、语音、陪玩全能；官方含免费限额（有速率/每日上限），高频使用建议绑计费。',
         openai_compat: enHint ? 'Typed Q&A, screen vision & files via GPT, Qwen VL, GLM-4V, Doubao Vision or relays (F9 voice requires Gemini for now).' : '支持 GPT / 千问 VL / GLM-4V / 豆包视觉等多模态看屏与打字问答（F9 语音目前请选 Gemini，后续版本将支持独立语音 API）。',
         deepseek: enHint ? 'Fast & affordable text-only engine: typed Q&A, writing, official docs & text files (no F9 voice or screen vision yet).' : '国内直连快又便宜，适合打字问答、写稿、国标公文与文档总结（纯文本接口，暂不支持 F9 语音与看屏）。',
         local: enHint ? 'Runs 100% offline for free via Ollama (typed Q&A & files; vision works with VL models; no F9 voice yet).' : '免费离线运行，不消耗在线额度（支持打字问答与文档总结；装 VL 模型可看屏，暂不支持 F9 语音）。'
@@ -2199,7 +3151,12 @@
     }
     document.getElementById('fastModelInp').value = pInfo.fast_model || pInfo.model || '';
     document.getElementById('deepModelInp').value = pInfo.deep_model || '';
+    var vmEl = document.getElementById('visionModelInp');
+    if (vmEl) vmEl.value = pInfo.vision_model || '';
     document.getElementById('baseUrlInp').value = pInfo.base_url || '';
+    var dsu = document.getElementById('dsUpgradeCard');
+    var hasCustomAsr = !!(S.settings && S.settings.asr && S.settings.asr.mode === 'custom' && S.settings.asr.model);
+    if (dsu) dsu.classList.toggle('show', provId === 'deepseek' && !pInfo.vision_model && !hasCustomAsr);
     // 切换引擎时清空上一个引擎遗留的模型下拉与计数提示，杜绝 Gemini 的 4 个模型串台到 DeepSeek！
     var dlReset = document.getElementById('modelDataList');
     if (dlReset) dlReset.innerHTML = '';
@@ -2226,11 +3183,16 @@
   }
   function renderPreviewBall() {
     var pb = document.getElementById('prevBall');
-    if (!pb) return;
     var sh = S.selectedShape === 'mochi' ? 'heart' : S.selectedShape;
     var item = SHAPE_ITEMS.find(function (x) { return x.id === sh; }) || SHAPE_ITEMS[1];
-    pb.className = 'prev-orb-wrap pv-style-' + (S.selectedIconStyle || 'matte_light') + ' demo-' + (S.demoAct || 'thinking');
-    pb.innerHTML = buildBadgeMarkup(item);
+    var cls = 'prev-orb-wrap pv-style-' + (S.selectedIconStyle || 'matte_light') + ' demo-' + (S.demoAct || 'thinking');
+    var mk = buildBadgeMarkup(item);
+    if (pb) { pb.className = cls; pb.innerHTML = mk; }
+    var bo = document.getElementById('brainOrganOrb');
+    if (bo) { bo.innerHTML = '<div class="prev-orb-wrap pv-style-' + (S.selectedIconStyle || 'matte_light') + ' demo-idle">' + mk + '</div>'; }
+    var dc = document.getElementById('dailyCapOrb');
+    if (dc) { dc.innerHTML = '<div class="prev-orb-wrap pv-style-' + (S.selectedIconStyle || 'matte_light') + ' demo-idle">' + mk + '</div>'; }
+    if (typeof window.syncOrganSilkLines === 'function') requestAnimationFrame(window.syncOrganSilkLines);
   }
   function formatHkLabel(accel) {
     return String(accel || '').replace(/CommandOrControl/g, 'Ctrl').replace(/\+/g, ' + ');
@@ -2332,6 +3294,7 @@
           b.classList.toggle('active', b.getAttribute('data-mode') === S.selectedMode);
         });
         renderProviderFields(st.provider || 'gemini');
+        if (window.__v11RenderDecoupled) window.__v11RenderDecoupled(st);
         document.getElementById('dailyLimitInp').value = st.daily_token_limit || 100000;
       });
       safeRun(function () {
@@ -2435,6 +3398,7 @@
   function tr(zh, en) { return (window.POYO_I18N && POYO_I18N.isEn()) ? en : zh; }
 
   function renderMemory(items) {
+    if (window.__v11RenderTopics) { window.__v11RenderTopics(); return; }
     S.memItems = items || [];
     document.querySelectorAll('.js-mem-cnt').forEach(function (el) { el.textContent = String(S.memItems.length); });
     var box = document.getElementById('memList');
@@ -2475,7 +3439,10 @@
       acts.appendChild(eb); acts.appendChild(db); card.appendChild(t); card.appendChild(acts); box.appendChild(card);
     });
   }
-  function loadMemory() { callApi('memory_list', []).then(function (r) { renderMemory(r.items || []); updateMemSearchStat(); }).catch(function () { }); }
+  function loadMemory() {
+    if (window.__v11LoadTopics) { window.__v11LoadTopics(); return; }
+    callApi('memory_list', []).then(function (r) { renderMemory(r.items || []); updateMemSearchStat(); }).catch(function () { });
+  }
 
   /* ---------- 提醒 ---------- */
   function renderReminders(items) {
@@ -2567,7 +3534,11 @@
       var sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn sm ghost'; sv.textContent = tr('存进记忆卡', 'Save to Memory');
       sv.addEventListener('click', function () {
         var note = (it.a || it.q || '').replace(/\s+/g, ' ').slice(0, 80);
-        callApi('memory_add', [note]).then(function (r) { renderMemory(r.items || []); showToast(tr('已存进记忆卡', 'Saved to memory')); }).catch(function (e) { showToast(e.message); });
+        callApi('memory_add', [note]).then(function (r) {
+          if (window.__v11LoadTopics) window.__v11LoadTopics();
+          else renderMemory((r && r.items) || []);
+          showToast(tr('已存进记忆卡', 'Saved to memory'));
+        }).catch(function (e) { showToast((e && e.message) || tr('保存失败', 'Save failed')); });
       });
       acts.appendChild(cp); acts.appendChild(sv);
       row.appendChild(acts); box.appendChild(row);
@@ -2582,7 +3553,9 @@
     if (cl) cl.style.display = q ? 'inline-flex' : 'none';
     if (!st) return;
     if (!q) { st.style.display = 'none'; return; }
-    var mN = (S.memItems || []).filter(function (it) { return String(it.text || '').toLowerCase().indexOf(q) >= 0; }).length;
+    var mN = (typeof window.__v11CountMemMatches === 'function')
+      ? window.__v11CountMemMatches(q)
+      : (S.memItems || []).filter(function (it) { return String(it.text || '').toLowerCase().indexOf(q) >= 0; }).length;
     var rN = (S.remItems || []).filter(function (it) { return String(it.content || '').toLowerCase().indexOf(q) >= 0; }).length;
     var cN = (S.recentItems || []).filter(function (it) { return (String(it.q || '') + ' ' + String(it.a || '') + ' ' + ((it.steps || []).join(' '))).toLowerCase().indexOf(q) >= 0; }).length;
     st.textContent = tr('命中 ' + (mN + rN + cN) + ' 条', (mN + rN + cN) + ' matches');
@@ -2680,29 +3653,54 @@
 
   document.getElementById('checkQuotaBtn').addEventListener('click', function () { checkQuota(false); });
   document.getElementById('openBillingBtn').addEventListener('click', function () {
-    callApi('open_safe_url', [BILLING_URLS[S.selectedProv] || BILLING_URLS.gemini]).catch(function () { });
+    var u = (window.__v11BillingUrl && window.__v11BillingUrl()) || BILLING_URLS[S.selectedProv] || BILLING_URLS.gemini;
+    callApi('open_safe_url', [u]).catch(function () { });
   });
   document.getElementById('saveBrainBtn').addEventListener('click', function () {
     var payload = {
       provider: S.selectedProv, mode: S.selectedMode,
       fast_model: document.getElementById('fastModelInp').value.trim(),
       deep_model: document.getElementById('deepModelInp').value.trim(),
+      vision_model: (document.getElementById('visionModelInp') && document.getElementById('visionModelInp').value.trim()) || '',
       base_url: document.getElementById('baseUrlInp').value.trim(),
-      daily_token_limit: Number(document.getElementById('dailyLimitInp').value || 100000)
+      daily_token_limit: Number(document.getElementById('dailyLimitInp').value || 100000),
+      asr: {
+        mode: (document.getElementById('asrModeSel') && document.getElementById('asrModeSel').value) || 'auto',
+        base_url: (document.getElementById('asrUrlInp') && document.getElementById('asrUrlInp').value.trim()) || '',
+        model: (document.getElementById('asrModelInp') && document.getElementById('asrModelInp').value.trim()) || '',
+        api_key: (document.getElementById('asrKeyInp') && document.getElementById('asrKeyInp').value.trim()) || ''
+      },
+      tts: {
+        mode: (document.getElementById('ttsModeSel') && document.getElementById('ttsModeSel').value) || 'edge',
+        base_url: (document.getElementById('ttsUrlInp') && document.getElementById('ttsUrlInp').value.trim()) || '',
+        model: (document.getElementById('ttsModelInp') && document.getElementById('ttsModelInp').value.trim()) || '',
+        voice: (document.getElementById('ttsVoiceInp') && document.getElementById('ttsVoiceInp').value.trim()) || '',
+        api_key: (document.getElementById('ttsKeyInp') && document.getElementById('ttsKeyInp').value.trim()) || ''
+      }
     };
     var ak = document.getElementById('apiKeyInp').value.trim();
     if (ak) payload.api_key = ak;
     callApi('settings_save', [payload]).then(function (r) {
-      if (r && r.settings) { S.settings = r.settings; renderStatus(r.settings); renderProviderFields(S.selectedProv); }
+      if (r && r.settings) {
+        S.settings = r.settings;
+        renderStatus(r.settings);
+        renderProviderFields(S.selectedProv);
+        if (window.__v11RenderDecoupled) window.__v11RenderDecoupled(r.settings);
+      }
+      if (document.getElementById('asrKeyInp')) document.getElementById('asrKeyInp').value = '';
+      if (document.getElementById('ttsKeyInp')) document.getElementById('ttsKeyInp').value = '';
       showToast((r && r.note) || '已保存并立即生效');
     }).catch(function (e) { showToast(e.message || '保存失败'); });
   });
 
-  document.getElementById('advToggleBtn').addEventListener('click', function () {
+  var _advBtnOld = document.getElementById('advToggleBtn');
+  if (_advBtnOld) _advBtnOld.addEventListener('click', function () {
     var body = document.getElementById('advBody');
+    if (!body) return;
     var open = !body.classList.contains('open');
     body.classList.toggle('open', open);
-    document.getElementById('advToggleTxt').textContent = open ? '收起 ▴' : '展开 ▾';
+    var tEl = document.getElementById('advToggleTxt');
+    if (tEl) tEl.textContent = open ? '收起 ▴' : '展开 ▾';
   });
   document.getElementById('refreshModelsBtn').addEventListener('click', function () {
     var hint = document.getElementById('modelsHint');
@@ -2734,26 +3732,56 @@
   });
   document.getElementById('probeSpecBtn').addEventListener('click', function () {
     var box = document.getElementById('specResultBox');
-    box.textContent = '正在检测你的显卡显存与内存配置…';
+    var isEn = !!(window.POYO_I18N && POYO_I18N.isEn());
+    box.textContent = isEn ? 'Detecting GPU VRAM & system RAM…' : '正在检测你的显卡显存与内存配置…';
     callApi('system_specs', []).then(function (r) {
-      var cmd = (r.recommended && r.recommended.pull_cmd) || 'ollama run qwen2.5:7b';
-      box.innerHTML = '<div><strong>检测到本机：</strong>' + (r.gpu_name || '集显') + '（' + (r.vram_gb ? r.vram_gb + ' GB 显存' : '共享内存') + '）· ' + (r.ram_gb || '') + ' GB 内存 → <strong>' + ((r.recommended && r.recommended.tier_label) || '推荐档') + '</strong></div>'
-        + '<div style="margin-top:4px;color:var(--ink-2);">' + ((r.recommended && r.recommended.reason) || '') + '</div>'
-        + '<div class="cmd-pill" id="copyOllamaCmd">' + cmd + '（点我复制）</div>';
-      var cp = document.getElementById('copyOllamaCmd');
-      if (cp) cp.addEventListener('click', function () {
-        callApi('copy_text', [cmd]).then(function () { showToast('已复制：' + cmd); })
-          .catch(function () { if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(function () { }); showToast('已复制：' + cmd); });
+      r = r || {};
+      var rec = r.recommended || {};
+      var cmd = rec.pull_cmd || 'ollama run qwen2.5:7b';
+      box.innerHTML = '';
+      var line1 = document.createElement('div');
+      var st1 = document.createElement('strong');
+      st1.textContent = isEn ? 'Detected Hardware: ' : '检测到本机：';
+      line1.appendChild(st1);
+      var vramTxt = r.vram_gb ? (r.vram_gb + (isEn ? ' GB VRAM' : ' GB 显存')) : (isEn ? 'Shared Memory' : '共享内存');
+      var hwSpan = document.createElement('span');
+      hwSpan.setAttribute('data-no-i18n', '1');
+      hwSpan.textContent = (r.gpu_name || (isEn ? 'Integrated GPU' : '集显')) + ' (' + vramTxt + ') · ' + (r.ram_gb || '') + (isEn ? ' GB RAM → ' : ' GB 内存 → ');
+      line1.appendChild(hwSpan);
+      var st2 = document.createElement('strong');
+      st2.setAttribute('data-no-i18n', '1');
+      st2.textContent = rec.tier_label || (isEn ? 'Recommended' : '推荐档');
+      line1.appendChild(st2);
+      box.appendChild(line1);
+
+      if (rec.reason) {
+        var line2 = document.createElement('div');
+        line2.style.cssText = 'margin-top:4px;color:var(--ink-2);';
+        line2.setAttribute('data-no-i18n', '1');
+        line2.textContent = rec.reason;
+        box.appendChild(line2);
+      }
+
+      var cp = document.createElement('div');
+      cp.className = 'cmd-pill';
+      cp.id = 'copyOllamaCmd';
+      cp.setAttribute('data-no-i18n', '1');
+      cp.textContent = cmd + (isEn ? ' (Click to copy)' : '（点我复制）');
+      cp.addEventListener('click', function () {
+        callApi('copy_text', [cmd]).then(function () { showToast((isEn ? 'Copied: ' : '已复制：') + cmd); })
+          .catch(function () { if (navigator.clipboard) navigator.clipboard.writeText(cmd).catch(function () { }); showToast((isEn ? 'Copied: ' : '已复制：') + cmd); });
       });
-    }).catch(function () { box.textContent = '检测失败，请稍后重试。'; });
+      box.appendChild(cp);
+    }).catch(function () { box.textContent = isEn ? 'Hardware probe failed — please try again.' : '检测失败，请稍后重试。'; });
   });
 
   document.getElementById('vocabHelperBtn').addEventListener('click', function () {
     var inp = document.getElementById('memAddInp');
-    inp.value = '常用词（听写优先认准）：';
+    inp.value = tr('常用词（听写优先认准）：', 'Terms (ASR priority): ');
     inp.focus();
   });
   function submitMemAdd() {
+    if (typeof window.__v11SubmitMemAdd === 'function') { window.__v11SubmitMemAdd(); return; }
     var inp = document.getElementById('memAddInp');
     var v = (inp.value || '').trim(); if (!v) return;
     callApi('memory_add', [v]).then(function (r) { inp.value = ''; renderMemory(r.items || []); showToast(r.note || '已记住'); }).catch(function (e) { showToast(e.message); });
@@ -3176,6 +4204,7 @@
     renderMacros();
     updateMemSearchStat();
     if (S.selectedProv) renderProviderFields(S.selectedProv);
+    if (typeof window.__v11RefreshLang === 'function') window.__v11RefreshLang();
     if (S.autoCloseSec !== undefined) applyAutoCloseUI(S.autoCloseSec, S.autoCloseGameOnly);
     POYO_I18N.applyDOM(document.body);
   }
@@ -3199,6 +4228,1291 @@
       triggerLangSwitch(btn.getAttribute('data-lang-opt') || 'auto');
     });
   });
+
+  // ==================== POYO v1.1 精修版交互逻辑（灵魂卡带器官装配台 v2.5 / 日常极简胶囊 / 5 大新引擎） ====================
+  (function initV11() {
+    var V11 = {
+      topics: [], curTopicId: 'global', journals: [], pendingCompress: null,
+      activePreset: 'gemini', activeSoul: 'global_all', editingIdx: -1,
+      openOrgan: null, brainView: 'studio', userPickedView: false, journalPrefs: null
+    };
+    var PRESET_BILLING = {
+      siliconflow: 'https://cloud.siliconflow.cn/account/ak',
+      gemini: 'https://aistudio.google.com/apikey',
+      dashscope: 'https://bailian.console.aliyun.com/',
+      deepseek: 'https://platform.deepseek.com/usage',
+      zhipu: 'https://open.bigmodel.cn/usercenter/apikeys',
+      doubao: 'https://console.volcengine.com/ark',
+      kimi: 'https://platform.moonshot.cn/console/api-keys',
+      openrouter: 'https://openrouter.ai/credits',
+      openai: 'https://platform.openai.com/usage',
+      local: 'https://ollama.com',
+      local_vl: 'https://ollama.com',
+      local_gemma: 'https://ollama.com'
+    };
+    window.__v11BillingUrl = function () { return PRESET_BILLING[V11.activePreset] || PRESET_BILLING[S.selectedProv] || PRESET_BILLING.gemini; };
+
+    var SOUL_MAP = {
+      siliconflow: 'cn_all',
+      dashscope: 'cn_vision', zhipu: 'cn_vision', doubao: 'cn_vision', kimi: 'cn_vision',
+      gemini: 'global_all', openai: 'global_all', openrouter: 'global_all',
+      local: 'local_off', local_vl: 'local_off', local_gemma: 'local_off',
+      deepseek: 'deepseek_text'
+    };
+    var PRESET_META = {
+      siliconflow: { label: '国内全能合集 · 硅基流动', provider: 'openai_compat', base_url: 'https://api.siliconflow.cn/v1', fast_model: 'deepseek-ai/DeepSeek-V3', deep_model: 'deepseek-ai/DeepSeek-R1', vision_model: 'Qwen/Qwen2.5-VL-72B-Instruct', asr_mode: 'auto', asr_base_url: 'https://api.siliconflow.cn/v1', asr_model: 'FunAudioLLM/SenseVoiceSmall', can_vision: true, can_ear: true },
+      dashscope:   { label: '通义千问 VL (阿里云百炼)', provider: 'openai_compat', base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', fast_model: 'qwen-plus', deep_model: 'qwen-max', vision_model: 'qwen-vl-plus', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      zhipu:       { label: '智谱 GLM-4V', provider: 'openai_compat', base_url: 'https://open.bigmodel.cn/api/paas/v4', fast_model: 'glm-4-flash', deep_model: 'glm-4-plus', vision_model: 'glm-4v-flash', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      doubao:      { label: '豆包视觉 (火山方舟)', provider: 'openai_compat', base_url: 'https://ark.cn-beijing.volces.com/api/v3', fast_model: 'doubao-1-5-vision-pro-32k-250115', deep_model: 'doubao-1-5-pro-32k-250115', vision_model: 'doubao-1-5-vision-pro-32k-250115', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      kimi:        { label: 'Kimi 视觉 (月之暗面)', provider: 'openai_compat', base_url: 'https://api.moonshot.cn/v1', fast_model: 'moonshot-v1-8k-vision-preview', deep_model: 'moonshot-v1-32k-vision-preview', vision_model: 'moonshot-v1-8k-vision-preview', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      gemini:      { label: 'Google Gemini (含免费限额)', provider: 'gemini', base_url: 'https://generativelanguage.googleapis.com', fast_model: 'gemini-2.5-flash', deep_model: 'gemini-2.5-pro', vision_model: '', asr_mode: 'auto', asr_base_url: '', asr_model: '', can_vision: true, can_ear: true },
+      openai:      { label: 'OpenAI GPT-4o', provider: 'openai_compat', base_url: 'https://api.openai.com', fast_model: 'gpt-4o-mini', deep_model: 'gpt-4o', vision_model: 'gpt-4o-mini', asr_mode: 'auto', asr_base_url: 'https://api.openai.com/v1', asr_model: 'whisper-1', can_vision: true, can_ear: true },
+      openrouter:  { label: 'OpenRouter / 自定义中转', provider: 'openai_compat', base_url: 'https://openrouter.ai/api/v1', fast_model: 'google/gemini-2.5-flash', deep_model: 'openai/gpt-4o', vision_model: 'google/gemini-2.5-flash', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      local_vl:    { label: 'Ollama 本地看屏 (Qwen2.5-VL)', provider: 'local', base_url: 'http://127.0.0.1:11434', fast_model: 'qwen2.5vl:7b', deep_model: 'qwen2.5vl:7b', vision_model: 'qwen2.5vl:7b', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      local_gemma: { label: 'Ollama 轻看屏 (Gemma3 4B)', provider: 'local', base_url: 'http://127.0.0.1:11434', fast_model: 'gemma3:4b', deep_model: 'gemma3:12b', vision_model: 'gemma3:4b', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: true, can_ear: false },
+      local:       { label: 'Ollama 轻文字 (Qwen2.5 7B)', provider: 'local', base_url: 'http://127.0.0.1:11434', fast_model: 'qwen2.5:7b', deep_model: 'qwen2.5:14b', vision_model: '', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: false, can_ear: false },
+      deepseek:    { label: 'DeepSeek 官方 (纯文本写作)', provider: 'deepseek', base_url: 'https://api.deepseek.com', fast_model: 'deepseek-chat', deep_model: 'deepseek-reasoner', vision_model: '', asr_mode: 'off', asr_base_url: '', asr_model: '', can_vision: false, can_ear: false }
+    };
+
+    function syncOrganSilkLines() {
+      var stage = document.getElementById('organGridStage'), svg = document.getElementById('organSilkSvg'), orb = document.getElementById('brainOrganOrb');
+      if (!stage || !svg || !orb) return;
+      var sr = stage.getBoundingClientRect();
+      if (sr.width < 10 || sr.height < 10) return;
+      svg.setAttribute('viewBox', '0 0 ' + sr.width.toFixed(1) + ' ' + sr.height.toFixed(1));
+      var core = orb.querySelector('.prev-orb-wrap') || orb, orr = core.getBoundingClientRect();
+      if (orr.width < 10) orr = orb.getBoundingClientRect();
+      var oxL = orr.left - sr.left + 2, oxR = orr.right - sr.left - 2, oy = (orr.top + orr.bottom) / 2 - sr.top;
+      var gL = document.getElementById('silkGradL'), gR = document.getElementById('silkGradR');
+      [['orgNodeBrain', 'silkBrain', 'dotBrain', true, -2], ['orgNodeVision', 'silkVision', 'dotVision', true, 2],
+       ['orgNodeEar', 'silkEar', 'dotEar', false, -2], ['orgNodeMouth', 'silkMouth', 'dotMouth', false, 2]].forEach(function (it) {
+        var nd = document.getElementById(it[0]), p = document.getElementById(it[1]), d = document.getElementById(it[2]);
+        if (!nd || !p || !d) return;
+        var nr = nd.getBoundingClientRect(), x1 = (it[3] ? nr.right : nr.left) - sr.left, y1 = (nr.top + nr.bottom) / 2 - sr.top;
+        var x2 = it[3] ? oxL : oxR, y2 = oy + it[4], dx = x2 - x1;
+        p.setAttribute('d', 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + (x1 + dx * 0.52).toFixed(1) + ' ' + y1.toFixed(1) + ', ' + (x2 - dx * 0.42).toFixed(1) + ' ' + y2.toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1));
+        d.setAttribute('cx', x1.toFixed(1)); d.setAttribute('cy', y1.toFixed(1));
+        if (it[3] && gL) { gL.setAttribute('x1', x1.toFixed(1)); gL.setAttribute('x2', oxL.toFixed(1)); }
+        if (!it[3] && gR) { gR.setAttribute('x1', oxR.toFixed(1)); gR.setAttribute('x2', x1.toFixed(1)); }
+      });
+    }
+    window.syncOrganSilkLines = syncOrganSilkLines;
+    window.addEventListener('resize', function () { requestAnimationFrame(syncOrganSilkLines); });
+    if (window.ResizeObserver) {
+      var _ogStage = document.getElementById('organGridStage');
+      if (_ogStage) new ResizeObserver(function () { requestAnimationFrame(syncOrganSilkLines); }).observe(_ogStage);
+    }
+
+    function setBrainView(mode, byUser) {
+      V11.brainView = (mode === 'daily') ? 'daily' : 'studio';
+      if (byUser) V11.userPickedView = true;
+      document.querySelectorAll('#brainViewSeg .brain-mode-btn').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-bview') === V11.brainView);
+      });
+      var cap = document.getElementById('dailyCapsuleCard');
+      var stw = document.getElementById('organStudioWrap');
+      if (cap) cap.classList.toggle('show', V11.brainView === 'daily');
+      if (stw) stw.classList.toggle('collapsed', V11.brainView === 'daily');
+      if (V11.brainView === 'studio') { syncOrganSilkLines(); requestAnimationFrame(syncOrganSilkLines); }
+    }
+    document.querySelectorAll('#brainViewSeg .brain-mode-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setBrainView(b.getAttribute('data-bview'), true); });
+    });
+    var dExpBtn = document.getElementById('dailyExpandStudioBtn');
+    if (dExpBtn) dExpBtn.addEventListener('click', function () { setBrainView('studio', true); });
+    var dTestBtn = document.getElementById('dailyQuickTestBtn');
+    if (dTestBtn) dTestBtn.addEventListener('click', function () { checkQuota(false); });
+
+    function inferActivePreset(st) {
+      if (!st) return 'gemini';
+      var p = st.provider || 'gemini';
+      if (p === 'gemini' || p === 'deepseek') return p;
+      if (p === 'local') {
+        var lm = String(((st.providers || {}).local || {}).fast_model || '').toLowerCase();
+        if (lm.indexOf('gemma3') >= 0) return 'local_gemma';
+        if (lm.indexOf('vl') >= 0) return 'local_vl';
+        return 'local';
+      }
+      var u = String(((st.providers || {}).openai_compat || {}).base_url || '').toLowerCase();
+      if (u.indexOf('siliconflow') >= 0) return 'siliconflow';
+      if (u.indexOf('dashscope') >= 0) return 'dashscope';
+      if (u.indexOf('bigmodel') >= 0) return 'zhipu';
+      if (u.indexOf('volces') >= 0) return 'doubao';
+      if (u.indexOf('moonshot') >= 0) return 'kimi';
+      if (u.indexOf('openrouter') >= 0) return 'openrouter';
+      return 'openai';
+    }
+
+    function openOrganDrawer(organ) {
+      var dr = document.getElementById('organDrawer');
+      if (!dr) return;
+      if (V11.openOrgan === organ && dr.classList.contains('open')) {
+        V11.openOrgan = null;
+        dr.classList.remove('open');
+        document.querySelectorAll('.organ-node').forEach(function (n) { n.classList.remove('editing'); });
+        return;
+      }
+      V11.openOrgan = organ;
+      dr.classList.add('open');
+      var titles = { brain: '🧠 微调大脑模型与接口地址', vision: '👁️ 配置看屏视觉模型', ear: '🎙️ 补装独立听觉（F9 语音 / 游戏陪玩）', mouth: '🔊 自定义开口播报引擎' };
+      var tEl = document.getElementById('organDrawerTitle');
+      if (tEl) tEl.textContent = titles[organ] || '微调器官参数';
+      document.querySelectorAll('.organ-node').forEach(function (n) {
+        n.classList.toggle('editing', n.getAttribute('data-organ') === organ);
+      });
+      var secMap = { brain: 'orgSecBrain', vision: 'orgSecVision', ear: 'orgSecEar', mouth: 'orgSecMouth' };
+      Object.keys(secMap).forEach(function (k) {
+        var el = document.getElementById(secMap[k]);
+        if (el) el.classList.toggle('active', k === organ);
+      });
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(dr);
+    }
+    document.querySelectorAll('.organ-node').forEach(function (btn) {
+      btn.addEventListener('click', function () { openOrganDrawer(btn.getAttribute('data-organ')); });
+    });
+    var drClose = document.getElementById('organDrawerCloseBtn');
+    if (drClose) drClose.addEventListener('click', function () {
+      V11.openOrgan = null;
+      var dr = document.getElementById('organDrawer');
+      if (dr) dr.classList.remove('open');
+      document.querySelectorAll('.organ-node').forEach(function (n) { n.classList.remove('editing'); });
+    });
+
+    function refreshOrganStage() {
+      var meta = PRESET_META[V11.activePreset] || PRESET_META.gemini;
+      var fm = (document.getElementById('fastModelInp') && document.getElementById('fastModelInp').value.trim()) || meta.fast_model;
+      var vm = (document.getElementById('visionModelInp') && document.getElementById('visionModelInp').value.trim()) || '';
+      var asrMode = (document.getElementById('asrModeSel') && document.getElementById('asrModeSel').value) || meta.asr_mode || 'auto';
+      var asrMod = (document.getElementById('asrModelInp') && document.getElementById('asrModelInp').value.trim()) || '';
+
+      var visionOn = !!(meta.can_vision || vm);
+      var earOn = !!(meta.can_ear || (asrMode === 'custom' && asrMod) || (asrMode === 'auto' && (V11.activePreset === 'siliconflow' || V11.activePreset === 'gemini' || V11.activePreset === 'openai')));
+      var cnt = 2 + (visionOn ? 1 : 0) + (earOn ? 1 : 0);
+
+      var setNode = function (id, on, pillOn, pillOff, subTxt, silkId, dotId) {
+        var nd = document.getElementById(id);
+        if (nd) nd.classList.toggle('sleep', !on);
+        var p = document.getElementById(id.replace('orgNode', 'orgPill'));
+        if (p) p.textContent = on ? pillOn : pillOff;
+        var s = document.getElementById(id.replace('orgNode', 'orgSub'));
+        if (s && subTxt) s.textContent = subTxt;
+        var sk = document.getElementById(silkId);
+        if (sk) sk.style.opacity = on ? '1' : '0.20';
+        var dt = document.getElementById(dotId);
+        if (dt) dt.style.opacity = on ? '0.85' : '0.18';
+      };
+      setNode('orgNodeBrain', true, '已点亮', '待命', fm || '已就绪', 'silkBrain', 'dotBrain');
+      setNode('orgNodeVision', visionOn, '已点亮', '打瞌睡', visionOn ? (vm || '原生高清看屏与涂鸦') : '点我单独装看屏眼睛', 'silkVision', 'dotVision');
+      setNode('orgNodeEar', earOn, '已点亮', '打瞌睡', earOn ? (asrMod || 'F9 说话与免键陪玩') : '点我 1 秒补免费 SenseVoice', 'silkEar', 'dotEar');
+      setNode('orgNodeMouth', true, '免费自带', '免费自带', '微软神经语音 · 离线兜底', 'silkMouth', 'dotMouth');
+
+      var tag = document.getElementById('brainOrbTag');
+      if (tag) tag.textContent = cnt + ' / 4 器官在线';
+
+      var eh = document.getElementById('engHint');
+      var qf = document.getElementById('organQuickFixBtn');
+      if (eh) {
+        if (cnt === 4) eh.textContent = '四器官满血点亮！打字、看屏涂鸦、F9 语音与游戏陪玩全部就位，点任意器官可单独微调～';
+        else if (visionOn && !earOn) eh.textContent = '大脑与看屏眼睛都亮啦！小耳朵正在打瞌睡，点右侧「1 秒补免费耳朵」即可解锁 F9 语音与游戏陪玩～';
+        else eh.textContent = '当前为纯文字写稿/国标公文省钱模式，点打瞌睡的眼睛或耳朵可按需混搭，或换选「国内全能合集」1 把 Key 全亮！';
+      }
+      if (qf) {
+        qf.style.display = (!earOn) ? 'inline-flex' : 'none';
+        qf.textContent = (!visionOn) ? '一键换国内全能合集' : '1 秒补免费 SenseVoice 耳朵';
+      }
+
+      // 同步日常极简胶囊态
+      var ct = document.getElementById('dailyCapTitle');
+      var cs = document.getElementById('dailyCapSub');
+      var cp = document.getElementById('dailyCapPills');
+      if (ct) ct.textContent = meta.label + ' · ' + cnt + '/4 器官在线';
+      if (cs) cs.textContent = '模型：' + (fm || '-') + ' · 密钥仅存本机环境变量 · 待机零消耗';
+      if (cp) {
+        cp.innerHTML =
+          '<span class="cap-mini-pill">大脑在线</span>' +
+          '<span class="cap-mini-pill' + (visionOn ? '' : ' sleep') + '">' + (visionOn ? '看屏就绪' : '看屏休眠') + '</span>' +
+          '<span class="cap-mini-pill' + (earOn ? '' : ' sleep') + '">' + (earOn ? '语音就绪' : '语音休眠') + '</span>' +
+          '<span class="cap-mini-pill">播报免费</span>';
+      }
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.getElementById('pane-brain'));
+      syncOrganSilkLines();
+      requestAnimationFrame(syncOrganSilkLines);
+    }
+
+    var qfBtn = document.getElementById('organQuickFixBtn');
+    if (qfBtn) qfBtn.addEventListener('click', function () {
+      var meta = PRESET_META[V11.activePreset] || PRESET_META.gemini;
+      if (!meta.can_vision && !(document.getElementById('visionModelInp') && document.getElementById('visionModelInp').value.trim())) {
+        applyDomesticPreset('siliconflow');
+        showToast('已切换到国内全能合集（硅基流动），1 把 Key 全亮！');
+      } else {
+        openOrganDrawer('ear');
+        document.getElementById('asrModeSel').value = 'custom';
+        document.getElementById('asrUrlInp').value = 'https://api.siliconflow.cn/v1';
+        document.getElementById('asrModelInp').value = 'FunAudioLLM/SenseVoiceSmall';
+        refreshOrganStage();
+        showToast('已填入硅基流动免费 SenseVoice 耳朵，点保存立即生效！');
+      }
+    });
+
+    function renderSoulSlotBar() {
+      var bar = document.getElementById('soulSlotBar');
+      if (!bar) return;
+      var soul = V11.activeSoul;
+      document.querySelectorAll('#soulCardGrid .soul-card').forEach(function (c) {
+        c.classList.toggle('active', c.getAttribute('data-soul') === soul);
+      });
+      var dsBtn = document.getElementById('deepseekTextCardBtn');
+      if (dsBtn) dsBtn.classList.toggle('primary', soul === 'deepseek_text');
+
+      var chipHtml = function (list) {
+        return '<div class="soul-subchips">' + list.map(function (item) {
+          var act = V11.activePreset === item[0] ? ' active' : '';
+          return '<button class="v11-chip' + act + '" data-subpreset="' + item[0] + '" type="button">' + item[1] + '</button>';
+        }).join('') + '</div>';
+      };
+      if (soul === 'cn_all') {
+        bar.innerHTML = '<span><strong>💡 硅基流动是什么？</strong>国内大模型应用商店：只领 1 把 Key，POYO 自动调 DeepSeek 写作 + 通义千问看屏 + 免费 SenseVoice 听语音！</span>';
+      } else if (soul === 'cn_vision') {
+        bar.innerHTML = '<span style="font-weight:700;">选国产大厂：</span>' + chipHtml([
+          ['dashscope', '通义千问 VL (百炼)'], ['zhipu', '智谱 GLM-4V (有免费额度)'],
+          ['doubao', '豆包视觉'], ['kimi', 'Kimi 视觉']
+        ]);
+      } else if (soul === 'global_all') {
+        bar.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-weight:700;">选海外引擎：</span>' + chipHtml([
+          ['gemini', 'Google Gemini (含免费限额)'], ['openai', 'OpenAI GPT-4o'], ['openrouter', 'OpenRouter / 中转']
+        ]) + '</div><span style="font-size:11px;opacity:.82;line-height:1.4;">免费层有速率/每日限额，高频陪看建议绑计费或选硅基流动</span>';
+      } else if (soul === 'local_off') {
+        bar.innerHTML = '<span style="font-weight:700;">选本机模型：</span>' + chipHtml([
+          ['local_vl', 'Qwen2.5-VL 7B (可看屏)'], ['local_gemma', 'Gemma3 4B (轻看屏)'], ['local', 'Qwen2.5 7B (纯文字)']
+        ]);
+      } else {
+        bar.innerHTML = '<span><strong>✍️ DeepSeek 官方纯文本</strong>：写稿/国标公文超省钱；点上方打瞌睡的眼睛或耳朵可按需混搭，或切回「国内全能合集」1 把 Key 全通。</span>';
+      }
+      bar.querySelectorAll('[data-subpreset]').forEach(function (b) {
+        b.addEventListener('click', function () { applyDomesticPreset(b.getAttribute('data-subpreset'), true); });
+      });
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(bar);
+    }
+
+    function applyDomesticPreset(pid, userClicked) {
+      var p = PRESET_META[pid];
+      if (!p) return;
+      V11.activePreset = pid;
+      V11.activeSoul = SOUL_MAP[pid] || 'global_all';
+      var savedKey = (document.getElementById('apiKeyInp') && document.getElementById('apiKeyInp').value) || '';
+      renderProviderFields(p.provider || 'openai_compat');
+      if (savedKey && p.provider !== 'local' && document.getElementById('apiKeyInp')) document.getElementById('apiKeyInp').value = savedKey;
+      document.getElementById('baseUrlInp').value = p.base_url || '';
+      document.getElementById('fastModelInp').value = p.fast_model || '';
+      document.getElementById('deepModelInp').value = p.deep_model || '';
+      if (document.getElementById('visionModelInp')) document.getElementById('visionModelInp').value = p.vision_model || '';
+      if (document.getElementById('asrModeSel')) document.getElementById('asrModeSel').value = p.asr_mode || 'auto';
+      if (document.getElementById('asrUrlInp')) document.getElementById('asrUrlInp').value = p.asr_base_url || '';
+      if (document.getElementById('asrModelInp')) document.getElementById('asrModelInp').value = p.asr_model || '';
+      // 按服务商严格隔离状态条：切卡立刻清除旧平台残留的绿色延迟提示！
+      if (userClicked) {
+        var qb = document.getElementById('quotaBar');
+        var qt = document.getElementById('quotaText');
+        if (qb) qb.className = 'quota-bar ok';
+        if (qt) {
+          var isEnNow = !!(window.POYO_I18N && POYO_I18N.isEn());
+          var lblShow = isEnNow && window.POYO_I18N ? POYO_I18N.translatePhrase(p.label) : p.label;
+          qt.textContent = isEnNow
+            ? ('Switched to ' + lblShow + ' — paste API key and click Test or Save')
+            : ('已切换至「' + p.label + '」，粘贴 Key 后点「测试连接」或「保存并立即生效」');
+        }
+      }
+      renderSoulSlotBar();
+      refreshOrganStage();
+    }
+
+    document.querySelectorAll('#soulCardGrid .soul-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var soul = card.getAttribute('data-soul');
+        var defMap = { cn_all: 'siliconflow', cn_vision: 'dashscope', global_all: 'gemini', local_off: 'local_vl' };
+        applyDomesticPreset(defMap[soul] || 'siliconflow', true);
+      });
+    });
+    var dsTopBtn = document.getElementById('deepseekTextCardBtn');
+    if (dsTopBtn) dsTopBtn.addEventListener('click', function () { applyDomesticPreset('deepseek', true); });
+
+    var vSfBtn = document.getElementById('visionQuickSfBtn');
+    if (vSfBtn) vSfBtn.addEventListener('click', function () {
+      document.getElementById('visionModelInp').value = 'Qwen/Qwen2.5-VL-72B-Instruct';
+      refreshOrganStage();
+      showToast('已填入 Qwen2.5-VL 看屏视觉模型');
+    });
+    var asrSfBtn = document.getElementById('asrPresetSfBtn');
+    if (asrSfBtn) asrSfBtn.addEventListener('click', function () {
+      document.getElementById('asrModeSel').value = 'custom';
+      document.getElementById('asrUrlInp').value = 'https://api.siliconflow.cn/v1';
+      document.getElementById('asrModelInp').value = 'FunAudioLLM/SenseVoiceSmall';
+      refreshOrganStage();
+      showToast('已填入硅基流动免费 SenseVoiceSmall，填上 Key 点保存即可用 F9 语音！');
+    });
+
+    var keyInpEl = document.getElementById('apiKeyInp');
+    if (keyInpEl) {
+      keyInpEl.addEventListener('input', function () {
+        var v = keyInpEl.value.trim();
+        if (!v) return;
+        if (v.indexOf('AIza') === 0 && V11.activePreset !== 'gemini') {
+          applyDomesticPreset('gemini', true);
+          keyInpEl.value = v;
+        } else if (v.indexOf('sk-or-') === 0 && V11.activePreset !== 'openrouter') {
+          applyDomesticPreset('openrouter', true);
+          keyInpEl.value = v;
+        }
+      });
+    }
+
+    // 剪贴板钥匙被动检测（用户切回设置窗时温柔提示，绝不自动偷填或发网）
+    function checkClipboardKeyHint() {
+      callApi('clipboard_key_hint', []).then(function (r) {
+        var bn = document.getElementById('clipKeyBanner');
+        var tx = document.getElementById('clipKeyText');
+        if (!bn || !tx) return;
+        if (r && r.detected) {
+          tx.textContent = '✨ ' + (r.note || ('检测到剪贴板里的钥匙 (' + (r.masked || '') + ')，一键填入？'));
+          bn.classList.add('show');
+        } else {
+          bn.classList.remove('show');
+        }
+      }).catch(function () { });
+    }
+    window.addEventListener('focus', function () {
+      if (S.activeTab === 'brain' && V11.brainView === 'studio') checkClipboardKeyHint();
+    });
+    var ckFill = document.getElementById('clipKeyFillBtn');
+    if (ckFill) ckFill.addEventListener('click', function () {
+      callApi('clipboard_key_fill', []).then(function (r) {
+        if (r && r.ok && r.key) {
+          if (r.hint_provider === 'gemini') applyDomesticPreset('gemini', true);
+          else if (r.hint_provider === 'openrouter') applyDomesticPreset('openrouter', true);
+          else if (r.hint_provider === 'zhipu') applyDomesticPreset('zhipu', true);
+          var inp = document.getElementById('apiKeyInp');
+          if (inp) inp.value = r.key;
+          document.getElementById('clipKeyBanner').classList.remove('show');
+          showToast(tr('已安全填入钥匙，点「保存并立即生效」即可！', 'Key filled safely — click Save & Apply!'));
+        } else if (r && r.note) {
+          showToast(r.note);
+        }
+      }).catch(function (e) { showToast((e && e.message) || tr('读取剪贴板失败', 'Failed to read clipboard')); });
+    });
+    var ckDis = document.getElementById('clipKeyDismissBtn');
+    if (ckDis) ckDis.addEventListener('click', function () { document.getElementById('clipKeyBanner').classList.remove('show'); });
+
+    function onApiErr(e) {
+      showToast((e && e.message) || tr('操作失败，请稍后重试', 'Action failed, please retry'));
+    }
+
+    // 陪看最长时长 + 气泡位置 + 隐私防火墙 + 6色涂鸦语义 + 专注番茄钟
+    var wDurSel = document.getElementById('watchMaxDurSel');
+    if (wDurSel) wDurSel.addEventListener('change', function () {
+      callApi('settings_save', [{ watch_max_duration_s: Number(wDurSel.value || 7200) }]).then(function () {
+        showToast(tr('陪看最长时长已更新', 'Max watch duration updated'));
+      }).catch(onApiErr);
+    });
+    document.querySelectorAll('.js-bpos-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var m = btn.getAttribute('data-bpos') || 'smart';
+        document.querySelectorAll('.js-bpos-opt').forEach(function (b) { b.classList.toggle('primary', b.getAttribute('data-bpos') === m); });
+        callApi('settings_save', [{ bubble_pos_mode: m }]).then(function () {
+          showToast(m === 'corner' ? tr('气泡已设为固定右上角通知位', 'Bubble pinned to top-right corner') : tr('气泡已设为四向智能避让跟随悬浮球', 'Bubble set to smart 4-way avoid'));
+        }).catch(onApiErr);
+      });
+    });
+
+    function savePrivacyMask() {
+      var sw = document.getElementById('privacyMaskSwitch');
+      var sel = document.getElementById('privacyStyleSel');
+      var on = !!(sw && sw.classList.contains('on'));
+      var st = (sel && sel.value) || 'pixel';
+      callApi('settings_save', [{ privacy_mask: { enabled: on, style: st, mask_wechat_sidebar: true, mask_game_uid: true } }]).then(function () {
+        showToast(on ? tr('🛡️ 截屏隐私防火墙已开启', '🛡️ Screen privacy firewall enabled') : tr('截屏隐私防火墙已关闭', 'Screen privacy firewall disabled'));
+      }).catch(onApiErr);
+    }
+    var pmSw = document.getElementById('privacyMaskSwitch');
+    if (pmSw) pmSw.addEventListener('click', function () {
+      var on = !pmSw.classList.contains('on');
+      pmSw.classList.toggle('on', on); pmSw.setAttribute('aria-checked', String(on));
+      savePrivacyMask();
+    });
+    var pmSel = document.getElementById('privacyStyleSel');
+    if (pmSel) pmSel.addEventListener('change', savePrivacyMask);
+
+    var skSw = document.getElementById('sketchSemanticSwitch');
+    if (skSw) skSw.addEventListener('click', function () {
+      var on = !skSw.classList.contains('on');
+      skSw.classList.toggle('on', on); skSw.setAttribute('aria-checked', String(on));
+      callApi('settings_save', [{ sketch_semantic: on }]).then(function () {
+        showToast(on ? tr('🎨 6 色涂鸦即指令已开启', '🎨 6-Color sketch-to-action enabled') : tr('已切回普通涂鸦看屏模式', 'Switched to standard doodle vision'));
+      }).catch(onApiErr);
+    });
+
+    var focusRunning = false;
+    var lastFocusStatus = null;
+    function unwrapFocusStatus(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      if (typeof raw.active === 'undefined' && raw.status && typeof raw.status === 'object') return raw.status;
+      return raw;
+    }
+    function renderFocusBtn(rawSt) {
+      var st = unwrapFocusStatus(rawSt);
+      lastFocusStatus = st;
+      focusRunning = !!(st && st.active);
+      var btn = document.getElementById('focusToggleBtn');
+      var sub = document.getElementById('focusStatusSub');
+      if (btn) {
+        btn.textContent = focusRunning ? tr('结束专注', 'Stop Focus') : tr('开启专注', 'Start Focus');
+        btn.classList.toggle('danger', focusRunning);
+        btn.classList.toggle('primary', !focusRunning);
+      }
+      if (sub) {
+        if (focusRunning) {
+          var rem = Math.max(1, Math.ceil((st.remaining_s || 0) / 60));
+          sub.textContent = tr('🍅 专注守护中（剩余约 ' + rem + ' 分钟 · 0 Token 本地摸鱼检测）', '🍅 Focusing (~' + rem + ' min left · 0-Token local distraction guard)');
+        } else {
+          sub.textContent = tr('纯本地进程守护：专注期偷刷 B站/抖音超 2 分钟软萌提醒（0 Token 消耗）', 'Local process guard: gentle 0-Token nudge if distracted on Bilibili/TikTok >2 min');
+        }
+      }
+    }
+    var focusBtn = document.getElementById('focusToggleBtn');
+    if (focusBtn) focusBtn.addEventListener('click', function () {
+      callApi(focusRunning ? 'focus_stop' : 'focus_start', focusRunning ? [] : [25]).then(function (r) {
+        if (r && r.status) renderFocusBtn(r.status);
+        showToast(focusRunning ? tr('🍅 25 分钟专注番茄钟已启动', '🍅 25-min Focus Pomodoro started') : tr('专注番茄钟已结束', 'Focus Pomodoro stopped'));
+      }).catch(onApiErr);
+    });
+
+    var expPostBtn = document.getElementById('exportPostcardBtn');
+    if (expPostBtn) expPostBtn.addEventListener('click', function () {
+      callApi('weekly_postcard_export', []).then(function (r) { showToast((r && r.note) || tr('已导出本周桌伴明信片到桌面', 'Weekly postcard exported to Desktop')); }).catch(onApiErr);
+    });
+
+    function syncCloudRows() {
+      var m = (document.getElementById('cloudModeSel') && document.getElementById('cloudModeSel').value) || 'off';
+      var lr = document.getElementById('cloudLocalRow');
+      var dr = document.getElementById('cloudDavRow');
+      if (lr) lr.style.display = m === 'local_folder' ? 'flex' : 'none';
+      if (dr) dr.style.display = m === 'webdav' ? 'flex' : 'none';
+    }
+    var cmSel = document.getElementById('cloudModeSel');
+    if (cmSel) cmSel.addEventListener('change', syncCloudRows);
+    var cImgSw = document.getElementById('cloudImgSwitch');
+    if (cImgSw) cImgSw.addEventListener('click', function () {
+      var on = !cImgSw.classList.contains('on');
+      cImgSw.classList.toggle('on', on);
+      cImgSw.setAttribute('aria-checked', String(on));
+    });
+    var pickBtn = document.getElementById('cloudPickFolderBtn');
+    if (pickBtn) pickBtn.addEventListener('click', function () {
+      callApi('cloud_sync_pick_folder', []).then(function (r) {
+        if (r && r.ok && r.folder) {
+          document.getElementById('cloudFolderInp').value = r.folder;
+          showToast('已选目录：' + r.folder);
+        }
+      }).catch(function () { });
+    });
+    var openCloudBtn = document.getElementById('cloudOpenFolderBtn');
+    if (openCloudBtn) openCloudBtn.addEventListener('click', function () {
+      callApi('cloud_sync_open_folder', []).then(function (r) {
+        showToast((r && r.note) || '已打开云存档目录');
+      }).catch(function () { });
+    });
+    function saveCloudConfig(thenSync) {
+      var payload = {
+        cloud_sync: {
+          mode: (document.getElementById('cloudModeSel') && document.getElementById('cloudModeSel').value) || 'off',
+          local_folder: (document.getElementById('cloudFolderInp') && document.getElementById('cloudFolderInp').value.trim()) || '',
+          webdav_url: (document.getElementById('cloudDavUrlInp') && document.getElementById('cloudDavUrlInp').value.trim()) || '',
+          webdav_user: (document.getElementById('cloudDavUserInp') && document.getElementById('cloudDavUserInp').value.trim()) || '',
+          webdav_pass: (document.getElementById('cloudDavPassInp') && document.getElementById('cloudDavPassInp').value.trim()) || '',
+          sync_journal_images: !!(cImgSw && cImgSw.classList.contains('on'))
+        }
+      };
+      return callApi('settings_save', [payload]).then(function () {
+        if (document.getElementById('cloudDavPassInp')) document.getElementById('cloudDavPassInp').value = '';
+        if (thenSync) {
+          document.getElementById('cloudStatusTxt').textContent = '正在同步云存档…';
+          return callApi('cloud_sync_now', []).then(function (sr) {
+            document.getElementById('cloudStatusTxt').textContent = (sr && sr.note) || '同步完成';
+            showToast((sr && sr.note) || '云存档同步完成');
+            loadTopics();
+            loadJournals();
+          });
+        }
+        showToast('云存档配置已保存');
+      }).catch(function (e) { showToast(e.message || '保存失败'); });
+    }
+    var saveCloudBtn = document.getElementById('saveCloudBtn');
+    if (saveCloudBtn) saveCloudBtn.addEventListener('click', function () { saveCloudConfig(false); });
+    var syncNowBtn = document.getElementById('cloudSyncNowBtn');
+    if (syncNowBtn) syncNowBtn.addEventListener('click', function () { saveCloudConfig(true); });
+
+    window.__v11RenderDecoupled = function (st) {
+      if (!st) return;
+      var pid = inferActivePreset(st);
+      V11.activePreset = pid;
+      V11.activeSoul = SOUL_MAP[pid] || 'global_all';
+      var asr = st.asr || {};
+      if (document.getElementById('asrModeSel')) document.getElementById('asrModeSel').value = asr.mode || 'auto';
+      if (document.getElementById('asrUrlInp')) document.getElementById('asrUrlInp').value = asr.base_url || '';
+      if (document.getElementById('asrModelInp')) document.getElementById('asrModelInp').value = asr.model || '';
+      if (document.getElementById('asrKeyInp')) {
+        document.getElementById('asrKeyInp').placeholder = asr.key_configured ? '已安全保存（留空不改）' : '留空不改或复用同平台主密钥';
+      }
+      var v = st.voice || {};
+      if (document.getElementById('ttsModeSel')) document.getElementById('ttsModeSel').value = v.tts_mode || 'edge';
+      if (document.getElementById('ttsUrlInp')) document.getElementById('ttsUrlInp').value = v.tts_base_url || '';
+      if (document.getElementById('ttsModelInp')) document.getElementById('ttsModelInp').value = v.tts_model || '';
+      if (document.getElementById('ttsVoiceInp')) document.getElementById('ttsVoiceInp').value = v.tts_voice || '';
+      if (wDurSel && st.watch && st.watch.max_duration_s !== undefined) {
+        wDurSel.value = String(st.watch.max_duration_s);
+      }
+      var bpm = st.bubble_pos_mode || 'smart';
+      document.querySelectorAll('.js-bpos-opt').forEach(function (b) { b.classList.toggle('primary', b.getAttribute('data-bpos') === bpm); });
+      if (st.privacy_mask) {
+        if (pmSw) { pmSw.classList.toggle('on', !!st.privacy_mask.enabled); pmSw.setAttribute('aria-checked', String(!!st.privacy_mask.enabled)); }
+        if (pmSel && st.privacy_mask.style) pmSel.value = st.privacy_mask.style;
+      }
+      if (skSw && st.sketch_semantic !== undefined) {
+        skSw.classList.toggle('on', !!st.sketch_semantic); skSw.setAttribute('aria-checked', String(!!st.sketch_semantic));
+      }
+      if (st.focus_status) renderFocusBtn(st.focus_status);
+      if (st.sop_cards) { V11.sopCards = st.sop_cards; V11.activeSopId = st.active_sop_card_id || ''; }
+      if (st.journal_prefs && typeof renderJournalPrefsUI === 'function') renderJournalPrefsUI(st.journal_prefs);
+      if (typeof renderMemoryModeUI === 'function') renderMemoryModeUI(st.memory_mode || 'enabled');
+      if (typeof renderControlModeUI === 'function') renderControlModeUI(st.control_mode || 'hybrid_fast');
+      var cs = st.cloud_sync || {};
+      if (document.getElementById('cloudModeSel')) document.getElementById('cloudModeSel').value = cs.mode || 'off';
+      if (document.getElementById('cloudFolderInp')) document.getElementById('cloudFolderInp').value = cs.local_folder || '';
+      if (document.getElementById('cloudDavUrlInp')) document.getElementById('cloudDavUrlInp').value = cs.webdav_url || '';
+      if (document.getElementById('cloudDavUserInp')) document.getElementById('cloudDavUserInp').value = cs.webdav_user || '';
+      if (cImgSw) {
+        var on = cs.sync_journal_images !== false;
+        cImgSw.classList.toggle('on', on);
+        cImgSw.setAttribute('aria-checked', String(on));
+      }
+      if (document.getElementById('cloudStatusTxt') && cs.status) {
+        var stxt = (cs.status.note || '云存档未开启') + (cs.status.last_sync_at ? (' · ' + cs.status.last_sync_at) : '');
+        document.getElementById('cloudStatusTxt').textContent = stxt;
+      }
+      syncCloudRows();
+      renderSoulSlotBar();
+      refreshOrganStage();
+      renderPreviewBall();
+      if (!V11.userPickedView) {
+        var hasKey = !!(st.active_summary && st.active_summary.key_configured);
+        setBrainView(hasKey ? 'daily' : 'studio', false);
+      }
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.body);
+    };
+
+    // ---- CRUD-M 分主题长期记忆 UI（支持编辑 / 跨主题移动 / 置顶 / 删除 / 一键智能分拣） ----
+    function renderTopicsUI() {
+      var bar = document.getElementById('topicTabsBar');
+      var listEl = document.getElementById('memList');
+      if (!bar || !listEl) return;
+      var topics = V11.topics || [];
+      if (!topics.length) return;
+      var cur = topics.find(function (t) { return t.id === V11.curTopicId; }) || topics[0];
+      V11.curTopicId = cur.id;
+      var totalCnt = topics.reduce(function (acc, t) { return acc + (t.count || 0); }, 0);
+      document.querySelectorAll('.js-mem-cnt').forEach(function (el) { el.textContent = String(totalCnt); });
+
+      bar.innerHTML = '';
+      topics.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'topic-tab' + (t.id === cur.id ? ' active' : '');
+        b.textContent = (t.icon || '📌') + ' ' + t.name + ' (' + (t.count || 0) + ')' + (t.pinned && !t.always_on ? ' 📌' : '') + (t.enabled === false ? ' [停]' : '');
+        b.addEventListener('click', function () {
+          V11.curTopicId = t.id;
+          V11.pendingCompress = null;
+          V11.editingIdx = -1;
+          renderTopicsUI();
+        });
+        bar.appendChild(b);
+      });
+
+      var isGlobal = !!cur.always_on || cur.id === 'global';
+      var desc = document.getElementById('topicMetaDesc');
+      if (desc) {
+        desc.textContent = isGlobal
+          ? '全局偏好每次对话必带（建议把公文/游戏词典点「一键智能分拣」或「移至」归到对应主题更省 Token）'
+          : ('当前主题：' + cur.name + '（按前台软件/关键词自动挂载' + (cur.pinned ? ' · 已钉选常驻' : '') + (cur.enabled === false ? ' · 已停用' : '') + '）');
+      }
+      var pinBtn = document.getElementById('topicPinBtn');
+      var togBtn = document.getElementById('topicToggleBtn');
+      var delBtn = document.getElementById('topicDelBtn');
+      if (pinBtn) { pinBtn.style.display = isGlobal ? 'none' : 'inline-flex'; pinBtn.textContent = cur.pinned ? '取消钉选' : '📌 钉选常驻'; }
+      if (togBtn) { togBtn.style.display = isGlobal ? 'none' : 'inline-flex'; togBtn.textContent = cur.enabled === false ? '已停用' : '启用中'; }
+      if (delBtn) { delBtn.style.display = isGlobal ? 'none' : 'inline-flex'; }
+
+      var cb = document.getElementById('compressBanner');
+      var cpb = document.getElementById('compressPreviewBox');
+      if (cb) cb.classList.toggle('show', !!cur.needs_compress);
+      if (cpb) {
+        if (V11.pendingCompress && V11.pendingCompress.topic_id === cur.id) {
+          cpb.style.display = 'block';
+          cpb.innerHTML = '';
+          var sumDiv = document.createElement('div');
+          var beforeN = Number(V11.pendingCompress.before_count || 0);
+          var afterN = Number(V11.pendingCompress.after_count || 0);
+          var pinN = (V11.pendingCompress.pinned_kept || []).length;
+          sumDiv.textContent = tr(
+            '合并后：' + beforeN + ' 条 → ' + afterN + ' 条（' + pinN + ' 条置顶原样保留）',
+            'After merge: ' + beforeN + ' → ' + afterN + ' items (' + pinN + ' pinned kept as-is)'
+          );
+          var actDiv = document.createElement('div');
+          actDiv.style.cssText = 'margin-top:6px;display:flex;gap:6px;';
+          var apBtn = document.createElement('button');
+          apBtn.className = 'btn sm primary'; apBtn.id = 'applyCompressBtn'; apBtn.type = 'button'; apBtn.textContent = tr('确认合并落盘', 'Apply Merge');
+          apBtn.addEventListener('click', function () {
+            callApi('topic_compress_apply', [cur.id, V11.pendingCompress.merged_normal || []]).then(function (r) {
+              V11.pendingCompress = null;
+              if (r && r.topics) V11.topics = r.topics;
+              renderTopicsUI();
+              showToast((r && r.note) || tr('合并完成', 'Merge complete'));
+            }).catch(onApiErr);
+          });
+          var cnBtn = document.createElement('button');
+          cnBtn.className = 'btn sm'; cnBtn.id = 'cancelCompressBtn'; cnBtn.type = 'button'; cnBtn.textContent = tr('取消', 'Cancel');
+          cnBtn.addEventListener('click', function () { V11.pendingCompress = null; renderTopicsUI(); });
+          actDiv.appendChild(apBtn); actDiv.appendChild(cnBtn);
+          cpb.appendChild(sumDiv); cpb.appendChild(actDiv);
+        } else {
+          cpb.style.display = 'none';
+          cpb.innerHTML = '';
+        }
+      }
+
+      listEl.innerHTML = '';
+      var qFilter = (S.memQuery || '').trim().toLowerCase();
+      var rawItems = cur.items || [];
+      var shown = [];
+      rawItems.forEach(function (it, realIdx) {
+        if (!qFilter || String(it.text || '').toLowerCase().indexOf(qFilter) >= 0) {
+          shown.push({ item: it, idx: realIdx });
+        }
+      });
+      var privTxt = document.getElementById('memPrivacyTxt');
+      var revBtn = document.getElementById('memRevealToggleBtn');
+      var isRevealed = !!(V11.memRevealed || qFilter);
+      var curNameEn = (window.POYO_I18N && POYO_I18N.translatePhrase(cur.name || '')) || (cur.name || '');
+      listEl.style.display = isRevealed ? '' : 'none';
+      if (privTxt) {
+        privTxt.textContent = isRevealed
+          ? tr('🔓 当前已展开「' + cur.name + '」（共 ' + shown.length + ' 条），用完可随时收起防旁人窥屏', '🔓 Showing "' + curNameEn + '" (' + shown.length + ' items) — fold anytime for privacy')
+          : tr('🔒 隐私保护：「' + cur.name + '」共 ' + rawItems.length + ' 条记忆已隐藏，点右侧按钮展开查看/编辑', '🔒 Privacy lock: "' + curNameEn + '" (' + rawItems.length + ' memories hidden) — click to reveal/edit');
+      }
+      if (revBtn) {
+        revBtn.textContent = isRevealed ? tr('🙈 收起隐私记忆', '🙈 Hide Memories') : tr('👁️ 展开查看记忆', '👁️ Reveal Memories');
+      }
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.getElementById('personalMemSection') || document.body);
+      if (!isRevealed) return;
+      if (!shown.length) {
+        var empty = document.createElement('div');
+        empty.className = 'card-sub';
+        empty.textContent = qFilter
+          ? tr('当前主题下没有匹配的记忆条目', 'No matching memory items in this topic')
+          : tr('「' + cur.name + '」里还没有记忆哦，在上方输入一条或从其他主题移过来吧～', 'No memory items in "' + curNameEn + '" yet — add one above or move one here.');
+        listEl.appendChild(empty);
+        return;
+      }
+      shown.forEach(function (pair) {
+        var it = pair.item, idx = pair.idx;
+        var card = document.createElement('div');
+        card.className = 'mem-card-v11' + (it.pinned ? ' is-pinned' : '');
+
+        if (V11.editingIdx === idx) {
+          var ta = document.createElement('textarea');
+          ta.className = 'inp';
+          ta.style.height = 'auto';
+          ta.style.padding = '8px 10px';
+          ta.rows = Math.min(6, Math.max(2, Math.ceil((it.text || '').length / 36)));
+          ta.value = it.text || '';
+          var eBar = document.createElement('div');
+          eBar.className = 'btn-row';
+          var okB = document.createElement('button');
+          okB.className = 'btn sm primary'; okB.type = 'button'; okB.textContent = tr('保存修改', 'Save');
+          okB.addEventListener('click', function () {
+            var nv = ta.value.trim();
+            if (!nv) return;
+            callApi('topic_update_item', [cur.id, idx, nv, null]).then(function (r) {
+              V11.editingIdx = -1;
+              if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); showToast(tr('记忆内容已更新', 'Memory updated')); }
+              else if (r && r.note) showToast(r.note);
+            }).catch(onApiErr);
+          });
+          var caB = document.createElement('button');
+          caB.className = 'btn sm'; caB.type = 'button'; caB.textContent = tr('取消', 'Cancel');
+          caB.addEventListener('click', function () { V11.editingIdx = -1; renderTopicsUI(); });
+          eBar.appendChild(okB); eBar.appendChild(caB);
+          card.appendChild(ta); card.appendChild(eBar);
+          listEl.appendChild(card);
+          return;
+        }
+
+        var isLong = (it.text || '').length > 110;
+        var txt = document.createElement('div');
+        txt.className = 'mem-card-txt' + (isLong ? ' clamped' : '');
+        txt.setAttribute('data-no-i18n', '1');
+        txt.textContent = (it.pinned ? '📌 ' : '') + it.text;
+        if (isLong) {
+          txt.style.cursor = 'pointer';
+          txt.title = tr('点击展开/收起全文', 'Click to expand/collapse');
+          txt.addEventListener('click', function () { txt.classList.toggle('clamped'); });
+        }
+        card.appendChild(txt);
+
+        var barRow = document.createElement('div');
+        barRow.className = 'mem-card-bar';
+        var dtLbl = document.createElement('span');
+        dtLbl.className = 'card-sub';
+        dtLbl.textContent = (it.date || '') + (isLong ? tr(' · 点文字展开全文', ' · Click to expand') : '');
+        barRow.appendChild(dtLbl);
+
+        var acts = document.createElement('div');
+        acts.className = 'mem-card-acts';
+
+        var editBtn = document.createElement('button');
+        editBtn.className = 'btn sm'; editBtn.type = 'button'; editBtn.textContent = tr('✏️ 编辑', '✏️ Edit');
+        editBtn.addEventListener('click', function () { V11.editingIdx = idx; renderTopicsUI(); });
+        acts.appendChild(editBtn);
+
+        if (topics.length > 1) {
+          var mvSel = document.createElement('select');
+          mvSel.className = 'mem-move-sel';
+          var opt0 = document.createElement('option');
+          opt0.value = ''; opt0.textContent = tr('📁 移至主题 ▾', '📁 Move to ▾');
+          mvSel.appendChild(opt0);
+          topics.forEach(function (t2) {
+            if (t2.id === cur.id) return;
+            var op = document.createElement('option');
+            op.value = t2.id; op.textContent = (t2.icon || '') + ' ' + t2.name;
+            mvSel.appendChild(op);
+          });
+          mvSel.addEventListener('change', function () {
+            var dst = mvSel.value;
+            if (!dst) return;
+            callApi('topic_move_item', [cur.id, idx, dst]).then(function (r) {
+              if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); showToast((r && r.note) || tr('已移动', 'Moved')); }
+              else if (r && r.note) showToast(r.note);
+            }).catch(onApiErr);
+          });
+          acts.appendChild(mvSel);
+        }
+
+        var pBtn = document.createElement('button');
+        pBtn.className = 'btn sm' + (it.pinned ? ' primary' : '');
+        pBtn.type = 'button'; pBtn.textContent = it.pinned ? tr('已置顶', 'Pinned') : tr('置顶', 'Pin');
+        pBtn.addEventListener('click', function () {
+          callApi('topic_update_item', [cur.id, idx, null, !it.pinned]).then(function (r) {
+            if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); }
+          }).catch(onApiErr);
+        });
+        acts.appendChild(pBtn);
+
+        var dBtn = document.createElement('button');
+        dBtn.className = 'btn sm danger'; dBtn.type = 'button'; dBtn.textContent = tr('删除', 'Delete');
+        dBtn.addEventListener('click', function () {
+          callApi('topic_delete_item', [cur.id, idx]).then(function (r) {
+            if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); showToast(tr('已删除', 'Deleted')); }
+          }).catch(onApiErr);
+        });
+        acts.appendChild(dBtn);
+        barRow.appendChild(acts);
+        card.appendChild(barRow);
+        listEl.appendChild(card);
+      });
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(listEl.parentElement || document.body);
+    }
+
+    function loadTopics() {
+      callApi('topics_list', []).then(function (r) {
+        if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); updateMemSearchStat(); }
+      }).catch(function () { });
+    }
+    function submitTopicMemAdd() {
+      var inp = document.getElementById('memAddInp');
+      var v = (inp && inp.value || '').trim();
+      if (!v) return;
+      callApi('topic_add_item', [V11.curTopicId, v, false]).then(function (r) {
+        if (inp) inp.value = '';
+        if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); updateMemSearchStat(); }
+        showToast((r && r.note) || tr('已记住', 'Saved'));
+      }).catch(onApiErr);
+    }
+    window.__v11RenderTopics = renderTopicsUI;
+    window.__v11LoadTopics = loadTopics;
+    window.__v11SubmitMemAdd = submitTopicMemAdd;
+    window.__v11CountMemMatches = function (q) {
+      var total = 0;
+      (V11.topics || []).forEach(function (t) {
+        (t.items || []).forEach(function (it) {
+          if (String(it.text || '').toLowerCase().indexOf(q) >= 0) total++;
+        });
+      });
+      return total;
+    };
+    var curMemMode = 'enabled';
+    V11.memRevealed = false;
+    V11.sopCards = V11.sopCards || [];
+    V11.activeSopId = V11.activeSopId || '';
+
+    var revToggleBtn = document.getElementById('memRevealToggleBtn');
+    if (revToggleBtn) revToggleBtn.addEventListener('click', function () {
+      V11.memRevealed = !V11.memRevealed;
+      renderTopicsUI();
+    });
+
+    function renderSopCardsUI() {
+      var chipsBox = document.getElementById('sopCardChips');
+      var nmInp = document.getElementById('sopCardNameInp');
+      var prInp = document.getElementById('sopCardPromptInp');
+      var delBtn = document.getElementById('sopDelCardBtn');
+      if (!chipsBox) return;
+      var list = V11.sopCards || [];
+      chipsBox.innerHTML = '';
+      var activeCard = null;
+      list.forEach(function (c) {
+        if (c.id === V11.activeSopId) activeCard = c;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn sm' + (c.id === V11.activeSopId ? ' primary' : '');
+        btn.setAttribute('data-no-i18n', '1');
+        btn.textContent = c.name || c.id;
+        btn.addEventListener('click', function () {
+          V11.activeSopId = c.id;
+          renderSopCardsUI();
+          callApi('sop_card_select', [c.id]).then(function (r) {
+            if (r && r.cards) { V11.sopCards = r.cards; V11.activeSopId = r.active_id || c.id; renderSopCardsUI(); }
+            showToast((r && r.note) || tr('已切换工作角色卡', 'Role card selected'));
+          }).catch(onApiErr);
+        });
+        chipsBox.appendChild(btn);
+      });
+      if (!activeCard && list.length) { activeCard = list[0]; V11.activeSopId = activeCard.id; }
+      if (nmInp) nmInp.value = activeCard ? (activeCard.name || '') : '';
+      if (prInp) prInp.value = activeCard ? (activeCard.prompt || '') : '';
+      if (delBtn) delBtn.style.display = (list.length > 1) ? '' : 'none';
+    }
+
+    var sopNewBtn = document.getElementById('sopNewCardBtn');
+    if (sopNewBtn) sopNewBtn.addEventListener('click', function () {
+      poyoDialog({
+        title: '新建工作角色 / SOP 话术卡',
+        titleEn: 'New Work Role / SOP Card',
+        placeholder: '例如：工厂招聘标准话术 / 客服回复规范',
+        placeholderEn: 'e.g., HR Recruiting SOP / Support Script',
+        okText: '创建',
+        okEn: 'Create'
+      }).then(function (nm) {
+        if (!nm || !nm.trim()) return;
+        var defPrompt = tr(
+          '严格按以下工作规则执行（不带个人记忆）：请在这里填写你的标准话术、禁区与回复格式要求。',
+          'Follow these work rules strictly (zero personal memory): enter your standard script, boundaries, and output format here.'
+        );
+        callApi('sop_card_save', ['', nm.trim(), defPrompt]).then(function (r) {
+          if (r && r.ok && r.cards) {
+            V11.sopCards = r.cards; V11.activeSopId = r.active_id || '';
+            renderSopCardsUI();
+            showToast(r.note || tr('已新建工作角色卡', 'Role card created'));
+          } else if (r && r.note) showToast(r.note);
+        }).catch(onApiErr);
+      });
+    });
+    var sopSaveBtn = document.getElementById('sopSaveCardBtn');
+    if (sopSaveBtn) sopSaveBtn.addEventListener('click', function () {
+      var nm = (document.getElementById('sopCardNameInp') || {}).value || '';
+      var pr = (document.getElementById('sopCardPromptInp') || {}).value || '';
+      if (!nm.trim() || !pr.trim()) { showToast(tr('角色卡名称和规则内容不能为空', 'Name and rule prompt are required')); return; }
+      callApi('sop_card_save', [V11.activeSopId || '', nm.trim(), pr.trim()]).then(function (r) {
+        if (r && r.ok && r.cards) {
+          V11.sopCards = r.cards; V11.activeSopId = r.active_id || '';
+          renderSopCardsUI();
+          showToast(r.note || tr('工作角色卡已保存并生效', 'Role card saved & applied'));
+        } else if (r && r.note) showToast(r.note);
+      }).catch(onApiErr);
+    });
+    var sopDelBtn = document.getElementById('sopDelCardBtn');
+    if (sopDelBtn) sopDelBtn.addEventListener('click', function () {
+      if (!V11.activeSopId) return;
+      callApi('sop_card_delete', [V11.activeSopId]).then(function (r) {
+        if (r && r.ok && r.cards) {
+          V11.sopCards = r.cards; V11.activeSopId = r.active_id || '';
+          renderSopCardsUI();
+          showToast(r.note || tr('已删除角色卡', 'Role card deleted'));
+        } else if (r && r.note) showToast(r.note);
+      }).catch(onApiErr);
+    });
+
+    function renderJournalPrefsUI(prefs) {
+      if (!prefs) return;
+      V11.journalPrefs = prefs;
+      var txt = document.getElementById('journalSaveDirTxt');
+      if (txt) {
+        var dirShown = prefs.export_dir || tr('桌面\\POYO手帐本', 'Desktop\\POYO_Journals');
+        txt.textContent = tr('保存位置：', 'Save folder: ') + dirShown + tr('（陪看退出自动归档，永不覆盖）', ' (auto-archived on watch exit, never overwritten)');
+      }
+      var sel = document.getElementById('postcardAutoSel');
+      if (sel) {
+        if (!prefs.postcard_auto) sel.value = 'off';
+        else if (prefs.postcard_weekday === 4) sel.value = 'fri18';
+        else if (prefs.postcard_weekday === 5) sel.value = 'sat21';
+        else sel.value = 'sun21';
+      }
+    }
+    var jPickBtn = document.getElementById('journalPickDirBtn');
+    if (jPickBtn) jPickBtn.addEventListener('click', function () {
+      callApi('journal_pick_export_dir', []).then(function (r) {
+        if (r && r.journal_prefs) renderJournalPrefsUI(r.journal_prefs);
+        if (r && r.note) showToast(r.note);
+      }).catch(onApiErr);
+    });
+    var jOpenBtn = document.getElementById('journalOpenDirBtn');
+    if (jOpenBtn) jOpenBtn.addEventListener('click', function () {
+      callApi('journal_open_export_dir', []).then(function (r) {
+        if (r && !r.ok && r.note) showToast(r.note);
+      }).catch(onApiErr);
+    });
+    var pcAutoSel = document.getElementById('postcardAutoSel');
+    if (pcAutoSel) pcAutoSel.addEventListener('change', function () {
+      var v = pcAutoSel.value;
+      var payload = v === 'off'
+        ? { postcard_auto: false }
+        : (v === 'fri18' ? { postcard_auto: true, postcard_weekday: 4, postcard_hour: 18 }
+          : (v === 'sat21' ? { postcard_auto: true, postcard_weekday: 5, postcard_hour: 21 }
+            : { postcard_auto: true, postcard_weekday: 6, postcard_hour: 21 }));
+      callApi('journal_prefs_save', [payload]).then(function (r) {
+        if (r && r.journal_prefs) renderJournalPrefsUI(r.journal_prefs);
+        showToast((r && r.note) || tr('明信片自动导出时间已保存', 'Auto-postcard schedule saved'));
+      }).catch(onApiErr);
+    });
+
+    function renderMemoryModeUI(mode) {
+      curMemMode = (mode === 'pure_sop') ? 'pure_sop' : 'enabled';
+      document.querySelectorAll('.js-mmode-opt').forEach(function (b) {
+        b.classList.toggle('primary', b.getAttribute('data-mmode') === curMemMode);
+      });
+      var sopPanel = document.getElementById('sopCardsPanel');
+      var memSec = document.getElementById('personalMemSection');
+      if (sopPanel) sopPanel.style.display = (curMemMode === 'pure_sop') ? 'flex' : 'none';
+      if (memSec) memSec.style.display = (curMemMode === 'pure_sop') ? 'none' : '';
+      if (curMemMode === 'pure_sop') renderSopCardsUI();
+      var hint = document.getElementById('memModeHint');
+      if (hint) {
+        hint.textContent = curMemMode === 'pure_sop'
+          ? tr('已彻底隔离全部历史记忆并锁定写入，请在下方选择或编辑工作角色卡', 'All personal memories isolated & write-locked — pick or edit a work role card below')
+          : tr('正常启用分主题记忆，越陪越懂你', 'Topic memories active — POYO adapts to your habits');
+      }
+    }
+    document.querySelectorAll('.js-mmode-opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-mmode') || 'enabled';
+        renderMemoryModeUI(m);
+        callApi('set_memory_mode', [m]).then(function (r) {
+          if (r && r.memory_mode) renderMemoryModeUI(r.memory_mode);
+          showToast((r && r.note) || tr('记忆模式已切换', 'Memory mode updated'));
+        }).catch(onApiErr);
+      });
+    });
+
+    var curCtrlMode = 'hybrid_fast';
+    function renderControlModeUI(mode) {
+      curCtrlMode = (mode === 'pure_vision') ? 'pure_vision' : 'hybrid_fast';
+      document.querySelectorAll('.js-cmode-opt').forEach(function (b) {
+        b.classList.toggle('primary', b.getAttribute('data-cmode') === curCtrlMode);
+      });
+      var hint = document.getElementById('ctrlModeHint');
+      if (hint) {
+        hint.textContent = curCtrlMode === 'pure_vision'
+          ? tr('纯视觉模拟模式：彻底关闭 UIA 控件树探测与注册表直开，全程看屏视觉坐标＋自然轨迹鼠标点击', 'Pure Vision mode: zero UIA tree probing & zero registry launch — screen vision + smooth eased mouse clicks only')
+          : tr('极速混合模式：安全软件走毫秒秒开＋UIA 精准定位，高敏通讯与游戏自动静默零 UIA 探测', 'Hybrid Fast mode: instant launch + UIA precision on safe apps; sensitive IM & games stay zero-UIA');
+      }
+    }
+    document.querySelectorAll('.js-cmode-opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-cmode') || 'hybrid_fast';
+        renderControlModeUI(m);
+        callApi('set_control_mode', [m]).then(function (r) {
+          if (r && r.control_mode) renderControlModeUI(r.control_mode);
+          showToast((r && r.note) || tr('操控引擎已切换', 'Control mode updated'));
+        }).catch(onApiErr);
+      });
+    });
+
+    window.__v11RefreshLang = function () {
+      renderSoulSlotBar();
+      refreshOrganStage();
+      renderTopicsUI();
+      renderJournalsUI();
+      if (V11.journalPrefs) renderJournalPrefsUI(V11.journalPrefs);
+      renderMemoryModeUI(curMemMode);
+      renderControlModeUI(curCtrlMode);
+      if (lastFocusStatus) renderFocusBtn(lastFocusStatus);
+      else renderFocusBtn({ active: false });
+    };
+
+    var autoSortBtn = document.getElementById('autoSortMemBtn');
+    if (autoSortBtn) autoSortBtn.addEventListener('click', function () {
+      callApi('topic_auto_sort', []).then(function (r) {
+        if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); updateMemSearchStat(); }
+        showToast((r && r.note) || tr('智能分拣完成', 'Auto-sort complete'));
+      }).catch(onApiErr);
+    });
+    var ntBtn = document.getElementById('newTopicBtn');
+    if (ntBtn) ntBtn.addEventListener('click', function () {
+      poyoDialog({
+        title: '输入新记忆主题名',
+        titleEn: 'New Memory Topic Name',
+        placeholder: '例如：学习笔记 / 写小说 / 穿搭',
+        placeholderEn: 'e.g., Study Notes / Writing / Travel',
+        okText: '创建',
+        okEn: 'Create'
+      }).then(function (nm) {
+        if (!nm || !nm.trim()) return;
+        callApi('topic_create', [nm.trim(), '📌', [nm.trim()]]).then(function (r) {
+          if (r && r.ok && r.topics) {
+            V11.topics = r.topics;
+            if (r.topic) V11.curTopicId = r.topic.id;
+            renderTopicsUI();
+            showToast(tr('已新建记忆主题「' + nm.trim() + '」', 'Created topic: ' + nm.trim()));
+          } else if (r && r.note) {
+            showToast(r.note);
+          }
+        }).catch(onApiErr);
+      });
+    });
+    if (document.getElementById('topicPinBtn')) document.getElementById('topicPinBtn').addEventListener('click', function () {
+      var cur = (V11.topics || []).find(function (t) { return t.id === V11.curTopicId; });
+      if (!cur) return;
+      callApi('topic_update', [cur.id, null, !cur.pinned]).then(function (r) { if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); } }).catch(onApiErr);
+    });
+    if (document.getElementById('topicToggleBtn')) document.getElementById('topicToggleBtn').addEventListener('click', function () {
+      var cur = (V11.topics || []).find(function (t) { return t.id === V11.curTopicId; });
+      if (!cur) return;
+      callApi('topic_update', [cur.id, cur.enabled === false]).then(function (r) { if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); } }).catch(onApiErr);
+    });
+    if (document.getElementById('topicDelBtn')) document.getElementById('topicDelBtn').addEventListener('click', function () {
+      var cur = (V11.topics || []).find(function (t) { return t.id === V11.curTopicId; });
+      if (!cur) return;
+      poyoDialog({
+        title: '确认删除记忆主题「' + cur.name + '」及其条目？',
+        titleEn: 'Delete topic "' + cur.name + '" and all its items?',
+        confirmOnly: true,
+        danger: true,
+        okText: '删除',
+        okEn: 'Delete'
+      }).then(function (yes) {
+        if (!yes) return;
+        callApi('topic_delete', [cur.id]).then(function (r) {
+          if (r && r.topics) { V11.topics = r.topics; V11.curTopicId = 'global'; renderTopicsUI(); updateMemSearchStat(); showToast(tr('已删除主题', 'Topic deleted')); }
+          else if (r && r.note) showToast(r.note);
+        }).catch(onApiErr);
+      });
+    });
+    if (document.getElementById('compressPreviewBtn')) document.getElementById('compressPreviewBtn').addEventListener('click', function () {
+      showToast(tr('正在生成合并预览…', 'Generating merge preview…'));
+      callApi('topic_compress_preview', [V11.curTopicId]).then(function (r) {
+        if (r && r.ok) { V11.pendingCompress = r; renderTopicsUI(); }
+        else showToast((r && r.note) || tr('暂无需合并', 'No merge needed yet'));
+      }).catch(onApiErr);
+    });
+    var oldMemAddBtn = document.getElementById('memAddBtn');
+    if (oldMemAddBtn) {
+      var cloneBtn = oldMemAddBtn.cloneNode(true);
+      oldMemAddBtn.parentNode.replaceChild(cloneBtn, oldMemAddBtn);
+      cloneBtn.addEventListener('click', submitTopicMemAdd);
+    }
+
+    // ---- 6 套皮肤联动陪看手帐本 UI（含编辑标题 + 模板切换 + 长图 / 小红书 3:4 套图双导出） ----
+    var J_TPLS = [
+      ['auto', '🎨 跟随当前皮肤（推荐）'],
+      ['a1', '🌿 奶油薄荷活页（薄荷小岛）'],
+      ['b1', '👾 像素掌机存档（复古像素）'],
+      ['b2', '📒 复古牛皮手帐（活页手帐）'],
+      ['b3', '🔮 水晶马卡龙（水晶扭蛋）'],
+      ['c1', '🎬 暗夜胶片票根（极光玻璃）'],
+      ['d1', '🎨 波普杂志拼贴（波普贴布）']
+    ];
+    function renderJournalsUI() {
+      var box = document.getElementById('journalList');
+      if (!box) return;
+      var list = V11.journals || [];
+      box.innerHTML = '';
+      if (!list.length) {
+        var emp = document.createElement('div');
+        emp.className = 'card-sub';
+        emp.textContent = tr('还没有陪看手帐哦～开一次「陪我看」或点右上角「✨ 记一页手帐」就能生成图文手帐！', 'No watch journals yet — start Watch Mode or click Write Journal above to create one!');
+        box.appendChild(emp);
+        return;
+      }
+      list.forEach(function (j) {
+        var card = document.createElement('div');
+        card.className = 'j-card';
+        var hd = document.createElement('div');
+        hd.className = 'j-card-hd';
+        var tSpan = document.createElement('span');
+        tSpan.className = 'j-card-t';
+        tSpan.setAttribute('data-no-i18n', '1');
+        var chSuffix = (j.chapters && j.chapters.length > 1) ? tr(' · ' + j.chapters.length + ' 幕', ' · ' + j.chapters.length + ' ch.') : '';
+        tSpan.textContent = '📖 ' + (j.title || tr('陪看手帐', 'Watch Journal')) + chSuffix;
+        var rSpan = document.createElement('span');
+        rSpan.className = 'card-sub';
+        rSpan.setAttribute('data-no-i18n', '1');
+        rSpan.textContent = (j.created_at || '') + (j.duration_min ? tr(' · ' + j.duration_min + '分钟', ' · ' + j.duration_min + 'm') : '');
+        hd.appendChild(tSpan); hd.appendChild(rSpan);
+        card.appendChild(hd);
+        if (j.images && j.images.length) {
+          var th = document.createElement('div');
+          th.className = 'j-thumbs';
+          j.images.slice(0, 4).forEach(function (rel) {
+            var cleanRel = String(rel || '').replace(/^\/+/, '');
+            if (!cleanRel) return;
+            var img = document.createElement('img');
+            img.loading = 'lazy';
+            img.src = '/journal_img/' + cleanRel;
+            img.alt = j.title || '';
+            img.addEventListener('error', function () {
+              var fb = document.createElement('div');
+              fb.className = 'j-img-fallback';
+              fb.textContent = tr('配图未找到', 'Image missing');
+              if (img.parentNode) img.parentNode.replaceChild(fb, img);
+            });
+            th.appendChild(img);
+          });
+          card.appendChild(th);
+        }
+        if (j.highlights && j.highlights.length) {
+          var ul = document.createElement('ul');
+          ul.className = 'j-hl';
+          j.highlights.forEach(function (h) {
+            var li = document.createElement('li');
+            li.setAttribute('data-no-i18n', '1');
+            li.textContent = h;
+            ul.appendChild(li);
+          });
+          card.appendChild(ul);
+        }
+        if (j.closing) {
+          var cl = document.createElement('div');
+          cl.className = 'j-close';
+          cl.setAttribute('data-no-i18n', '1');
+          cl.textContent = '🐾 ' + j.closing;
+          card.appendChild(cl);
+        }
+        if (j.pending_memories && j.pending_memories.length) {
+          var pr = document.createElement('div');
+          pr.className = 'j-pending-row';
+          j.pending_memories.forEach(function (pm) {
+            var pb = document.createElement('button');
+            pb.type = 'button';
+            pb.className = 'v11-chip' + (pm.saved ? ' active' : '');
+            pb.setAttribute('data-no-i18n', '1');
+            var snippet = String(pm.text || '').slice(0, 22);
+            pb.textContent = pm.saved
+              ? tr('✅ 已收进记忆：' + snippet, '✅ Saved: ' + snippet)
+              : tr('+ 收进[' + (pm.topic || 'game') + ']记忆：' + snippet, '+ Save to [' + (pm.topic || 'game') + ']: ' + snippet);
+            if (!pm.saved) {
+              pb.addEventListener('click', function () {
+                callApi('journal_promote_memory', [j.id, pm.id]).then(function (r) {
+                  if (r && r.entries) V11.journals = r.entries;
+                  if (r && r.topics) { V11.topics = r.topics; renderTopicsUI(); }
+                  renderJournalsUI();
+                  showToast((r && r.note) || tr('已收进对应主题记忆', 'Saved to topic memory'));
+                }).catch(onApiErr);
+              });
+            }
+            pr.appendChild(pb);
+          });
+          card.appendChild(pr);
+        }
+        var bar = document.createElement('div');
+        bar.className = 'btn-row';
+        bar.style.flexWrap = 'wrap';
+        var tplSel = document.createElement('select');
+        tplSel.className = 'mem-move-sel';
+        J_TPLS.forEach(function (pair) {
+          var op = document.createElement('option');
+          op.value = pair[0]; op.textContent = pair[1];
+          tplSel.appendChild(op);
+        });
+        var pngBtn = document.createElement('button');
+        pngBtn.className = 'btn sm primary'; pngBtn.type = 'button'; pngBtn.textContent = '🖼️ 导出长图';
+        pngBtn.addEventListener('click', function () {
+          callApi('journal_export_png', [j.id, tplSel.value]).then(function (r) { showToast((r && r.note) || tr('已导出长图到桌面', 'Long PNG exported to Desktop')); }).catch(onApiErr);
+        });
+        var xhsBtn = document.createElement('button');
+        xhsBtn.className = 'btn sm'; xhsBtn.type = 'button'; xhsBtn.textContent = '📱 小红书 3:4 套图';
+        xhsBtn.addEventListener('click', function () {
+          callApi('journal_export_xhs', [j.id, tplSel.value]).then(function (r) { showToast((r && r.note) || tr('已导出 3:4 套图到桌面', '3:4 cards exported to Desktop')); }).catch(onApiErr);
+        });
+        var edBtn = document.createElement('button');
+        edBtn.className = 'btn sm'; edBtn.type = 'button'; edBtn.textContent = '✏️ 改标题';
+        edBtn.addEventListener('click', function () {
+          poyoDialog({
+            title: '修改手帐标题',
+            titleEn: 'Rename Watch Journal',
+            defaultValue: j.title || '',
+            okText: '保存',
+            okEn: 'Save'
+          }).then(function (nt) {
+            if (!nt || !nt.trim()) return;
+            callApi('journal_update', [j.id, nt.trim(), null]).then(function (r) {
+              if (r && r.entries) { V11.journals = r.entries; renderJournalsUI(); showToast(tr('标题已更新', 'Title updated')); }
+              else if (r && r.note) showToast(r.note);
+            }).catch(onApiErr);
+          });
+        });
+        var mdBtn = document.createElement('button');
+        mdBtn.className = 'btn sm'; mdBtn.type = 'button'; mdBtn.textContent = '📋 复制 MD';
+        mdBtn.addEventListener('click', function () {
+          var md = '# ' + (j.title || '') + '\n\n' + (j.highlights || []).map(function (x) { return '- ' + x; }).join('\n') + '\n\n> ' + (j.closing || '');
+          callApi('copy_text', [md]).then(function () { showToast(tr('已复制手帐 Markdown', 'Copied journal Markdown')); }).catch(onApiErr);
+        });
+        var delBtn = document.createElement('button');
+        delBtn.className = 'btn sm danger'; delBtn.type = 'button'; delBtn.textContent = '删除';
+        delBtn.addEventListener('click', function () {
+          callApi('journal_delete', [j.id]).then(function (r) {
+            if (r && r.entries) { V11.journals = r.entries; renderJournalsUI(); showToast(tr('已删除手帐', 'Journal deleted')); }
+          }).catch(onApiErr);
+        });
+        bar.appendChild(tplSel);
+        bar.appendChild(pngBtn);
+        bar.appendChild(xhsBtn);
+        bar.appendChild(edBtn);
+        bar.appendChild(mdBtn);
+        bar.appendChild(delBtn);
+        card.appendChild(bar);
+        box.appendChild(card);
+      });
+      if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(box.parentElement || document.body);
+    }
+
+    function loadJournals() {
+      callApi('journals_list', []).then(function (r) {
+        if (r && r.entries) { V11.journals = r.entries; renderJournalsUI(); }
+      }).catch(function () { });
+    }
+    var cjBtn = document.getElementById('createJournalBtn');
+    if (cjBtn) cjBtn.addEventListener('click', function () {
+      showToast(tr('正在生成陪看小手帐…', 'Generating watch journal…'));
+      callApi('journal_create', ['game']).then(function (r) {
+        if (r && r.ok) { loadJournals(); showToast(tr('手帐已生成！', 'Watch journal created!')); }
+        else showToast((r && r.note) || tr('暂无可整理记录', 'No watch notes available yet'));
+      }).catch(onApiErr);
+    });
+
+    setTimeout(function () {
+      if (S.settings && window.__v11RenderDecoupled) window.__v11RenderDecoupled(S.settings);
+      loadTopics();
+      loadJournals();
+    }, 280);
+  })();
 
   loadSettings(true);
   loadMemory();

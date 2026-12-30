@@ -14,7 +14,8 @@ contextBridge.exposeInMainWorld('buddyHost', {
   getFilePath: function (file) {
     try {
       if (webUtils && typeof webUtils.getPathForFile === 'function') {
-        return webUtils.getPathForFile(file) || '';
+        const p = webUtils.getPathForFile(file);
+        if (p) return p;
       }
     } catch (e) { }
     return (file && file.path) || '';

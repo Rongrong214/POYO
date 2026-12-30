@@ -25,19 +25,34 @@ def main():
     try:
         with open(store, "r", encoding="utf-8") as f:
             items = json.load(f)
+        repeat_hit = None
         for it in items:
             if it.get("id") == rid:
                 info["content"] = it.get("content") or info["content"]
                 info["when"] = it.get("when") or ""
-                if it.get("status") == "pending":
+                if int(it.get("repeat_minutes") or 0) > 0:
+                    repeat_hit = dict(it)
+                elif it.get("status") == "pending":
                     it["status"] = "fired"
                     it["fired_at"] = now_iso
-        with open(store, "w", encoding="utf-8") as f:
+        tmp_p = store + ".tmp"
+        with open(tmp_p, "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, indent=1)
+        os.replace(tmp_p, store)
+        if repeat_hit is not None:
+            try:
+                sys.path.insert(0, ROOT)
+                from app import reminders as _rem
+                _rem.reschedule_recurring(rid)
+            except Exception:
+                pass
     except Exception:
         pass
-    with open(os.path.join(d, "fired_%s.flag" % rid), "w", encoding="utf-8") as f:
+    flag_p = os.path.join(d, "fired_%s.flag" % rid)
+    tmp_f = flag_p + ".tmp"
+    with open(tmp_f, "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False)
+    os.replace(tmp_f, flag_p)
 
 
 if __name__ == "__main__":

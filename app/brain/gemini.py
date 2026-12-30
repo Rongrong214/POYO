@@ -167,7 +167,15 @@ class GeminiProvider(BrainProvider):
         self._conn_idle_ttl = 25.0
         self._conn_lock = threading.Lock()
         sp = urllib.parse.urlsplit(self.base)
-        self._host = sp.hostname if (sp.scheme == "https" and not sp.port) else None
+        # 若检测到系统代理（如国内 Clash/v2rayN/HTTPS_PROXY），自动放弃裸 HTTPSConnection 直连，
+        # 回退走 urllib.request 统一走代理，彻底杜绝「测速绿灯但对话卡死 120s」的代理黑洞！
+        _has_sys_proxy = False
+        try:
+            _px = urllib.request.getproxies() or {}
+            _has_sys_proxy = bool(_px.get("https") or _px.get("http") or _px.get("all"))
+        except Exception:
+            _has_sys_proxy = False
+        self._host = sp.hostname if (sp.scheme == "https" and not sp.port and not _has_sys_proxy) else None
 
     def _pick_model(self, tier="fast"):
         if self.mode == "fast":

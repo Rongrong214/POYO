@@ -363,6 +363,7 @@
   body.act-desktop .poyo-ring {
     opacity: 1;
     inset: -6px;
+    border: none;
     background: conic-gradient(from 0deg, rgba(236,107,158,0) 0deg, #ff8ec0 115deg, #9a7af6 190deg, #52e0ba 255deg, rgba(82,224,186,0) 305deg 360deg);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
@@ -374,7 +375,16 @@
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2.6px));
   }
-  body.act-desktop[data-icon-style="pop_ink"] .poyo-ring { inset: -7px; }
+  body.act-desktop[data-icon-style="pop_ink"] .poyo-ring {
+    opacity: 1;
+    inset: -7px;
+    border: none;
+    background: conic-gradient(from 0deg, rgba(236,107,158,0) 0deg, #ff8ec0 115deg, #9a7af6 190deg, #52e0ba 255deg, rgba(82,224,186,0) 305deg 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    filter: drop-shadow(0 0 5px rgba(154, 122, 246, .34));
+    animation: poyo-ring-spin 1.25s linear infinite;
+  }
   body.act-desktop .poyo-badge { animation: poyo-act-halo 1.35s ease-in-out infinite; }
   body.act-desktop[data-icon-style="pop_ink"] .poyo-badge {
     animation: none;
@@ -393,7 +403,7 @@
   .ctx-menu {
     position: absolute;
     left: 50%; top: 70px; transform: translateX(-50%);
-    width: 262px; padding: 6px;
+    width: 276px; padding: 6px;
     border-radius: 18px;
     background: rgba(255, 255, 255, .74);
     backdrop-filter: blur(14px) saturate(150%);
@@ -417,6 +427,7 @@
     border: 1px solid rgba(255, 255, 255, .16);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 36px rgba(6, 6, 12, .42);
   }
+  html[lang="en"] .ctx-menu { width: 320px; }
   .ctx-item {
     width: 100%; border: none; background: transparent;
     padding: 8px 11px; border-radius: 11px;
@@ -425,6 +436,7 @@
     color: #18181b; cursor: pointer; text-align: left;
     transition: background .14s ease, color .14s ease;
   }
+  .ctx-item > span:first-child { white-space: nowrap; }
   .ctx-item:hover { background: rgba(var(--accent-rgb), .20); color: #09090b; }
   .ctx-item .ctx-k { font-size: 11px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
   .ctx-item.danger { color: #e11d48; }
@@ -494,6 +506,14 @@
   .bubble::-webkit-scrollbar-track { background: transparent; }
   body.show-bubble .bubble { display: block; }
 
+  .bubble-drag-bar {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    width: 38px; height: 4px; border-radius: 99px;
+    background: rgba(110, 110, 128, .22);
+    cursor: grab; transition: background .16s ease, width .16s ease;
+  }
+  .bubble-drag-bar:hover { width: 48px; background: rgba(var(--accent-rgb), .55); }
+  .bubble-drag-bar:active { cursor: grabbing; }
   .bubble-x {
     position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 99px;
     display: flex; align-items: center; justify-content: center;
@@ -529,7 +549,11 @@
   .bubble.is-desktop-task .bubble-tools,
   .bubble.is-file .bubble-tools,
   .bubble.is-magic .bubble-tools,
-  .bubble.is-onboard .bubble-tools { display: none; }
+  .bubble.is-onboard .bubble-tools,
+  .bubble.is-journal-prompt .bubble-tools,
+  .bubble.is-poyo-card .bubble-tools { display: none; }
+  .bubble.is-journal-prompt .bubble-journal-bar { display: flex; }
+  .bubble.is-poyo-card .bubble-card-bar { display: flex; }
   .bubble-copy, .bubble-new, .bubble-paste {
     height: 23px; border-radius: 99px;
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -647,6 +671,8 @@
     <button class="ctx-item" data-menu="doodle" type="button"><span>涂鸦画板</span><span class="ctx-k" id="ctxDoodleKey">Ctrl+Shift+D</span></button>
     <button class="ctx-item" data-menu="game_companion" type="button"><span>游戏陪玩模式</span><span class="ctx-k" id="ctxGameLbl">已关闭</span></button>
     <button class="ctx-item" data-menu="watch" type="button"><span>自动陪看（剧情 / 视频）</span><span class="ctx-k" id="ctxWatchLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="focus" type="button"><span>专注番茄钟（防摸鱼）</span><span class="ctx-k" id="ctxFocusLbl">25分钟</span></button>
+    <button class="ctx-item" data-menu="memory_mode" type="button"><span>纯净工作模式（不带记忆）</span><span class="ctx-k" id="ctxMemModeLbl">已关闭</span></button>
     <button class="ctx-item" data-menu="cycle_style" type="button"><span>换个球球质感 ↻</span><span class="ctx-k" id="ctxStyleLbl">瓷白</span></button>
     <button class="ctx-item" data-menu="settings" type="button"><span>打开后台设置</span><span class="ctx-k">皮肤 / 记忆</span></button>
     <button class="ctx-item" data-menu="toggle_lang" type="button"><span id="ctxLangLbl">切换语言 (EN)</span><span class="ctx-k" id="ctxLangKey">中文 / EN</span></button>
@@ -655,6 +681,7 @@
   </div>
 
   <div class="bubble" id="bubble">
+    <div class="bubble-drag-bar" id="bubbleDragBar" title="按住可临时拖开气泡（关闭后自动回原位）"></div>
     <span class="bubble-text" id="bubbleText" data-no-i18n="1"></span>
     <div class="bubble-remind-bar" id="bubbleRemindBar">
       <button class="rem-btn primary" id="remAckBtn" type="button">知道了</button>
@@ -681,6 +708,16 @@
     </div>
     <div class="bubble-chips-bar bubble-onboard-bar" id="bubbleOnboardBar">
       <button class="chip-btn primary" id="onboardOpenSettingsBtn" type="button">打开设置填钥匙</button>
+      <button class="chip-btn" id="onboardTryDoodleBtn" type="button">先免费试涂鸦</button>
+      <button class="chip-btn" id="onboardTryFocusBtn" type="button">先开番茄钟</button>
+    </div>
+    <div class="bubble-chips-bar bubble-card-bar" id="bubbleCardBar">
+      <button class="chip-btn primary" id="poyoCardApplyBtn" type="button">✨ 咔哒吃下卡带</button>
+      <button class="chip-btn" id="poyoCardSkipBtn" type="button">暂不换魂</button>
+    </div>
+    <div class="bubble-chips-bar bubble-journal-bar" id="bubbleJournalBar">
+      <button class="chip-btn primary" id="journalWriteBtn" type="button">✨ 写一页手帐</button>
+      <button class="chip-btn" id="journalSkipBtn" type="button">这次不用</button>
     </div>
     <div class="bubble-tools" id="bubbleTools">
       <button class="bubble-paste" id="bubblePaste" type="button" title="一键贴进刚才的输入框">贴进输入框</button>
@@ -768,7 +805,7 @@
       type_submit: function (t) { return callApi('type_submit', [t]); },
       state: function () { return callApi('state', []); },
       clear_bubble: function () { return callApi('clear_bubble', []); },
-      doodle_toggle: function () { return callApi('doodle_toggle', []); },
+      doodle_toggle: function (open) { return callApi('doodle_toggle', typeof open === 'boolean' ? [open] : []); },
       game_companion_toggle: function () { return callApi('game_companion_toggle', []); },
       watch_toggle: function () { return callApi('watch_toggle', []); },
       watch_start: function () { return callApi('watch_start', []); },
@@ -788,6 +825,11 @@
       attach_file: function (p) { return callApi('attach_file', [p]); },
       ask_attached: function (q) { return callApi('ask_attached', [q || '']); },
       clear_attached: function () { return callApi('clear_attached', []); },
+      poyo_card_apply: function () { return callApi('poyo_card_apply', []); },
+      focus_start: function (m) { return callApi('focus_start', [m || 25]); },
+      focus_stop: function () { return callApi('focus_stop', []); },
+      toggle_memory_mode: function () { return callApi('toggle_memory_mode', []); },
+      journal_create: function (t) { return callApi('journal_create', [t || 'game']); },
       copy_text: function (t) { return callApi('copy_text', [t || '']); },
       paste_bubble_text: function (t) { return callApi('paste_bubble_text', [t || '']); },
       selection_magic_trigger: function () { return callApi('selection_magic_trigger', []); },
@@ -888,10 +930,14 @@
     attachedFile: null,
     magicSel: null,
     onboardKey: false,
+    journalPrompt: null,
+    poyoCard: null,
+    focusActive: false,
     gameCompanion: false,
     watchActive: false,
     autoCloseSec: 20,
-    autoCloseGameOnly: false
+    autoCloseGameOnly: false,
+    bubblePosMode: 'smart'
   };
   window.__buddyState = S;
 
@@ -912,6 +958,8 @@
   var ctxWatchLbl = document.getElementById('ctxWatchLbl');
   var ctxDoodleKey = document.getElementById('ctxDoodleKey');
   S.hotkeys = { start_key: 'F9', stop_key: 'F10', doodle_key: 'CommandOrControl+Shift+D', magic_key: 'CommandOrControl+Shift+Q' };
+  function isEnLang() { return !!(window.POYO_I18N && POYO_I18N.isEn()); }
+  function trUi(zh, en) { return isEnLang() ? (en || zh) : zh; }
   function fmtKey(k) { return String(k || '').replace(/CommandOrControl/g, 'Ctrl'); }
   function refreshHotkeyTooltips() {
     var sk = fmtKey((S.hotkeys && S.hotkeys.start_key) || 'F9');
@@ -920,11 +968,14 @@
     var orbEl = document.getElementById('orb');
     if (orbEl) {
       orbEl.title = S.gameCompanion
-        ? ('POYO 游戏陪玩中 · 直接说话看屏陪聊（免 ' + sk + ' · 零操控防封号）')
-        : ('POYO · 单击舒展工具条 · 右键打开快捷菜单 · ' + sk + ' 说话');
+        ? trUi('POYO 游戏陪玩中 · 直接说话看屏陪聊（免 ' + sk + ' · 零操控防封号）',
+               'POYO Game Companion · Talk hands-free (no ' + sk + ' · read-only safe)')
+        : trUi('POYO · 单击舒展工具条 · 右键打开快捷菜单 · ' + sk + ' 说话',
+               'POYO · Click to expand · Right-click menu · ' + sk + ' to talk');
     }
     var capEl = document.getElementById('capsuleAvatar');
-    if (capEl) capEl.title = '单击收起成单圆 · 右键快捷菜单 · ' + sk + ' 说话';
+    if (capEl) capEl.title = trUi('单击收起成单圆 · 右键快捷菜单 · ' + sk + ' 说话',
+                                  'Click to collapse · Right-click menu · ' + sk + ' to talk');
   }
   window.buddyReloadHotkeys = function (hk) {
     if (hk && typeof hk === 'object') {
@@ -957,7 +1008,7 @@
     if (S.panel === 'menu') {
       var mEl = document.getElementById('ctxMenu');
       var mh = (mEl && mEl.offsetHeight) ? Math.max(mEl.offsetHeight, 260) : 336;
-      var mw = S.view === 'bar' ? 432 : 322;
+      var mw = S.view === 'bar' ? 432 : (isEnLang() ? 380 : 336);
       return { mode: 'menu', w: mw, h: topGap + mh + 48 + 20, hasPanel: true };
     }
     if (S.panel === 'input') {
@@ -969,7 +1020,11 @@
 
   function layout() {
     var g = compute();
-    window.__buddyHostPost({ op: 'resize', w: g.w, h: g.h, anchor: 'tc', mode: g.mode, hasPanel: g.hasPanel });
+    window.__buddyHostPost({
+      op: 'resize', w: g.w, h: g.h, anchor: 'tc', mode: g.mode, hasPanel: g.hasPanel,
+      bubblePosMode: S.bubblePosMode || 'smart',
+      compact: !!(S.gameCompanion || S.watchActive)
+    });
     if (g.mode === 'bubble' || g.mode === 'menu') {
       setTimeout(function () {
         var g2 = compute();
@@ -1032,8 +1087,20 @@
 
     if (viewChanged) triggerMorph(oldV, S.view);
 
-    if (ctxToggleLbl) ctxToggleLbl.textContent = S.view === 'dot' ? '展开快捷工具条' : '收起成单个圆';
-    if (ctxStyleLbl) ctxStyleLbl.textContent = STYLE_LABELS[S.iconStyle] || '瓷白';
+    if (ctxToggleLbl) {
+      var tZh = S.view === 'dot' ? '展开快捷工具条' : '收起成单圆';
+      ctxToggleLbl.textContent = isEnLang()
+        ? ((window.POYO_I18N && POYO_I18N.translatePhrase(tZh)) || (S.view === 'dot' ? 'Expand Toolbar' : 'Collapse to Orb'))
+        : tZh;
+    }
+    if (ctxStyleLbl) {
+      var stZh = STYLE_LABELS[S.iconStyle] || '瓷白';
+      ctxStyleLbl.textContent = isEnLang() ? POYO_I18N.translatePhrase(stZh) : stZh;
+    }
+    var ctxFocusEl = document.getElementById('ctxFocusLbl');
+    if (ctxFocusEl) ctxFocusEl.textContent = S.focusActive ? trUi('专注中', 'Active') : trUi('25分钟', '25 min');
+    var ctxMemEl = document.getElementById('ctxMemModeLbl');
+    if (ctxMemEl) ctxMemEl.textContent = (S.memoryMode === 'pure_sop') ? trUi('已开启', 'ON') : trUi('已关闭', 'Off');
 
     if (bubbleTextEl) bubbleTextEl.innerHTML = renderRichBubble(S.bubble || '');
     if (bubbleEl) {
@@ -1042,18 +1109,24 @@
       bubbleEl.classList.toggle('is-file', !!S.attachedFile);
       bubbleEl.classList.toggle('is-magic', !!S.magicSel);
       bubbleEl.classList.toggle('is-onboard', !!S.onboardKey);
+      bubbleEl.classList.toggle('is-journal-prompt', !!S.journalPrompt);
+      bubbleEl.classList.toggle('is-poyo-card', !!S.poyoCard);
     }
     if (S.taskProgress && S.taskProgress.active) {
       var stp = Number(S.taskProgress.step || 0);
       var mx = Number(S.taskProgress.max_steps || 12);
       var pct = Math.min(100, Math.max(12, Math.round((stp / Math.max(1, mx)) * 100)));
-      if (skyStepTxt) skyStepTxt.textContent = stp > 0 ? ('正在执行第 ' + stp + ' 步…') : '正在准备操作…';
+      if (skyStepTxt) skyStepTxt.textContent = stp > 0
+        ? trUi('正在执行第 ' + stp + ' 步…', 'Running step ' + stp + '…')
+        : trUi('正在准备操作…', 'Preparing action…');
       if (skyProgFill) skyProgFill.style.width = pct + '%';
       document.documentElement.style.setProperty('--sky-pct', pct + '%');
     }
     if (speakBtn) {
       speakBtn.classList.toggle('off', !S.speak);
-      speakBtn.title = S.speak ? '语音播报已开启（点我静音）' : '默认静音中（点我开启语音播报）';
+      speakBtn.title = S.speak
+        ? trUi('语音播报已开启（点我静音）', 'Voice readout ON (click to mute)')
+        : trUi('默认静音中（点我开启语音播报）', 'Muted (click to enable voice readout)');
       var wantMuted = !S.speak;
       if (speakBtn.dataset.muted !== String(wantMuted)) {
         speakBtn.dataset.muted = String(wantMuted);
@@ -1075,11 +1148,11 @@
     if (!S.autoCloseSec || S.autoCloseSec <= 0) return;
     if (bubbleHovered) return;
     if (S.activity === 'thinking' || S.activity === 'listening') return;
-    if (S.taskActive || S.reminder || S.attachedFile || S.magicSel || S.onboardKey) return;
+    if (S.taskActive || S.reminder || S.attachedFile || S.magicSel || S.onboardKey || S.journalPrompt || S.poyoCard) return;
     if (S.autoCloseGameOnly && !S.gameCompanion && !S.watchActive) return;
     bubbleAutoTimer = setTimeout(function () {
       bubbleAutoTimer = null;
-      if (S.panel === 'bubble' && !bubbleHovered && S.activity !== 'thinking' && !S.taskActive && !S.reminder) {
+      if (S.panel === 'bubble' && !bubbleHovered && S.activity !== 'thinking' && !S.taskActive && !S.reminder && !S.attachedFile && !S.magicSel && !S.onboardKey && !S.journalPrompt && !S.poyoCard) {
         closeBubble();
       }
     }, S.autoCloseSec * 1000);
@@ -1266,19 +1339,34 @@
     text = bubbleSafe(text);
     if (text) {
       if (text !== closedBubbleText) closedBubbleText = '';
-      setState({ panel: 'bubble', bubble: text, reminder: null, attachedFile: null, magicSel: null });
+      setState({
+        panel: 'bubble', bubble: text,
+        reminder: null, attachedFile: null, magicSel: null,
+        onboardKey: false, journalPrompt: null, poyoCard: null
+      });
       clearWatchdog();
       if (S.activity === 'thinking') armWatchdog();
     }
-    else if (S.panel === 'bubble') setState({ panel: 'none', bubble: '', reminder: null, attachedFile: null, magicSel: null });
-    else setState({ bubble: '', reminder: null, attachedFile: null, magicSel: null });
+    else if (S.panel === 'bubble') setState({
+      panel: 'none', bubble: '',
+      reminder: null, attachedFile: null, magicSel: null,
+      onboardKey: false, journalPrompt: null, poyoCard: null
+    });
+    else setState({
+      bubble: '', reminder: null, attachedFile: null, magicSel: null,
+      onboardKey: false, journalPrompt: null, poyoCard: null
+    });
   };
   window.buddyShowReminder = function (item) {
     if (!item) return;
-    var title = '到点提醒：' + (item.content || '待办事项');
-    if (item.when) title += '\n时间：' + String(item.when).replace('T', ' ');
+    var title = trUi('到点提醒：', 'Reminder: ') + (item.content || trUi('待办事项', 'Scheduled task'));
+    if (item.when) title += trUi('\n时间：', '\nTime: ') + String(item.when).replace('T', ' ');
     closedBubbleText = '';
-    setState({ panel: 'bubble', bubble: title, reminder: item, attachedFile: null, magicSel: null, activity: 'idle' });
+    setState({
+      panel: 'bubble', bubble: title, reminder: item,
+      attachedFile: null, magicSel: null, onboardKey: false, journalPrompt: null, poyoCard: null,
+      activity: 'idle'
+    });
     clearWatchdog();
   };
   window.buddyShowAttachedFile = function (info) {
@@ -1286,8 +1374,12 @@
     closedBubbleText = '';
     setState({
       panel: 'bubble',
-      bubble: '已收到 ' + (info.preview || info.name) + '\n按语音键提问、右键打字，或点下方按钮一键处理：',
-      attachedFile: info, reminder: null, magicSel: null, activity: 'idle'
+      bubble: trUi(
+        '已收到 ' + (info.preview || info.name) + '\n按语音键提问、右键打字，或点下方按钮一键处理：',
+        'Attached ' + (info.preview || info.name) + '\nSpeak, type, or pick a quick action below:'
+      ),
+      attachedFile: info, reminder: null, magicSel: null, onboardKey: false, journalPrompt: null, poyoCard: null,
+      activity: 'idle'
     });
   };
   window.buddyShowSelectionMagic = function (info) {
@@ -1295,8 +1387,12 @@
     closedBubbleText = '';
     setState({
       panel: 'bubble',
-      bubble: (info.from_clip ? '已读取刚复制的' : '已选中') + '（' + (info.chars || 0) + ' 字）：「' + (info.preview || '') + '…」\n想让我怎么处理这段文字？',
-      magicSel: info, reminder: null, attachedFile: null, activity: 'idle'
+      bubble: trUi(
+        (info.from_clip ? '已读取刚复制的' : '已选中') + '（' + (info.chars || 0) + ' 字）：「' + (info.preview || '') + '…」\n想让我怎么处理这段文字？',
+        (info.from_clip ? 'Clipboard' : 'Selected') + ' (' + (info.chars || 0) + ' chars): "' + (info.preview || '') + '…"\nHow would you like to process it?'
+      ),
+      magicSel: info, reminder: null, attachedFile: null, onboardKey: false, journalPrompt: null, poyoCard: null,
+      activity: 'idle'
     });
   };
 
@@ -1305,7 +1401,7 @@
     window.__buddyRetry = !!avail;
     if (bubbleEl) {
       bubbleEl.style.cursor = avail ? 'pointer' : '';
-      bubbleEl.title = avail ? '点这里重试' : '';
+      bubbleEl.title = avail ? trUi('点这里重试', 'Click to retry') : '';
     }
   };
   function closeBubble() {
@@ -1313,8 +1409,12 @@
     if (window.__buddyRetry) window.buddySetRetry(false);
     closedBubbleText = S.bubble || '';
     closedBubbleSeq = lastSeq + 1;
-    setState({ panel: 'none', bubble: '', reminder: null, attachedFile: null, magicSel: null, onboardKey: false,
-               activity: S.activity === 'listening' ? 'listening' : 'idle' });
+    setState({
+      panel: 'none', bubble: '',
+      reminder: null, attachedFile: null, magicSel: null,
+      onboardKey: false, journalPrompt: null, poyoCard: null,
+      activity: S.activity === 'listening' ? 'listening' : 'idle'
+    });
     var a = api();
     if (a && a.clear_bubble) a.clear_bubble().catch(function () { });
   }
@@ -1420,6 +1520,10 @@
     S.autoCloseGameOnly = !!gameOnly;
     scheduleBubbleAutoClose();
   };
+  window.buddySetBubblePosMode = function (mode) {
+    S.bubblePosMode = (mode === 'corner') ? 'corner' : 'smart';
+    if (S.panel === 'bubble') scheduleLayout();
+  };
   window.buddySetLang = function (lang) {
     if (!window.POYO_I18N) return;
     POYO_I18N.setLang(lang || 'zh-CN');
@@ -1431,8 +1535,11 @@
       : (POYO_I18N.isEn() ? 'OFF' : '已关闭');
     var langKey = document.getElementById('ctxLangKey');
     if (langKey) langKey.textContent = POYO_I18N.isEn() ? 'EN / 中文' : '中文 / EN';
+    if (window.buddySetFocus) window.buddySetFocus({ active: !!S.focusActive });
+    if (window.buddySetMemoryMode) window.buddySetMemoryMode(S.memoryMode || 'enabled');
     refreshHotkeyTooltips();
     POYO_I18N.applyDOM(document.body);
+    render();
   };
 
   function parseHex(hex) {
@@ -1513,6 +1620,45 @@
   window.buddySetShape = renderBuddyShape;
   renderBuddyShape('paw');
 
+  window.buddyPromptJournal = function (info) {
+    var jp = info || { notes_count: 2 };
+    var cnt = jp.notes_count || 2;
+    var defaultTxt = trUi(
+      '刚刚陪你记录了 ' + cnt + ' 个精彩瞬间，要整理成一页陪看小手帐吗？',
+      'Captured ' + cnt + ' highlights during watch mode — turn them into a visual journal page?'
+    );
+    var nextBubble = (jp.message && String(jp.message).trim()) || (S.bubble && S.bubble.trim()) || defaultTxt;
+    setState({
+      journalPrompt: jp, panel: 'bubble', bubble: nextBubble,
+      reminder: null, attachedFile: null, magicSel: null, onboardKey: false, poyoCard: null,
+      activity: 'idle'
+    });
+  };
+  window.buddyShowPoyoCard = function (info) {
+    var nm = (info && info.name) || trUi('POYO 搭子卡', 'POYO Soul Card');
+    var tg = (info && info.tagline) ? ('\n' + info.tagline) : '';
+    closedBubbleText = '';
+    setState({
+      poyoCard: info || { name: nm },
+      panel: 'bubble',
+      bubble: trUi(
+        '发现灵魂搭子卡「' + nm + '」' + tg + '\n要一键同步它的皮肤、性格与技能记忆吗？',
+        'Detected Soul Card "' + nm + '"' + tg + '\nApply its skin, persona, and starter skills?'
+      ),
+      attachedFile: null, magicSel: null, reminder: null, onboardKey: false, journalPrompt: null,
+      activity: 'idle'
+    });
+  };
+  window.buddySetFocus = function (st) {
+    S.focusActive = !!(st && st.active);
+    var fl = document.getElementById('ctxFocusLbl');
+    if (fl) fl.textContent = S.focusActive ? trUi('专注中', 'Active') : trUi('25分钟', '25 min');
+  };
+  window.buddySetMemoryMode = function (mode) {
+    S.memoryMode = (mode === 'pure_sop') ? 'pure_sop' : 'enabled';
+    var ml = document.getElementById('ctxMemModeLbl');
+    if (ml) ml.textContent = (S.memoryMode === 'pure_sop') ? trUi('已开启', 'ON') : trUi('已关闭', 'OFF');
+  };
   window.buddySetTaskActive = function (active) { setState({ taskActive: !!active }); };
   window.buddySetTaskProgress = function (info) {
     setState({ taskProgress: info || null, taskActive: !!(info && info.active) });
@@ -1707,6 +1853,19 @@
       a.ask_attached(q).catch(function (err) { showError(err.message); });
     });
   });
+  var journalWriteBtn = document.getElementById('journalWriteBtn');
+  if (journalWriteBtn) journalWriteBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var a = api(), jp = S.journalPrompt || {};
+    setState({ journalPrompt: null, activity: 'thinking', panel: 'bubble', bubble: '正在帮你整理一页陪看小手帐…' });
+    if (a && a.journal_create) a.journal_create(jp.topic || 'game').catch(function (err) { showError(err.message); });
+  });
+  var journalSkipBtn = document.getElementById('journalSkipBtn');
+  if (journalSkipBtn) journalSkipBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setState({ journalPrompt: null });
+    closeBubble();
+  });
   var fileClearBtn = document.getElementById('fileClearBtn');
   if (fileClearBtn) fileClearBtn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -1729,6 +1888,30 @@
     e.stopPropagation();
     closeBubble();
     window.__buddyHostPost({ op: 'open_settings' });
+  });
+  var obDoodle = document.getElementById('onboardTryDoodleBtn');
+  if (obDoodle) obDoodle.addEventListener('click', function (e) {
+    e.stopPropagation();
+    closeBubble();
+    var a = api(); if (a && a.doodle_toggle) a.doodle_toggle(true).catch(function () { });
+  });
+  var obFocus = document.getElementById('onboardTryFocusBtn');
+  if (obFocus) obFocus.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setState({ onboardKey: false });
+    var a = api(); if (a && a.focus_start) a.focus_start(25).catch(function () { });
+  });
+  var pcApply = document.getElementById('poyoCardApplyBtn');
+  if (pcApply) pcApply.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setState({ poyoCard: null });
+    var a = api(); if (a && a.poyo_card_apply) a.poyo_card_apply().catch(function () { });
+  });
+  var pcSkip = document.getElementById('poyoCardSkipBtn');
+  if (pcSkip) pcSkip.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setState({ poyoCard: null });
+    closeBubble();
   });
 
   /* 悬浮毛玻璃右键快捷菜单事件 */
@@ -1757,6 +1940,13 @@
       else if (act === 'doodle') { if (a && a.doodle_toggle) a.doodle_toggle().catch(function (er) { showError(er.message); }); }
       else if (act === 'game_companion') { if (a && a.game_companion_toggle) a.game_companion_toggle().catch(function (er) { showError(er.message); }); }
       else if (act === 'watch') { if (a && a.watch_toggle) a.watch_toggle().catch(function (er) { showError(er.message); }); }
+      else if (act === 'focus') {
+        if (S.focusActive) { if (a && a.focus_stop) a.focus_stop().catch(function () { }); }
+        else { if (a && a.focus_start) a.focus_start(25).catch(function () { }); }
+      }
+      else if (act === 'memory_mode') {
+        if (a && a.toggle_memory_mode) a.toggle_memory_mode().catch(function () { });
+      }
       else if (act === 'settings') window.__buddyHostPost({ op: 'open_settings' });
       else if (act === 'exit') window.__buddyHostPost({ op: 'exit' });
     });
@@ -1855,12 +2045,19 @@
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0) return;
     if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.ctx-menu')) return;
+    var isTempBubbleDrag = false;
     var handle = e.target.closest('.capsule') || e.target.closest('.orb');
+    if (!handle) {
+      if (e.target.closest('.bubble-drag-bar') || (e.target.closest('.bubble') && !e.target.closest('.bubble-text'))) {
+        handle = e.target.closest('.bubble');
+        isTempBubbleDrag = true;
+      }
+    }
     if (!handle) return;
     var a = api();
     if (!a || !a.drag_begin) return;
     var sx = e.screenX, sy = e.screenY;
-    var dragToken = { sx: sx, sy: sy, wx: null, wy: null, moved: false, active: true };
+    var dragToken = { sx: sx, sy: sy, wx: null, wy: null, moved: false, active: true, tempBubble: isTempBubbleDrag };
     buddyDrag = dragToken;
     a.drag_begin().then(function (r) {
       if (r && r.ok && buddyDrag === dragToken && dragToken.active) {
@@ -1877,7 +2074,11 @@
       buddyDrag.moved = true;
     }
     if (buddyDrag.moved) {
-      window.__buddyHostPost({ op: 'move', x: Math.round(buddyDrag.wx + dx), y: Math.round(buddyDrag.wy + dy) });
+      window.__buddyHostPost({
+        op: buddyDrag.tempBubble ? 'move_temp' : 'move',
+        x: Math.round(buddyDrag.wx + dx),
+        y: Math.round(buddyDrag.wy + dy)
+      });
     }
   });
   document.addEventListener('mouseup', function () {
@@ -1909,10 +2110,13 @@
             if (r.icon_style) window.buddySetIconStyle(r.icon_style);
             if (r.bubble_font_size) window.buddySetBubbleFontSize(r.bubble_font_size);
             if (typeof r.bubble_auto_close_s === 'number') window.buddySetAutoClose(r.bubble_auto_close_s, !!r.bubble_auto_close_game_only);
+            if (r.bubble_pos_mode) window.buddySetBubblePosMode(r.bubble_pos_mode);
             if (r.lang) window.buddySetLang(r.lang);
             if (r.hotkeys) window.buddyReloadHotkeys(r.hotkeys);
             if (typeof r.game_companion === 'boolean') window.buddySetGameCompanion(r.game_companion);
             if (typeof r.watch_active === 'boolean') window.buddySetWatch(r.watch_active);
+            if (typeof r.focus_active === 'boolean') window.buddySetFocus({ active: r.focus_active });
+            if (r.memory_mode) window.buddySetMemoryMode(r.memory_mode);
             if (r.needs_key_setup) {
               var obMsg = (window.POYO_I18N && POYO_I18N.isEn())
                 ? 'Hi! Add an API key once in Settings to start chatting & screen vision.'

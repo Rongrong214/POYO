@@ -8,7 +8,7 @@
      + saturate(180%) blur(20px) + inset 顶部高光 + 0 10px 30px 柔影；
    - 另按 danilodoamarall/Compound-Labs-Design 的 glassmorphism 四要素清单
      补了 inset 底部浅阴影（原文 .12，本壳淡化为 .06 以贴浅色粉调）。
-   本壳改动：圆角改全胶囊 999px；尺寸 384×74 按容容批的概念图；
+   本壳改动：圆角改全胶囊 999px；尺寸 384×74 按用户批的概念图；
    粉调状态球/状态点/三枚玻璃圆钮（SVG 线性图标）/收起态圆球为本项目布局。 */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; }

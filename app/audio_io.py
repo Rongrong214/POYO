@@ -306,7 +306,24 @@ class _PersistentTtsWorker:
             try:
                 self._proc.stdin.write(payload + "\n")
                 self._proc.stdin.flush()
-                resp_line = self._proc.stdout.readline()
+                # 防 Edge-TTS 断网/限流永久阻塞：限时 10s 读取结果，超时立刻终止并触发本地 SAPI 兜底
+                line_box = [None]
+                proc_ref = self._proc
+
+                def _read_line():
+                    try:
+                        line_box[0] = proc_ref.stdout.readline()
+                    except Exception:
+                        line_box[0] = ""
+
+                rt = threading.Thread(target=_read_line, daemon=True)
+                rt.start()
+                rt.join(10.0)
+                if rt.is_alive():
+                    _tts_log("tts_worker 合成超时(>10s)，重置进程并回退离线语音")
+                    self._close_locked()
+                    return False
+                resp_line = line_box[0]
                 if not resp_line:
                     self._close_locked()
                     return False
@@ -599,7 +616,9 @@ class StreamSpeaker:
             t0 = time.time()
             fname = "tts_%d_%d.mp3" % (gen, idx)
             fpath = os.path.join(TMP_DIR, fname)
-            ok = _WORKER.synth(item, self.voice, fpath)
+            ok = _synth_custom_tts(item, fpath)
+            if not ok:
+                ok = _WORKER.synth(item, self.voice, fpath)
             if not ok:
                 fname = "tts_%d_%d.wav" % (gen, idx)
                 fpath = os.path.join(TMP_DIR, fname)
@@ -621,6 +640,24 @@ class StreamSpeaker:
             else:
                 _play_local_audio_sync(fpath, gen)
         _cleanup_old_tts_files(keep_gen=gen)
+
+
+_CUSTOM_TTS_CFG = {}
+
+
+def configure_custom_tts(cfg):
+    global _CUSTOM_TTS_CFG
+    _CUSTOM_TTS_CFG = dict(cfg or {}) if isinstance(cfg, dict) else {}
+
+
+def _synth_custom_tts(text, out_mp3):
+    if not _CUSTOM_TTS_CFG or str(_CUSTOM_TTS_CFG.get("mode") or "edge").lower() != "custom":
+        return False
+    try:
+        from app import asr_client
+        return bool(asr_client.synth_custom_tts_mp3(text, _CUSTOM_TTS_CFG, out_mp3))
+    except Exception:
+        return False
 
 
 def speak(text, voice="zh-CN-XiaoxiaoNeural", enabled=True, output_device="", blocking=False):

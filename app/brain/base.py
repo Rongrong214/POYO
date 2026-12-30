@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""大脑适配层接口（容容硬要求：大脑可外接、可替换，不许焊死）。
+"""大脑适配层接口（用户硬要求：大脑可外接、可替换，不许焊死）。
 
 业务代码只准调用这里定义的两个能力：
   - tidy_text(...)       把口语语音/草稿整理成纯正文
@@ -68,7 +68,7 @@ class BrainProvider:
         return None
 
     def compose_text(self, raw_text="", memory=""):
-        """口述成文（容容定版话术）：把口述素材写成一篇文章，只返回成稿。"""
+        """口述成文（用户定版话术）：把口述素材写成一篇文章，只返回成稿。"""
         return None
 
     def extract_text(self, image_png=None):

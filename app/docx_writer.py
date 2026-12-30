@@ -77,7 +77,12 @@ _FOOTER_OFFICIAL_XML = (
 
 
 def drafts_dir():
-    base = os.path.join(os.path.expanduser("~"), "Documents", "POYO_Drafts")
+    try:
+        from app import computer_use as _cu
+        docs = _cu.get_known_folder("Documents")
+    except Exception:
+        docs = os.path.join(os.path.expanduser("~"), "Documents")
+    base = os.path.join(docs, "POYO_Drafts")
     os.makedirs(base, exist_ok=True)
     return base
 

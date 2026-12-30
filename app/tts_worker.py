@@ -52,7 +52,7 @@ except Exception as e:
 async def _synth(text, voice, out_path):
     kwargs = {"proxy": _PROXY} if _PROXY else {}
     comm = edge_tts.Communicate(text, voice, **kwargs)
-    await comm.save(out_path)
+    await asyncio.wait_for(comm.save(out_path), timeout=8.0)
 
 
 def main():

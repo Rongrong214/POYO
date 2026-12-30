@@ -113,6 +113,60 @@
     if (norm.indexOf('网络波动暂时没探通') === 0) {
       return 'Temporary network fluctuation — replies will auto-retry, or click Test again';
     }
+    if ((m = norm.match(/^([^\s]+)\s+([^\(\)]+?)\s*\((\d+)\)(.*)$/))) {
+      var tn = map[m[2].trim()];
+      if (tn) return m[1] + ' ' + tn + ' (' + m[3] + ')' + (m[4] || '').replace('[停]', '[Off]');
+    }
+    if ((m = norm.match(/^([^\s]+)\s+([^\(\)]+)$/))) {
+      var tn2 = map[m[2].trim()];
+      if (tn2) return m[1] + ' ' + tn2;
+    }
+    if ((m = norm.match(/^(\d{4}-\d{2}-\d{2})\s*·\s*点文字展开全文$/))) {
+      return m[1] + ' · Click to expand';
+    }
+    if ((m = norm.match(/^当前主题：(.+?)（/))) {
+      var tn3 = map[m[1].trim()] || m[1].trim();
+      return 'Active topic: ' + tn3 + ' (auto-loads by active app/keywords)';
+    }
+    if (norm.indexOf('已选硅基流动') >= 0) {
+      return '✨ SiliconFlow selected (DeepSeek-V3 + Qwen2.5-VL + Free SenseVoice ASR) — paste key & Save!';
+    }
+    if (norm.indexOf('已选 Google Gemini') >= 0) {
+      return '🌐 Google Gemini selected (free tier, native voice + vision + game companion).';
+    }
+    if (norm.indexOf('已选本地 Ollama') >= 0) {
+      return '💻 Local Ollama selected (100% offline & free — no API key needed).';
+    }
+    if ((m = norm.match(/^(\d+)\s*词$/))) {
+      return m[1] + ' words';
+    }
+    if ((m = norm.match(/^已切换皮肤[：:]\s*(.+)$/))) {
+      return 'Skin: ' + (map[m[1].trim()] || m[1].trim());
+    }
+    if ((m = norm.match(/^已切换图形[：:]\s*(.+)$/))) {
+      return 'Shape: ' + (map[m[1].trim()] || m[1].trim());
+    }
+    if ((m = norm.match(/^已切换材质[：:]\s*(.+)$/))) {
+      return 'Finish: ' + (map[m[1].trim()] || m[1].trim());
+    }
+    if ((m = norm.match(/^已切换配色[：:]\s*(.+)$/))) {
+      return 'Color: ' + (map[m[1].trim()] || m[1].trim());
+    }
+    if ((m = norm.match(/^云存档同步完成（(\d+)\s*冲突）$/))) {
+      return 'Cloud sync complete (' + m[1] + ' conflicts)';
+    }
+    if ((m = norm.match(/^模型[：:]\s*(.+?)\s*·\s*密钥仅存本机环境变量\s*·\s*待机零消耗$/))) {
+      return 'Model: ' + m[1].trim() + ' · Keys stay local · Zero standby cost';
+    }
+    if ((m = norm.match(/^(.+?)\s*·\s*(\d+)\/4\s*器官在线$/))) {
+      return (map[m[1].trim()] || m[1].trim()) + ' · ' + m[2] + '/4 Active';
+    }
+    if ((m = norm.match(/^🍅\s*专注守护中（剩余约\s*(\d+)\s*分钟\s*·\s*0\s*Token\s*本地摸鱼检测）$/))) {
+      return '🍅 Focusing (~' + m[1] + ' min left · 0-Token local distraction guard)';
+    }
+    if ((m = norm.match(/^已切换至「(.+?)」，粘贴 Key 后点「测试连接」或「保存并立即生效」$/))) {
+      return 'Switched to ' + (map[m[1].trim()] || m[1].trim()) + ' — paste API key and click Test or Save';
+    }
     return raw;
   }
 
@@ -132,6 +186,8 @@
       if (node.__poyoOrigZh === undefined) {
         if (/[\u4e00-\u9fff]/.test(curVal)) node.__poyoOrigZh = curVal;
         else continue;
+      } else if (CURRENT === 'en' && /[\u4e00-\u9fff]/.test(curVal) && curVal !== node.__poyoOrigZh) {
+        node.__poyoOrigZh = curVal;
       }
       var target = (CURRENT === 'zh-CN') ? node.__poyoOrigZh : translatePhrase(node.__poyoOrigZh);
       if (node.nodeValue !== target) node.nodeValue = target;
@@ -148,6 +204,8 @@
         if (el[origKey] === undefined) {
           if (/[\u4e00-\u9fff]/.test(v)) el[origKey] = v;
           else return;
+        } else if (CURRENT === 'en' && /[\u4e00-\u9fff]/.test(v) && v !== el[origKey]) {
+          el[origKey] = v;
         }
         var nextV = (CURRENT === 'zh-CN') ? el[origKey] : translatePhrase(el[origKey]);
         if (v !== nextV) el.setAttribute(attr, nextV);

@@ -102,16 +102,20 @@ def _schedule_win_task(rid, when):
     if not os.path.exists(pythonw):
         pythonw = sys.executable.replace("python.exe", "pythonw.exe")
     tr = '"%s" "%s" %s "%s"' % (pythonw, action_py, rid, data_dir())
-    sd = when.strftime("%Y/%m/%d")
+    # 适配不同 Windows 区域短日期格式（中/美/欧区域均可建计划任务，失败由进程内轮询无缝兜底）
     st = when.strftime("%H:%M")
-    try:
-        r = subprocess.run(
-            ["schtasks", "/Create", "/F", "/TN", task_name(rid), "/TR", tr,
-             "/SC", "ONCE", "/SD", sd, "/ST", st],
-            capture_output=True, timeout=15, creationflags=_NO_WIN)
-        return r.returncode == 0
-    except Exception:
-        return False
+    date_candidates = [when.strftime("%Y/%m/%d"), when.strftime("%m/%d/%Y"), when.strftime("%d/%m/%Y")]
+    for sd in date_candidates:
+        try:
+            r = subprocess.run(
+                ["schtasks", "/Create", "/F", "/TN", task_name(rid), "/TR", tr,
+                 "/SC", "ONCE", "/SD", sd, "/ST", st],
+                capture_output=True, timeout=15, creationflags=_NO_WIN)
+            if r.returncode == 0:
+                return True
+        except Exception:
+            break
+    return False
 
 
 def create_reminder(content, when_iso, repeat_minutes=0, quiet_start="", quiet_end=""):

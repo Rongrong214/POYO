@@ -10,6 +10,8 @@ def make_brain(brain_cfg):
     cfg = dict(providers.get(provider) or {})
     if "mode" not in cfg and brain_cfg.get("mode"):
         cfg["mode"] = brain_cfg.get("mode")
+    if "asr" not in cfg and isinstance(brain_cfg.get("asr"), dict):
+        cfg["asr"] = dict(brain_cfg.get("asr") or {})
     if provider == "gemini":
         from .gemini import GeminiProvider
         return GeminiProvider(cfg)

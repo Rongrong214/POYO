@@ -13,7 +13,7 @@ import re
 import threading
 
 _LOCK = threading.Lock()
-_ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,40}_API_KEY$")
+_ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,40}_(?:API_KEY|PASS)$")
 _USAGE_LISTENER = None
 _AUTOSTART_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _AUTOSTART_VAL_NAME = "PoyoTrial"
