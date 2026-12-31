@@ -748,6 +748,13 @@
     "绿笔 · 对比差异": "Green · Compare Diff",
     "适合国产 / DeepSeek / Ollama": "Best for CN LLMs / DeepSeek / Ollama",
     "0 显存 · 离线": "0 VRAM · Offline",
-    "0 显存 · 闲时自动归 0 MB · 录音不出本机": "0 VRAM · Auto-free to 0 MB · 100% local audio"
+    "0 显存 · 闲时自动归 0 MB · 录音不出本机": "0 VRAM · Auto-free to 0 MB · 100% local audio",
+    "按需 ~240MB · 闲时自动归 0": "~240MB on-demand · Auto-free 0",
+    "敏软静默避让": "Safe IM & games",
+    "拟人点击零侵入": "Eased clicks",
+    "智能避让": "Smart Avoid",
+    "码": "Px",
+    "雾": "Blur",
+    "盾": "Bar"
   }
 }
