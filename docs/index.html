@@ -410,7 +410,7 @@
         </g>
       </svg>
       <span>POYO</span>
-      <span class="ver-tag">v1.1.1 MIT</span>
+      <span class="ver-tag">v1.1.2 MIT</span>
     </a>
     <div class="nav-links">
       <a href="#studio" data-zh="在线捏球" data-en="Orb Studio">在线捏球</a>
@@ -442,7 +442,7 @@
     </p>
     <div class="hero-ctas">
       <a class="cta-main" href="https://github.com/Rongrong214/POYO/releases/latest" target="_blank" rel="noopener">
-        <span data-zh="免费下载 Windows 绿色版 (v1.1.1)" data-en="Download Windows Portable (v1.1.1)">免费下载 Windows 绿色版 (v1.1.1)</span>
+        <span data-zh="免费下载 Windows 绿色版 (v1.1.2)" data-en="Download Windows Portable (v1.1.2)">免费下载 Windows 绿色版 (v1.1.2)</span>
       </a>
       <a class="cta-sub" href="https://github.com/Rongrong214/POYO" target="_blank" rel="noopener">
         <span data-zh="查看 GitHub 开源仓库" data-en="Star &amp; View on GitHub">查看 GitHub 开源仓库</span>
@@ -617,8 +617,8 @@
       <div class="step-card">
         <div class="step-num">1</div>
         <h4 data-zh="下载绿色便携包（免装 Node.js）" data-en="Download Portable Zip (No Node.js Needed)">下载绿色便携包（免装 Node.js）</h4>
-        <p data-zh="前往 GitHub Releases 下载 POYO-v1.1.1-Windows-Portable.zip 解压到本地文件夹；开发者也可直接 git clone 源码。" data-en="Grab POYO-v1.1.1-Windows-Portable.zip from GitHub Releases and unzip, or git clone the repo.">前往 GitHub Releases 下载 POYO-v1.1.1-Windows-Portable.zip 解压到本地文件夹；开发者也可直接 git clone 源码。</p>
-        <a class="code-pill" href="https://github.com/Rongrong214/POYO/releases/latest" target="_blank" rel="noopener" style="display:block;text-decoration:underline;text-underline-offset:3px;">POYO-v1.1.1-Windows-Portable.zip</a>
+        <p data-zh="前往 GitHub Releases 下载 POYO-v1.1.2-Windows-Portable.zip 解压到本地文件夹；开发者也可直接 git clone 源码。" data-en="Grab POYO-v1.1.2-Windows-Portable.zip from GitHub Releases and unzip, or git clone the repo.">前往 GitHub Releases 下载 POYO-v1.1.2-Windows-Portable.zip 解压到本地文件夹；开发者也可直接 git clone 源码。</p>
+        <a class="code-pill" href="https://github.com/Rongrong214/POYO/releases/latest" target="_blank" rel="noopener" style="display:block;text-decoration:underline;text-underline-offset:3px;">POYO-v1.1.2-Windows-Portable.zip</a>
       </div>
       <div class="step-card">
         <div class="step-num">2</div>
@@ -645,7 +645,7 @@
 <footer>
   <div class="container">
     <p>
-      <strong>POYO v1.1.1</strong> · MIT License ·
+      <strong>POYO v1.1.2</strong> · MIT License ·
       <a href="https://github.com/Rongrong214/POYO" target="_blank" rel="noopener">GitHub</a> ·
       <a href="https://github.com/Rongrong214/POYO/releases/latest" target="_blank" rel="noopener" data-zh="下载中心" data-en="Releases">下载中心</a> ·
       <a href="https://github.com/Rongrong214/POYO/blob/main/skills/README.md" target="_blank" rel="noopener" data-zh="技能生态共建" data-en="Skills Spec">技能生态共建</a>
@@ -795,6 +795,33 @@
   applyLang();
   renderPreview();
 })();
+</script>
+<script type="module">
+import { JellySliders } from './assets/jelly/vanilla/JellySliders.js';
+import { JellyMemory } from './assets/jelly/vanilla/JellyMemory.js';
+import { JellyHistory } from './assets/jelly/vanilla/JellyHistory.js';
+import { JellyGuardrails } from './assets/jelly/vanilla/JellyGuardrails.js';
+import { JellyCloudSync } from './assets/jelly/vanilla/JellyCloudSync.js';
+import { JellyPaintbrush } from './assets/jelly/vanilla/JellyPaintbrush.js';
+
+const BENTO_ICONS = [
+  { fn: JellySliders, color: '#e86f9e' },
+  { fn: JellyMemory, color: '#4d8ee6' },
+  { fn: JellyHistory, color: '#e88c4a' },
+  { fn: JellyGuardrails, color: '#2ea884' },
+  { fn: JellyCloudSync, color: '#8a6ff0' },
+  { fn: JellyPaintbrush, color: '#4b83f2' }
+];
+const cards = document.querySelectorAll('#highlights .bento-card');
+cards.forEach((card, idx) => {
+  const spec = BENTO_ICONS[idx];
+  const box = card && card.querySelector('.bento-ico');
+  if (!spec || !box) return;
+  box.textContent = '';
+  const api = spec.fn(box, { size: 24, color: spec.color, trigger: 'manual', sound: 'off' });
+  card.addEventListener('mouseenter', () => { try { api.play(); } catch (_) { } });
+  card.addEventListener('click', () => { try { api.play(); } catch (_) { } });
+});
 </script>
 </body>
 </html>

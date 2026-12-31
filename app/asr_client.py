@@ -131,6 +131,16 @@ def resolve_asr_config(asr_cfg, main_base_url="", main_key="", main_provider="")
     mode = str(cfg.get("mode") or "auto").strip().lower()
     if mode == "off":
         return None
+    if mode == "local":
+        try:
+            from app import local_asr
+            if cfg.get("local_unload_min") is not None:
+                local_asr.ENGINE.set_idle_unload_min(cfg.get("local_unload_min"))
+            if local_asr.is_installed():
+                return {"provider": "local_sherpa", "base_url": "local://sherpa-onnx", "model": "SenseVoiceSmall (int8)", "api_key": ""}
+        except Exception:
+            pass
+        return None
     base = str(cfg.get("base_url") or "").strip().rstrip("/")
     model = str(cfg.get("model") or "").strip()
     env_name = str(cfg.get("api_key_env") or "POYO_ASR_API_KEY").strip()
@@ -193,9 +203,12 @@ def _build_multipart(fields, file_field, filename, file_bytes, content_type="aud
 
 
 def transcribe_wav(audio_wav, asr_resolved, language="zh", timeout=22):
-    """调用 OpenAI 兼容 /audio/transcriptions 接口把 WAV 音频转写为纯文字。"""
+    """调用本地 sherpa-onnx（mode=local）或 OpenAI 兼容 /audio/transcriptions 接口把 WAV 音频转写为纯文字。"""
     if not audio_wav or not isinstance(asr_resolved, dict):
         return None
+    if asr_resolved.get("provider") == "local_sherpa":
+        from app import local_asr
+        return local_asr.transcribe_wav(audio_wav)
     if not str(asr_resolved.get("base_url") or "").strip():
         return None
     url = _transcriptions_url(asr_resolved.get("base_url"))

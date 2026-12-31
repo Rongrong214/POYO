@@ -714,24 +714,26 @@
   }
 
   .a1-dock {
-    width: 102px; flex-shrink: 0; margin-right: 13px;
+    width: 108px; flex-shrink: 0; margin-right: 13px;
     background: rgba(255, 253, 245, .95); border-radius: 28px; border: 3px solid #ffffff;
     box-shadow: 0 6px 0 rgba(34, 118, 94, .26);
-    padding: 13px 9px; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 14px 8px; flex-direction: column; align-items: center; justify-content: space-between;
   }
   .isle-app {
-    width: 76px; border: none; background: transparent; padding: 3px 0; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative;
+    width: 86px; border: none; background: transparent; padding: 2px 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative;
   }
   .isle-tile {
-    width: 52px; height: 52px; border-radius: 18px; border: 3px solid #ffffff;
+    width: 60px; height: 60px; border-radius: 20px; border: 3px solid #ffffff;
     display: flex; align-items: center; justify-content: center; color: #fff;
-    box-shadow: 0 4px 0 rgba(93, 67, 44, .18); position: relative; transition: transform .15s ease;
+    box-shadow: 0 4px 0 rgba(93, 67, 44, .18); position: relative; transition: transform .18s cubic-bezier(.34,1.56,.64,1);
   }
-  .isle-app:hover .isle-tile { transform: translateY(-2px); }
-  .isle-app.active .isle-tile { transform: scale(1.07); box-shadow: 0 0 0 3.5px #f6c43a, 0 6px 0 rgba(188, 136, 20, .35); }
-  .isle-lbl { font-size: 12px; font-weight: 700; color: #8c6f55; }
-  .isle-app.active .isle-lbl { color: #593e28; background: #fff2be; padding: 1px 9px; border-radius: 99px; }
+  .isle-app:hover .isle-tile { transform: translateY(-2px) scale(1.04); }
+  .isle-app.active .isle-tile { transform: scale(1.06); box-shadow: 0 0 0 3.5px #f6c43a, 0 6px 0 rgba(188, 136, 20, .35); }
+  .isle-lbl { font-size: 12.6px; font-weight: 700; color: #8c6f55; }
+  .isle-app.active .isle-lbl { color: #593e28; background: #fff2be; padding: 1px 10px; border-radius: 99px; }
+  .js-eng-lbl, .js-mode-lbl { white-space: nowrap; flex-shrink: 0; }
+  .js-models-lbl { min-width: 0; }
   .isle-cnt {
     position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; border-radius: 99px;
     background: #f38275; color: #fff; font-size: 11px; font-weight: 700; border: 2px solid #fff;
@@ -1088,7 +1090,7 @@
   .shell[data-skin="c1"] .mini-tag { background: rgba(23,25,35,.06); color: #5b6275; }
   .shell[data-skin="c1"] .mode-card.active .mini-tag { background: rgba(91,123,250,.13); color: #4462e8; }
   .shell[data-skin="c1"] .btn { border: 1px solid rgba(23,25,35,.10); background: #ffffff; color: #171923; box-shadow: 0 2px 6px rgba(23,25,35,.05); }
-  .shell[data-skin="c1"] .btn.primary { background: #171923; border-color: #171923; color: #ffffff; box-shadow: 0 8px 18px rgba(23,25,35,.20); }
+  .shell[data-skin="c1"] .btn.primary { background: linear-gradient(135deg, #5b7bfa 0%, #8b7cf6 100%); border-color: rgba(91,123,250,.48); color: #ffffff; box-shadow: 0 6px 16px rgba(91,123,250,.26); }
 
   /* =========================================================================
      皮肤 6: D1 波普贴布版（Pop Sticker-Patch · 撞色海报贴纸美学）
@@ -1171,7 +1173,7 @@
   .shell[data-skin="d1"] .quota-bar.ok { background: #dff7ec; color: #0d6b44; border: 2px solid #151517; }
   .shell[data-skin="d1"] .quota-bar.err { background: #fff3c4; color: #8c4a08; border: 2px solid #151517; }
   .shell[data-skin="d1"] .btn { background: #ffffff; color: #151517; border: 2.2px solid #151517; box-shadow: 2.5px 2.5px 0 #151517; }
-  .shell[data-skin="d1"] .btn.primary { background: #151517; color: #ffffff; border-color: #151517; box-shadow: 2.5px 2.5px 0 rgba(21,21,23,.28); }
+  .shell[data-skin="d1"] .btn.primary { background: #2858f0; color: #ffffff; border-color: #151517; box-shadow: 2.5px 2.5px 0 #151517; }
   .shell[data-skin="d1"] .btn.ghost { background: #f5cf42; color: #151517; }
   .d1-footer {
     background: #f5cf42; border-top: 3px solid #151517; padding: 4px 16px;
@@ -1274,12 +1276,65 @@
   }
   .daily-capsule-card.show { display: flex; }
   .daily-cap-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
-  .daily-cap-orb { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .daily-cap-orb { width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .daily-cap-orb .prev-orb-wrap {
     width: 76px; height: 76px; min-width: 76px; min-height: 76px;
     flex-shrink: 0; aspect-ratio: 1 / 1;
     transform: scale(.60); transform-origin: center;
+    transition: transform .26s cubic-bezier(.34,1.56,.64,1), filter .24s ease;
   }
+  .daily-cap-orb:hover .prev-orb-wrap {
+    transform: scale(.71);
+    filter: drop-shadow(0 6px 14px rgba(var(--accent-rgb), .38));
+  }
+  .daily-cap-orb:active .prev-orb-wrap { transform: scale(.57); }
+  .a1-dock .isle-tile.jelly-tile {
+    background: #eaf8f2 !important;
+    border: 1.5px solid rgba(46, 168, 132, .18);
+    box-shadow: 0 3px 10px rgba(34, 82, 66, .08);
+  }
+  .a1-dock .isle-app.active .isle-tile.jelly-tile {
+    background: #e1f6ed !important;
+    border-color: #2ea884;
+    box-shadow: 0 5px 14px rgba(46, 168, 132, .22);
+  }
+  /* 本地极速免费耳朵面板（6 皮肤自适应） */
+  .ear-mode-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ear-mode-card {
+    appearance: none; text-align: left; cursor: pointer; padding: 9px 10px; border-radius: 12px;
+    border: 1.5px solid rgba(120,114,120,.18); background: rgba(255,255,255,.72); color: var(--ink);
+    display: flex; flex-direction: column; gap: 3px; transition: border-color .16s, background .16s, transform .14s;
+  }
+  .ear-mode-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ear-mode-card.active { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); }
+  .ear-mode-t { font-size: 12.2px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .ear-mode-s { font-size: 10.8px; color: var(--ink-2); line-height: 1.38; }
+  .local-ear-box {
+    display: none; flex-direction: column; gap: 10px; padding: 12px 13px; border-radius: 14px;
+    background: rgba(255,255,255,.68); border: 1.4px solid rgba(120,114,120,.16);
+  }
+  .local-ear-box.show { display: flex; }
+  .local-ear-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .local-ear-pill {
+    font-size: 10.8px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: rgba(var(--accent-rgb), .10); color: var(--ink); border: 1px solid rgba(var(--accent-rgb), .22);
+  }
+  .local-ear-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .local-ear-g { border-radius: 11px; padding: 9px 10px; font-size: 11.2px; line-height: 1.5; }
+  .local-ear-g.yes { background: rgba(25,180,120,.10); color: #166a4b; border: 1px solid rgba(25,180,120,.26); }
+  .local-ear-g.no { background: rgba(240,180,45,.12); color: #7a5210; border: 1px solid rgba(240,180,45,.28); }
+  .local-ear-g strong { display: block; font-size: 11.8px; margin-bottom: 3px; }
+  .shell[data-skin="c1"] .ear-mode-card, .shell[data-skin="c1"] .local-ear-box { background: rgba(255,255,255,.78); border-color: rgba(91,123,250,.15); }
+  .shell[data-skin="c1"] .local-ear-g.yes { background: rgba(46,168,132,.09); color: #166a4b; border-color: rgba(46,168,132,.24); }
+  .shell[data-skin="c1"] .local-ear-g.no { background: rgba(240,180,45,.10); color: #7a5210; border-color: rgba(240,180,45,.26); }
+  .local-ear-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 11px; border-radius: 12px; background: rgba(120,114,120,.06);
+  }
+  .local-ear-prog { width: 100%; display: none; flex-direction: column; gap: 5px; }
+  .local-ear-prog.show { display: flex; }
+  .local-ear-ptrack { width: 100%; height: 7px; border-radius: 99px; background: rgba(120,114,120,.18); overflow: hidden; }
+  .local-ear-pfill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #ff8ec0); transition: width .22s ease; }
   .daily-cap-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
   .cap-mini-pill {
     padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
@@ -1610,6 +1665,409 @@
   .shell[data-skin="b1"] .sop-cards-panel {
     background: #ffffff; border: 1.5px solid #221d28; border-radius: 3px;
   }
+  /* ================================================================
+   * POYO v1.1.2 方案 B：6 套皮肤原生最佳搭档美化（零粗糙系统 Emoji）
+   * a1→柔和双色胶囊 | b1→复古像素硬边 | b2→报刊手帐分栏
+   * b3→糖果贴纸 3D  | c1→苹果极简留白 | d1→波普撞色潮玩
+   * ================================================================ */
+  .j-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    vertical-align: -2px; flex-shrink: 0; line-height: 0;
+  }
+  .btn .j-ico, .topic-tab .j-ico, .local-ear-pill .j-ico, .card-title .j-ico,
+  .ear-mode-t .j-ico, .local-ear-g strong .j-ico, .toggle-row .j-ico, .j-card-t .j-ico {
+    margin-right: 4px;
+  }
+  .btn { display: inline-flex; align-items: center; justify-content: center; }
+  .card-title { display: inline-flex; align-items: center; gap: 2px; }
+  .local-ear-pill {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 4px 10px; font-size: 11px; font-weight: 700;
+  }
+  .local-ear-g strong { display: inline-flex; align-items: center; gap: 2px; font-size: 11.8px; margin-bottom: 4px; }
+  .poyo-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(var(--accent-rgb), .06); margin-bottom: 8px;
+    transition: background .18s, border-color .18s, box-shadow .18s;
+  }
+  .poyo-priv-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 12px; border-radius: 12px; border: 1.4px dashed var(--border);
+    background: rgba(var(--accent-rgb), .05); margin-bottom: 6px;
+  }
+  .poyo-strip-lbl { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+  .toggle-ttl-ico { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+  .j-close-row { display: flex; align-items: center; gap: 5px; }
+
+  /* a1 薄荷小岛 → 风格① 柔和双色胶囊（彻底告别突兀粉底条，温润薄荷奶白） */
+  .shell[data-skin="a1"] .poyo-strip {
+    background: #f3fbf7; border-color: #cbe7da; border-radius: 14px;
+  }
+  .shell[data-skin="a1"] .poyo-priv-strip {
+    background: #f7fcf9; border-color: #b5e0cd; border-radius: 14px;
+  }
+  .shell[data-skin="a1"] .local-ear-pill {
+    background: #eef9f4; border-color: #c5e6d7; color: #245c4b; border-radius: 99px;
+  }
+  .shell[data-skin="a1"] .ear-mode-card {
+    background: #fafdfb; border-color: #d6ebe1; border-radius: 14px;
+  }
+  .shell[data-skin="a1"] .ear-mode-card.active {
+    background: #ebf9f2; border-color: #2ea884; box-shadow: 0 4px 12px rgba(46,168,132,.13);
+  }
+  .shell[data-skin="a1"] .local-ear-box {
+    background: #fcfffd; border-color: #d4eae0; border-radius: 16px;
+  }
+  .shell[data-skin="a1"] .local-ear-strip {
+    background: #f1f9f5; border: 1px solid #d5ebe0; border-radius: 14px;
+  }
+  .shell[data-skin="a1"] .j-close {
+    background: #f2fbf7 !important; border: 1px solid #cde8db; color: #275a4a;
+  }
+  .shell[data-skin="a1"] .topic-tab.active {
+    background: #eaf8f2; border-color: #2ea884; color: #1b6b52;
+  }
+  .persona-hd-row { display: inline-flex; align-items: center; gap: 7px; }
+  .persona-ico {
+    width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(var(--accent-rgb), .12);
+    transition: transform .16s ease;
+  }
+  #personaGrid .mode-card:hover .persona-ico { transform: scale(1.07); }
+
+  /* b1 复古像素 → 风格⑤ 波普撞色潮玩（2px 墨线描边 + 像素硬阴影） */
+  .shell[data-skin="b1"] .poyo-strip,
+  .shell[data-skin="b1"] .poyo-priv-strip,
+  .shell[data-skin="b1"] .ear-mode-card,
+  .shell[data-skin="b1"] .local-ear-box,
+  .shell[data-skin="b1"] .local-ear-strip,
+  .shell[data-skin="b1"] .j-card {
+    border: 2px solid #221d28 !important; border-radius: 6px !important;
+    box-shadow: 2px 2px 0 #221d28;
+  }
+  .shell[data-skin="b1"] .poyo-strip,
+  .shell[data-skin="b1"] .poyo-priv-strip { background: #fff9ee; }
+  .shell[data-skin="b1"] .ear-mode-card.active {
+    background: #fff1dc; box-shadow: 3px 3px 0 #d97736;
+  }
+  .shell[data-skin="b1"] .local-ear-pill {
+    border: 1.5px solid #221d28; border-radius: 4px; background: #fff5e4; color: #3a2b1c;
+    box-shadow: 1.5px 1.5px 0 #221d28;
+  }
+
+  /* b2 活页手帐 → 风格④ 报刊手帐分栏（奶油纸感 + 虚线分割 + 书签左条） */
+  .shell[data-skin="b2"] .poyo-strip,
+  .shell[data-skin="b2"] .poyo-priv-strip {
+    background: #faf5eb; border: 1.5px dashed #d2c2aa; border-radius: 10px;
+  }
+  .shell[data-skin="b2"] .ear-mode-card {
+    background: #fdfaf3; border: 1.2px solid #dfd2be; border-radius: 10px;
+  }
+  .shell[data-skin="b2"] .ear-mode-card.active {
+    background: #f5f9f6; border-color: #4c9a83; border-left: 4px solid #4c9a83;
+  }
+  .shell[data-skin="b2"] .local-ear-box {
+    background: #fdfaf4; border: 1.4px dashed #d5c6ae; border-radius: 12px;
+  }
+  .shell[data-skin="b2"] .local-ear-pill {
+    background: #f5efe3; border: 1px dashed #cbbba2; border-radius: 6px; color: #544636;
+  }
+  .shell[data-skin="b2"] .local-ear-g { border-left: 3.5px solid currentColor; border-radius: 8px; }
+  .shell[data-skin="b2"] .j-card {
+    background: #fffdf8; border: 1.3px dashed #d5c6ae; border-left: 4px solid #4c9a83; border-radius: 10px;
+  }
+
+  /* b3 水晶扭蛋 → 风格③ 糖果贴纸 3D（软萌微凸立体糖果底托 + 柔光弹跳） */
+  .shell[data-skin="b3"] .poyo-strip,
+  .shell[data-skin="b3"] .poyo-priv-strip {
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,238,255,.88));
+    border: 1.5px solid rgba(138,111,240,.24); border-radius: 16px;
+    box-shadow: 0 3px 0 rgba(138,111,240,.14), inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .shell[data-skin="b3"] .ear-mode-card {
+    background: linear-gradient(180deg, #ffffff, #f8f4ff);
+    border: 1.5px solid rgba(138,111,240,.20); border-radius: 16px;
+    box-shadow: 0 3px 0 rgba(138,111,240,.13);
+  }
+  .shell[data-skin="b3"] .ear-mode-card:hover { transform: translateY(-2px); }
+  .shell[data-skin="b3"] .ear-mode-card.active {
+    background: linear-gradient(180deg, #f6f0ff, #ede4ff);
+    border-color: #8a6ff0; box-shadow: 0 4px 0 rgba(138,111,240,.28);
+  }
+  .shell[data-skin="b3"] .local-ear-pill {
+    background: linear-gradient(180deg, #ffffff, #f4edff);
+    border: 1.2px solid rgba(138,111,240,.26); border-radius: 99px; color: #4f3a96;
+    box-shadow: 0 2px 0 rgba(138,111,240,.15);
+  }
+  .shell[data-skin="b3"] .local-ear-box {
+    background: rgba(255,255,255,.82); border-radius: 18px;
+    border: 1.5px solid rgba(138,111,240,.22);
+    box-shadow: 0 4px 14px rgba(138,111,240,.10);
+  }
+
+  /* c1 极光玻璃 → 风格② 苹果极简留白（浅色极光磨砂极细分割 + 高呼吸感） */
+  .shell[data-skin="c1"] .poyo-strip,
+  .shell[data-skin="c1"] .poyo-priv-strip {
+    background: rgba(244,247,255,.78); border: 1px solid rgba(91,123,250,.15);
+    border-radius: 13px; backdrop-filter: blur(10px);
+  }
+  .shell[data-skin="c1"] .ear-mode-card {
+    background: rgba(255,255,255,.82); border: 1px solid rgba(23,25,35,.09); border-radius: 13px;
+  }
+  .shell[data-skin="c1"] .ear-mode-card.active {
+    background: linear-gradient(155deg, #ffffff, rgba(238,244,255,.95));
+    border-color: rgba(91,123,250,.55);
+    box-shadow: 0 6px 16px rgba(91,123,250,.13);
+  }
+  .shell[data-skin="c1"] .local-ear-box {
+    background: rgba(250,252,255,.86); border: 1px solid rgba(91,123,250,.14); border-radius: 15px;
+  }
+  .shell[data-skin="c1"] .local-ear-pill {
+    background: rgba(255,255,255,.90); border: 1px solid rgba(91,123,250,.18);
+    color: #2c3552; border-radius: 9px;
+  }
+  .shell[data-skin="c1"] .local-ear-strip {
+    background: rgba(242,246,255,.82); border: 1px solid rgba(91,123,250,.14);
+  }
+  .shell[data-skin="c1"] .topic-tab.active {
+    background: rgba(91,123,250,.12); border-color: #5b7bfa; color: #304bc4;
+  }
+
+  /* d1 波普贴布 → 风格⑤ 波普撞色潮玩（2px 墨线描边 + 3px 硬偏移阴影） */
+  .shell[data-skin="d1"] .poyo-strip,
+  .shell[data-skin="d1"] .poyo-priv-strip {
+    background: #fffdf5; border: 2px solid #151517; border-radius: 12px;
+    box-shadow: 3px 3px 0 #151517;
+  }
+  .shell[data-skin="d1"] .ear-mode-card {
+    background: #ffffff; border: 2px solid #151517; border-radius: 12px;
+    box-shadow: 2.5px 2.5px 0 #151517;
+  }
+  .shell[data-skin="d1"] .ear-mode-card.active {
+    background: #fff0f6; border-color: #151517; box-shadow: 3.5px 3.5px 0 #ff5d9e;
+  }
+  .shell[data-skin="d1"] .local-ear-box {
+    background: #fffef9; border: 2px solid #151517; border-radius: 14px;
+    box-shadow: 3px 3px 0 #151517;
+  }
+  .shell[data-skin="d1"] .local-ear-pill {
+    background: #fef9e7; border: 1.8px solid #151517; border-radius: 99px; color: #151517;
+    box-shadow: 1.5px 1.5px 0 #151517;
+  }
+  .shell[data-skin="d1"] .local-ear-strip,
+  .shell[data-skin="d1"] .j-card {
+    border: 2px solid #151517; box-shadow: 2.5px 2.5px 0 #151517;
+  }
+
+  /* ==================== 严格作用域：轻巧时尚 6 卡活体视觉 Bento（仅限 #safetyCard，绝不影响其他板块） ==================== */
+  .safety-qtip {
+    display: inline-flex; width: 15px; height: 15px; border-radius: 50%; margin-left: 3px;
+    border: 1px solid var(--border); background: rgba(120,130,145,.08); color: var(--ink-2);
+    font-size: 9.8px; font-weight: 800; align-items: center; justify-content: center;
+    cursor: help; position: relative; flex-shrink: 0;
+  }
+  .safety-qtip:hover::after {
+    content: attr(data-tip); position: absolute; bottom: 138%; right: 0;
+    width: max-content; max-width: 240px; white-space: normal; line-height: 1.45;
+    background: #1d2332; color: #fff; padding: 6px 10px; border-radius: 9px;
+    font-size: 11px; font-weight: 600; z-index: 260; box-shadow: 0 8px 20px rgba(0,0,0,.24);
+    pointer-events: none;
+  }
+
+  /* 4 列 × 2 行活体视觉 Bento（还原 Apple × Nothing 极简白瓷仪） */
+  .sb-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .sb-tile {
+    padding: 12px 13px; border-radius: 16px; border: 1.4px solid var(--border);
+    background: rgba(255,255,255,.82); display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; gap: 8px; min-height: 146px;
+    text-align: center; transition: transform .18s cubic-bezier(.22,1,.36,1), border-color .18s ease;
+  }
+  .sb-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .sb-tile.span2 { grid-column: span 2; }
+  .sb-hd { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sb-ttl { display: inline-flex; align-items: center; gap: 4px; font-size: 12.2px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+  .sb-num { font-size: 23px; font-weight: 900; color: var(--accent-deep); line-height: 1.05; letter-spacing: -.4px; white-space: nowrap; }
+  .sb-sub { font-size: 10.6px; color: var(--ink-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .sb-ft { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sb-ft.center { justify-content: center; }
+
+  /* 活体微缩图形 1：声波柱 */
+  .safety-eq { display: inline-flex; align-items: center; gap: 3px; height: 26px; flex-shrink: 0; }
+  .safety-eq i { display: block; width: 3.5px; border-radius: 99px; background: var(--accent); animation: sEq .95s ease-in-out infinite alternate; }
+  .safety-eq i:nth-child(2) { animation-delay: .18s; opacity: .68; }
+  .safety-eq i:nth-child(3) { animation-delay: .36s; }
+  .safety-eq i:nth-child(4) { animation-delay: .54s; opacity: .68; }
+  @keyframes sEq { 0% { height: 6px; } 100% { height: 24px; } }
+
+  /* 活体微缩图形 2：专注番茄圆环 */
+  .sb-pomo-svg { width: 52px; height: 52px; display: block; }
+  .sb-pomo-bg { fill: none; stroke: rgba(var(--accent-rgb), .18); stroke-width: 5; }
+  .sb-pomo-fg { fill: none; stroke: var(--accent-deep); stroke-width: 5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .35s ease; }
+  .sb-pomo-txt { font-size: 10.5px; font-weight: 900; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+
+  /* 活体微缩图形 3：迷你桌面气泡四向避让 */
+  .sb-desk {
+    width: 104px; height: 50px; border-radius: 9px; background: rgba(var(--accent-rgb), .06);
+    border: 1.3px solid var(--border); position: relative; overflow: hidden;
+    box-shadow: inset 0 -7px 0 rgba(120,130,145,.12);
+  }
+  .sb-orb {
+    width: 12px; height: 12px; border-radius: 50%; position: absolute;
+    background: radial-gradient(circle at 35% 30%, #ffd2e6, #f26ca3);
+    animation: sbOrbRoam 4s infinite ease-in-out;
+  }
+  .sb-bub {
+    position: absolute; padding: 1.5px 5.5px; border-radius: 6px; font-size: 8px; font-weight: 800;
+    background: var(--accent-deep); color: #fff; white-space: nowrap;
+    animation: sbBubDodge 4s infinite ease-in-out;
+  }
+  .sb-desk.corner .sb-orb { animation: none; left: 12px; bottom: 10px; }
+  .sb-desk.corner .sb-bub { animation: none; right: 5px; top: 5px; }
+  @keyframes sbOrbRoam { 0%, 100% { left: 12px; top: 27px; } 50% { left: 76px; top: 8px; } }
+  @keyframes sbBubDodge { 0%, 100% { left: 10px; top: 8px; } 50% { left: 28px; top: 24px; } }
+
+  /* 活体微缩图形 4：迷你微信侧栏 & UID 扫屏打码 */
+  .sb-chat {
+    width: 112px; height: 50px; border-radius: 9px; background: rgba(255,255,255,.92);
+    border: 1.3px solid var(--border); display: grid; grid-template-columns: 34px 1fr;
+    overflow: hidden; position: relative;
+  }
+  .sb-cside { padding: 5px 4px; display: flex; flex-direction: column; gap: 3.5px; position: relative; background: rgba(120,130,145,.08); }
+  .sb-cside i { display: block; height: 5px; border-radius: 3px; background: rgba(100,115,130,.30); }
+  .sb-cmain { padding: 5px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sb-cbar { height: 6px; width: 72%; border-radius: 4px; background: rgba(var(--accent-rgb), .18); }
+  .sb-cuid { align-self: flex-end; font-size: 7.5px; font-weight: 800; padding: 1px 4px; border-radius: 4px; background: var(--accent-deep); color: #fff; position: relative; }
+  .sb-chat.m-pixel .sb-cside::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(45deg, var(--accent-deep) 25%, transparent 25%), linear-gradient(-45deg, #f26ca3 25%, transparent 25%);
+    background-size: 6px 6px; opacity: .72;
+  }
+  .sb-chat.m-blur .sb-cside { filter: blur(2.6px); }
+  .sb-chat.m-solid .sb-cside::after {
+    content: "SAFE"; position: absolute; inset: 0; background: var(--accent-deep); color: #fff;
+    font-size: 7px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+  .sb-chat.m-off .sb-cside::after { display: none; }
+  .sb-chat.m-off .sb-cside { filter: none; }
+  .sb-scan { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent-deep); box-shadow: 0 0 8px var(--accent); animation: sbScan 2.6s infinite linear; }
+  .sb-chat.m-off .sb-scan { display: none; }
+  @keyframes sbScan { 0% { left: 0%; opacity: 0; } 15%, 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+  /* 活体微缩图形 5：4 色光泽涂鸦点选盘 */
+  .sb-brushes { display: inline-flex; align-items: center; gap: 9px; }
+  .sb-bdot {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
+    color: #fff; font-size: 11px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15); transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .18s;
+    font-family: inherit;
+  }
+  .sb-bdot:hover, .sb-bdot.on { transform: scale(1.18) translateY(-2px); box-shadow: 0 0 0 2.5px var(--accent-deep), 0 5px 12px rgba(0,0,0,.16); }
+  .sb-btag {
+    font-size: 10.8px; font-weight: 800; padding: 2.5px 10px; border-radius: 99px;
+    background: rgba(var(--accent-rgb), .10); color: var(--accent-deep); border: 1px solid var(--border);
+  }
+
+  /* 下方 5 项轻量常规偏好 2 列网格 */
+  .safety-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #safetyGrid .toggle-row {
+    padding: 8px 11px; border-radius: 13px; border: 1px solid var(--border);
+    background: rgba(255,255,255,.64); margin: 0; min-height: 44px; gap: 6px;
+    flex-wrap: nowrap; align-items: center; justify-content: space-between;
+  }
+  #safetyGrid .toggle-row > div:first-child { min-width: 0; display: flex; align-items: center; }
+  #safetyGrid .toggle-row .card-sub { display: none; }
+  #safetyGrid .toggle-ttl-ico { font-size: 12.2px; white-space: nowrap; flex-shrink: 0; gap: 3px; }
+  #safetyCard .btn.sm { height: 26px; padding: 0 8px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+  #safetyCard .sel { width: 84px !important; height: 24px !important; padding: 0 5px !important; font-size: 10.8px !important; }
+  #safetyCard .switch { flex-shrink: 0; }
+
+  /* 6 皮肤原生适配（严格仅限 #safetyCard 内部） */
+  .shell[data-skin="a1"] .sb-tile { background: #f6fdf9; border-color: #c8e7d9; }
+  .shell[data-skin="a1"] .sb-num { color: #248a6c; }
+  .shell[data-skin="b1"] .sb-tile,
+  .shell[data-skin="b1"] #safetyGrid .toggle-row {
+    background: #fff9ee; border: 2px solid #221d28; border-radius: 6px; box-shadow: 2px 2px 0 #221d28;
+  }
+  .shell[data-skin="b1"] .sb-num { color: #d97736; }
+  .shell[data-skin="b2"] .sb-tile {
+    background: #fdfaf3; border: 1.4px dashed #cbbba2; border-radius: 10px;
+  }
+  .shell[data-skin="b2"] #safetyGrid .toggle-row {
+    background: #fdfaf3; border: 1.3px dashed #cbbba2; border-radius: 9px;
+  }
+  .shell[data-skin="b2"] .sb-num { color: #4c9a83; }
+  .shell[data-skin="b3"] .sb-tile,
+  .shell[data-skin="b3"] #safetyGrid .toggle-row {
+    background: linear-gradient(180deg, #ffffff, #f6f1ff);
+    border: 1.5px solid rgba(138,111,240,.22); border-radius: 18px;
+    box-shadow: 0 3px 0 rgba(138,111,240,.13);
+  }
+  .shell[data-skin="b3"] .sb-num { color: #7a5cf0; }
+  .shell[data-skin="c1"] .sb-tile,
+  .shell[data-skin="c1"] #safetyGrid .toggle-row {
+    background: rgba(255,255,255,.86); border: 1px solid rgba(91,123,250,.16); border-radius: 15px;
+  }
+  .shell[data-skin="c1"] .sb-num { color: #5b7bfa; }
+  .shell[data-skin="c1"] .sb-tile { padding: 10px 10px; }
+  .shell[data-skin="c1"] #safetyCard .btn.sm { padding: 0 6px; font-size: 10.6px; }
+  .shell[data-skin="d1"] .sb-tile,
+  .shell[data-skin="d1"] #safetyGrid .toggle-row {
+    background: #ffffff; border: 2px solid #151517; border-radius: 13px; box-shadow: 2.5px 2.5px 0 #151517;
+  }
+  .shell[data-skin="d1"] .sb-num { color: #2858f0; }
+
+  /* 本地耳朵瘦身提示条（替代 140 字双栏大框，不改变器官装配台其他版式） */
+  .local-ear-compact {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 8px 11px; border-radius: 11px; background: rgba(var(--accent-rgb), .07);
+    border: 1px solid var(--border); font-size: 11.4px; font-weight: 700; color: var(--ink-2);
+  }
+  .local-ear-compact b { color: var(--ink); }
+
+  /* 轻量 Ctrl+K 快捷搜设置（悬浮于窗口右下角，绝不干扰 6 套皮肤顶栏与卡片版式） */
+  .cmdk-fab {
+    position: fixed; right: 20px; bottom: 16px; z-index: 68;
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(12px);
+    border: 1.4px solid var(--border); color: var(--ink); font-family: inherit;
+    font-size: 11.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(24,34,54,.12);
+    transition: transform .16s cubic-bezier(.22, 1, .36, 1), border-color .16s ease, box-shadow .16s ease;
+  }
+  .cmdk-fab:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 22px rgba(24,34,54,.16); }
+  .cmdk-kbd {
+    font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+    background: rgba(120,130,145,.12); color: var(--ink-2); font-family: ui-monospace, monospace;
+  }
+  .cmdk-mask {
+    position: fixed; inset: 0; z-index: 9998; background: rgba(15,20,32,.34); backdrop-filter: blur(5px);
+    display: none; align-items: flex-start; justify-content: center; padding-top: 13vh;
+  }
+  .cmdk-mask.open { display: flex; }
+  .cmdk-box {
+    width: min(460px, 90vw); background: #ffffff; color: #1b2230;
+    border: 1.5px solid var(--border); border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(15,20,35,.26); overflow: hidden;
+    animation: cmdkPop .18s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes cmdkPop { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+  .cmdk-hd { display: flex; align-items: center; gap: 8px; padding: 12px 15px; border-bottom: 1px solid rgba(120,130,145,.16); }
+  .cmdk-inp {
+    flex: 1; border: none; outline: none; background: transparent; color: #1b2230;
+    font-size: 13.5px; font-weight: 700; font-family: inherit;
+  }
+  .cmdk-list { max-height: 270px; overflow-y: auto; padding: 7px; display: flex; flex-direction: column; gap: 3px; }
+  .cmdk-item {
+    width: 100%; border: none; background: transparent; color: #242b3a; cursor: pointer;
+    padding: 8.5px 11px; border-radius: 10px; font-family: inherit; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.6px; font-weight: 700; transition: background .12s ease, color .12s ease;
+  }
+  .cmdk-item:hover, .cmdk-item.sel { background: rgba(var(--accent-rgb), .14); color: var(--accent-deep); }
+  .cmdk-tab-tag { font-size: 10.5px; font-weight: 700; color: #7a8396; flex-shrink: 0; }
+  .cmdk-flash { box-shadow: 0 0 0 3px var(--accent) !important; transition: box-shadow .25s ease; }
 </style>
 </head>
 <body>
@@ -2017,22 +2475,72 @@
 
                     <div class="organ-drawer-sec" id="orgSecEar">
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                        <span class="card-sub">给国产/纯文本模型装上独立耳朵，解锁 F9 说话与免键游戏陪玩</span>
+                        <span class="card-sub">给国产/纯文本或离线模型装上独立耳朵，解锁 F9 说话与免键游戏陪玩</span>
                         <button class="btn sm ghost" id="asrPresetSfBtn" type="button">填入硅基免费 SenseVoice</button>
                       </div>
-                      <div class="grid-2">
-                        <div>
-                          <div class="card-sub" style="margin-bottom:4px;">语音转写模式</div>
-                          <select class="sel" id="asrModeSel">
-                            <option value="auto">自动（Gemini 原生 / 硅基自动）</option>
-                            <option value="custom">独立 OpenAI 兼容语音 API</option>
-                            <option value="off">关闭独立转写</option>
+                      <select class="sel" id="asrModeSel" style="display:none;">
+                        <option value="auto">自动（Gemini 原生 / 硅基自动）</option>
+                        <option value="local">本地极速免费耳朵（80ms 离线 · 0 显卡）</option>
+                        <option value="custom">独立 OpenAI 兼容语音 API</option>
+                        <option value="off">关闭独立转写</option>
+                      </select>
+                      <div class="ear-mode-3" id="earModeCards">
+                        <button class="ear-mode-card active" data-earmode="auto" type="button">
+                          <div class="ear-mode-t"><span style="display:inline-flex;align-items:center;"><span class="j-ico" data-j="CloudSync" data-js="15" data-jc="p1" data-no-i18n="1"></span><span>云端自动</span></span><span class="mini-tag">默认</span></div>
+                          <div class="ear-mode-s">Gemini / GPT / 硅基流动 / Qwen-Omni 自动直通</div>
+                        </button>
+                        <button class="ear-mode-card" data-earmode="local" type="button">
+                          <div class="ear-mode-t"><span style="display:inline-flex;align-items:center;"><span class="j-ico" data-j="Bolt" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>本地极速免费耳朵</span></span><span class="mini-tag">80ms · 0 显卡</span></div>
+                          <div class="ear-mode-s">按需下载 ~240MB，纯 CPU 离线秒转，0 费用</div>
+                        </button>
+                        <button class="ear-mode-card" data-earmode="custom" type="button">
+                          <div class="ear-mode-t"><span style="display:inline-flex;align-items:center;"><span class="j-ico" data-j="Sliders" data-js="15" data-jc="c4" data-no-i18n="1"></span><span>自定义云端 ASR</span></span><span class="mini-tag">进阶</span></div>
+                          <div class="ear-mode-s">填入任意 OpenAI 兼容语音接口地址与模型</div>
+                        </button>
+                      </div>
+
+                      <div class="local-ear-box" id="localEarBox">
+                        <div class="local-ear-pills">
+                          <span class="local-ear-pill"><span class="j-ico" data-j="HardDrive" data-js="14" data-jc="p1" data-no-i18n="1"></span><span>按需下载 ~240 MB</span></span>
+                          <span class="local-ear-pill"><span class="j-ico" data-j="Bolt" data-js="14" data-jc="p2" data-no-i18n="1"></span><span>0 显卡（不抢游戏帧率）</span></span>
+                          <span class="local-ear-pill"><span class="j-ico" data-j="Brain" data-js="14" data-jc="c1" data-no-i18n="1"></span><span>说话时约 380 MB 内存</span></span>
+                          <span class="local-ear-pill"><span class="j-ico" data-j="Snooze" data-js="14" data-jc="c3" data-no-i18n="1"></span><span>空闲自动释放回 0 MB</span></span>
+                          <span class="local-ear-pill"><span class="j-ico" data-j="Lock" data-js="14" data-jc="p1" data-no-i18n="1"></span><span>录音不出电脑</span></span>
+                        </div>
+                        <div class="local-ear-compact">
+                          <span><span class="j-ico" data-j="Check" data-js="13" data-jc="p1" data-no-i18n="1"></span><b>推荐下：</b>国产大厂 / DeepSeek / 本地 Ollama（0 费用免另配 Key）</span>
+                          <span><span class="j-ico" data-j="Sprout" data-js="13" data-jc="c2" data-no-i18n="1"></span><b>不用下：</b>Gemini / GPT / 硅基流动 / Qwen-Omni（已自带听觉）</span>
+                        </div>
+                        <div class="local-ear-strip">
+                          <div style="min-width:190px;flex:1;">
+                            <div style="font-size:12.4px;font-weight:800;" id="localEarStatusTitle">尚未下载本地耳朵模型（当前占用 0 MB）</div>
+                            <div class="card-sub" id="localEarStatusSub" style="margin-top:2px;">按需下载 sherpa-onnx + SenseVoiceSmall int8，随时可一键卸载</div>
+                          </div>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;" id="localEarBtns"></div>
+                          <div class="local-ear-prog" id="localEarProg">
+                            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+                              <span id="localEarProgPhase">准备下载…</span>
+                              <span id="localEarProgPct">0%</span>
+                            </div>
+                            <div class="local-ear-ptrack"><div class="local-ear-pfill" id="localEarProgFill"></div></div>
+                          </div>
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                          <span class="card-sub poyo-strip-lbl"><span class="j-ico" data-j="Snooze" data-js="14" data-jc="c4" data-no-i18n="1"></span><span>空闲自动释放内存（无语音后自动卸载模型还给系统）：</span></span>
+                          <select class="sel" id="localAsrUnloadSel" style="width:190px;">
+                            <option value="5">5 分钟自动释放</option>
+                            <option value="10" selected>10 分钟自动释放（推荐）</option>
+                            <option value="30">30 分钟自动释放</option>
+                            <option value="0">始终常驻热待机</option>
                           </select>
                         </div>
-                        <div><div class="card-sub" style="margin-bottom:4px;">ASR 模型名</div><input class="inp" id="asrModelInp" placeholder="FunAudioLLM/SenseVoiceSmall"></div>
                       </div>
-                      <div class="grid-2">
-                        <div><div class="card-sub" style="margin-bottom:4px;">ASR 接口地址</div><input class="inp" id="asrUrlInp" placeholder="https://api.siliconflow.cn/v1"></div>
+
+                      <div id="asrCustomFields" style="display:none;flex-direction:column;gap:8px;">
+                        <div class="grid-2">
+                          <div><div class="card-sub" style="margin-bottom:4px;">ASR 接口地址</div><input class="inp" id="asrUrlInp" placeholder="https://api.siliconflow.cn/v1"></div>
+                          <div><div class="card-sub" style="margin-bottom:4px;">ASR 模型名</div><input class="inp" id="asrModelInp" placeholder="FunAudioLLM/SenseVoiceSmall"></div>
+                        </div>
                         <div><div class="card-sub" style="margin-bottom:4px;">独立 ASR 密钥（同平台可留空复用）</div><input class="inp" id="asrKeyInp" type="password" autocomplete="off" placeholder="仅存环境变量 POYO_ASR_API_KEY"></div>
                       </div>
                     </div>
@@ -2191,7 +2699,7 @@
             <!-- Ollama 免费离线小白指南 -->
             <div class="card ollama-card" id="ollamaGuideCard">
               <div class="card-hd">
-                <span class="card-title">本地 Ollama 免费离线三步指南</span>
+                <span class="card-title"><span class="j-ico" data-j="HardDrive" data-js="16" data-jc="p2" data-no-i18n="1"></span><span>本地 Ollama 免费离线三步指南</span></span>
                 <button class="btn sm primary" id="probeSpecBtn" type="button">一键检测电脑配置</button>
               </div>
               <div class="grid-3">
@@ -2214,14 +2722,14 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">POYO 说话性格</span>
+                <span class="card-title"><span class="j-ico" data-j="Sparkles" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>POYO 说话性格</span></span>
                 <span class="card-sub">选一个顺耳的性格，聊天和看屏都会按这个语气陪你</span>
               </div>
               <div class="persona-grid" id="personaGrid">
-                <button class="mode-card active" data-persona="warm" type="button"><div class="mode-hd">温柔搭子</div><div class="mode-desc">自然暖心、大白话好懂</div></button>
-                <button class="mode-card" data-persona="sharp" type="button"><div class="mode-hd">效率学霸</div><div class="mode-desc">直接给结论、零废话</div></button>
-                <button class="mode-card" data-persona="playful" type="button"><div class="mode-hd">幽默吐槽</div><div class="mode-desc">机灵俏皮、办事靠谱</div></button>
-                <button class="mode-card" data-persona="custom" type="button"><div class="mode-hd">自定义</div><div class="mode-desc">自己写一句专属人设</div></button>
+                <button class="mode-card active" data-persona="warm" type="button"><div class="mode-hd persona-hd-row"><span class="persona-ico" data-pslot="c3"><span class="j-ico" data-j="HeartPulse" data-js="17" data-jc="c3" data-no-i18n="1"></span></span><span>温柔搭子</span></div><div class="mode-desc">自然暖心、大白话好懂</div></button>
+                <button class="mode-card" data-persona="sharp" type="button"><div class="mode-hd persona-hd-row"><span class="persona-ico" data-pslot="c1"><span class="j-ico" data-j="Rocket" data-js="17" data-jc="c1" data-no-i18n="1"></span></span><span>效率学霸</span></div><div class="mode-desc">直接给结论、零废话</div></button>
+                <button class="mode-card" data-persona="playful" type="button"><div class="mode-hd persona-hd-row"><span class="persona-ico" data-pslot="c2"><span class="j-ico" data-j="Flame" data-js="17" data-jc="c2" data-no-i18n="1"></span></span><span>幽默吐槽</span></div><div class="mode-desc">机灵俏皮、办事靠谱</div></button>
+                <button class="mode-card" data-persona="custom" type="button"><div class="mode-hd persona-hd-row"><span class="persona-ico" data-pslot="c5"><span class="j-ico" data-j="Edit" data-js="17" data-jc="c5" data-no-i18n="1"></span></span><span>自定义</span></div><div class="mode-desc">自己写一句专属人设</div></button>
               </div>
               <div id="customPersonaRow" style="display:none;margin-top:9px;gap:8px;">
                 <input class="inp" id="customPersonaInp" placeholder="例如：像耐心的大姐姐，多用比喻、回答控制在 3 句话以内">
@@ -2231,17 +2739,17 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">分主题长期记忆（memory/）与常用词防听错</span>
+                <span class="card-title"><span class="j-ico" data-j="Bookmark" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>分主题长期记忆（memory/）与常用词防听错</span></span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn sm primary" id="autoSortMemBtn" type="button">✨ 一键智能分拣</button>
+                  <button class="btn sm primary" id="autoSortMemBtn" type="button"><span class="j-ico" data-j="Sparkles" data-js="14" data-jc="white" data-no-i18n="1"></span><span>一键智能分拣</span></button>
                   <button class="btn sm ghost" id="newTopicBtn" type="button">+ 新建主题</button>
                   <button class="btn sm ghost" id="vocabHelperBtn" type="button">+ 常用词纠偏</button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--accent-soft);margin-bottom:8px;">
+              <div class="poyo-strip">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;" id="memModeGroup">
-                  <button class="btn sm primary js-mmode-opt" data-mmode="enabled" type="button">🧠 记忆陪伴模式</button>
-                  <button class="btn sm js-mmode-opt" data-mmode="pure_sop" type="button">💼 纯净工作模式（不带记忆 · 选角色卡）</button>
+                  <button class="btn sm primary js-mmode-opt" data-mmode="enabled" type="button"><span class="j-ico" data-j="Brain" data-js="14" data-jc="p1" data-no-i18n="1"></span><span>记忆陪伴模式</span></button>
+                  <button class="btn sm js-mmode-opt" data-mmode="pure_sop" type="button"><span class="j-ico" data-j="Briefcase" data-js="14" data-jc="p2" data-no-i18n="1"></span><span>纯净工作模式（不带记忆 · 选角色卡）</span></button>
                 </div>
                 <span class="card-sub" id="memModeHint" style="margin:0;">正常启用分主题记忆，越陪越懂你</span>
               </div>
@@ -2249,7 +2757,7 @@
               <!-- 纯净工作模式专属：工作角色 / SOP 话术卡选择与编辑面板 -->
               <div id="sopCardsPanel" class="sop-cards-panel">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:12.8px;color:var(--ink);">💼 选择当前工作角色卡（零记忆 · 严格按卡片话术执行）</strong>
+                  <strong style="font-size:12.8px;color:var(--ink);display:inline-flex;align-items:center;gap:4px;"><span class="j-ico" data-j="Briefcase" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>选择当前工作角色卡（零记忆 · 严格按卡片话术执行）</span></strong>
                   <button class="btn sm primary" id="sopNewCardBtn" type="button">+ 新建角色卡</button>
                 </div>
                 <div id="sopCardChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
@@ -2272,7 +2780,7 @@
                 <div class="topic-meta-bar" id="topicMetaBar">
                   <span id="topicMetaDesc">全局偏好每次必带，其余主题按前台软件/关键词自动挂载（控字省 Token）</span>
                   <div style="display:flex;gap:6px;">
-                    <button class="btn sm" id="topicPinBtn" type="button" style="display:none;">📌 钉选常驻</button>
+                    <button class="btn sm" id="topicPinBtn" type="button" style="display:none;">钉选常驻</button>
                     <button class="btn sm" id="topicToggleBtn" type="button" style="display:none;">启用中</button>
                     <button class="btn sm danger" id="topicDelBtn" type="button" style="display:none;">删主题</button>
                   </div>
@@ -2288,9 +2796,9 @@
                   <input class="inp" id="memAddInp" placeholder="记入当前主题（例如：常用词：言言抱枕、鸣潮、POYO）">
                   <button class="btn primary" id="memAddBtn" type="button" style="flex-shrink:0;">记住</button>
                 </div>
-                <div id="memPrivacyBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:12px;border:1px dashed var(--border);background:var(--accent-soft);margin-bottom:6px;">
-                  <span class="card-sub" id="memPrivacyTxt" style="margin:0;">🔒 隐私保护：记忆明细默认折叠，点右侧按钮展开查看或编辑</span>
-                  <button class="btn sm primary" id="memRevealToggleBtn" type="button">👁️ 展开查看记忆</button>
+                <div id="memPrivacyBar" class="poyo-priv-strip">
+                  <span class="card-sub poyo-strip-lbl" id="memPrivacyTxt"><span class="j-ico" data-j="Lock" data-js="14" data-jc="p2" data-no-i18n="1"></span><span>隐私保护：记忆明细默认折叠，点右侧按钮展开查看或编辑</span></span>
+                  <button class="btn sm primary" id="memRevealToggleBtn" type="button"><span class="j-ico" data-j="Eye" data-js="14" data-jc="white" data-no-i18n="1"></span><span>展开查看记忆</span></button>
                 </div>
                 <div class="mem-grid v11-stack" id="memList" style="display:none;"></div>
               </div>
@@ -2298,15 +2806,15 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">POYO 陪看手帐本（journals/）</span>
+                <span class="card-title"><span class="j-ico" data-j="Sticker" data-js="16" data-jc="p2" data-no-i18n="1"></span><span>POYO 陪看手帐本（journals/）</span></span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <button class="btn sm ghost" id="journalPickDirBtn" type="button">📁 固定保存目录</button>
+                  <button class="btn sm ghost" id="journalPickDirBtn" type="button"><span class="j-ico" data-j="Folder" data-js="14" data-jc="c2" data-no-i18n="1"></span><span>固定保存目录</span></button>
                   <button class="btn sm" id="journalOpenDirBtn" type="button">打开目录</button>
-                  <button class="btn sm ghost" id="exportPostcardBtn" type="button">💌 立即导出明信片</button>
-                  <button class="btn sm primary" id="createJournalBtn" type="button">✨ 记一页手帐</button>
+                  <button class="btn sm ghost" id="exportPostcardBtn" type="button"><span class="j-ico" data-j="Mail" data-js="14" data-jc="p2" data-no-i18n="1"></span><span>立即导出明信片</span></button>
+                  <button class="btn sm primary" id="createJournalBtn" type="button"><span class="j-ico" data-j="Sparkles" data-js="14" data-jc="white" data-no-i18n="1"></span><span>记一页手帐</span></button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:11px;border:1px solid var(--border);background:var(--accent-soft);margin:6px 0 8px;">
+              <div class="poyo-strip" style="margin:6px 0 8px;">
                 <span class="card-sub" id="journalSaveDirTxt" style="margin:0;word-break:break-all;" data-no-i18n="1">保存位置：桌面\POYO手帐本（每轮陪看退出自动归档，永不覆盖）</span>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                   <span class="card-sub" style="margin:0;">每周自动寄明信片：</span>
@@ -2324,7 +2832,7 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">待办与定时提醒</span>
+                <span class="card-title"><span class="j-ico" data-j="Timer" data-js="16" data-jc="c2" data-no-i18n="1"></span><span>待办与定时提醒</span></span>
                 <button class="btn sm ghost" id="testRemPopupBtn" type="button">预览提醒弹窗</button>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2337,7 +2845,7 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">最近 10 条对话记录（纯本地）</span>
+                <span class="card-title"><span class="j-ico" data-j="History" data-js="16" data-jc="c4" data-no-i18n="1"></span><span>最近 10 条对话记录（纯本地）</span></span>
                 <button class="btn sm" id="clearRecentBtn" type="button">清空记录</button>
               </div>
               <div class="recent-list" id="recentList"></div>
@@ -2348,7 +2856,7 @@
           <section class="tab-pane" id="pane-theme">
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">悬浮球随心搭</span>
+                <span class="card-title"><span class="j-ico" data-j="Wand" data-js="16" data-jc="c3" data-no-i18n="1"></span><span>悬浮球随心搭</span></span>
                 <span class="card-sub">点击右侧即刻生效，桌面悬浮球与左舞台同步预览</span>
               </div>
               <div class="studio-grid">
@@ -2432,7 +2940,7 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">桌面皮肤</span>
+                <span class="card-title"><span class="j-ico" data-j="Palette" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>桌面皮肤</span></span>
                 <span class="card-sub">点击即刻切换后台窗口风格</span>
               </div>
               <div class="grid-3" id="skinCardGrid">
@@ -2524,7 +3032,7 @@
           <section class="tab-pane" id="pane-general">
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">快捷键与麦克风设备</span>
+                <span class="card-title"><span class="j-ico" data-j="Keyboard" data-js="16" data-jc="c4" data-no-i18n="1"></span><span>快捷键与麦克风设备</span></span>
                 <span class="card-sub">点击按键框，再按键盘即可录入新快捷键</span>
               </div>
               <div class="grid-2">
@@ -2591,7 +3099,7 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">一键场景口令（喊一句，0.5 秒连开多件事）</span>
+                <span class="card-title"><span class="j-ico" data-j="Workflow" data-js="16" data-jc="p2" data-no-i18n="1"></span><span>一键场景口令（喊一句，0.5 秒连开多件事）</span></span>
                 <span class="card-sub">纯本地瞬间执行，不用等 AI 思考</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2604,19 +3112,19 @@
 
             <div class="card" style="display:flex;flex-direction:column;gap:9px;">
               <div class="card-hd">
-                <span class="card-title">安全游戏陪玩模式（进游戏免按 <span class="js-hk-start">F9</span> 直接说话）</span>
+                <span class="card-title"><span class="j-ico" data-j="Trophy" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>安全游戏陪玩模式（进游戏免按 <span class="js-hk-start">F9</span> 直接说话）</span></span>
                 <span class="pill-badge">纯看屏零操控 · 防封号</span>
               </div>
               <div class="toggle-row">
                 <div>
-                  <div style="font-size:13px;font-weight:700;">开启游戏陪玩模式</div>
+                  <div class="toggle-ttl-ico"><span class="j-ico" data-j="Trophy" data-js="15" data-jc="p1" data-no-i18n="1"></span><span>开启游戏陪玩模式</span></div>
                   <div class="card-sub">开启后《鸣潮》等全屏游戏不再自动闭嘴，直接开口即可看屏陪聊（绝不向游戏发送按键或点击，关闭立刻释放麦克风）</div>
                 </div>
                 <button class="switch" id="gameCompSwitch" type="button" role="switch" aria-checked="false"></button>
               </div>
               <div class="toggle-row">
                 <div>
-                  <div style="font-size:13px;font-weight:700;">仅喊「啵啵 / POYO」时才回应</div>
+                  <div class="toggle-ttl-ico"><span class="j-ico" data-j="Mic" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>仅喊「啵啵 / POYO」时才回应</span></div>
                   <div class="card-sub">用音响外放玩游戏时建议打开，防游戏音效或 NPC 语音误触；戴耳机可关闭直接自然聊天</div>
                 </div>
                 <button class="switch" id="gameWakeSwitch" type="button" role="switch" aria-checked="false"></button>
@@ -2626,8 +3134,8 @@
             <!-- 自带网盘云存档（POYO v1.1 双通道 · 绝不上传 API Key） -->
             <div class="card sync-box">
               <div class="card-hd">
-                <span class="card-title">自带网盘云存档（双通道 · 🔒 严禁上传 API Key）</span>
-                <button class="btn sm primary" id="cloudSyncNowBtn" type="button">🔄 立即同步</button>
+                <span class="card-title"><span class="j-ico" data-j="CloudSync" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>自带网盘云存档（双通道 · 严禁上传 API Key）</span></span>
+                <button class="btn sm primary" id="cloudSyncNowBtn" type="button"><span class="j-ico" data-j="CloudSync" data-js="14" data-jc="white" data-no-i18n="1"></span><span>立即同步</span></button>
               </div>
               <div class="card-sub">同步分主题记忆、陪看手帐、本机头像图鉴与脱敏皮肤/快捷键/提醒；绝不上传任何 API Key 或密码，记忆冲突自动按行无损并集合并。</div>
               <div class="grid-2">
@@ -2649,7 +3157,7 @@
               </div>
               <div id="cloudLocalRow" style="display:none;gap:8px;flex-wrap:wrap;">
                 <input class="inp" id="cloudFolderInp" style="flex:1;min-width:180px;" placeholder="选择网盘同步盘里的目录，如 D:\OneDrive\POYO_Sync">
-                <button class="btn" id="cloudPickFolderBtn" type="button" style="flex-shrink:0;">📂 选择目录</button>
+                <button class="btn" id="cloudPickFolderBtn" type="button" style="flex-shrink:0;"><span class="j-ico" data-j="Folder" data-js="14" data-jc="c2" data-no-i18n="1"></span><span>选择目录</span></button>
                 <button class="btn ghost" id="cloudOpenFolderBtn" type="button" style="flex-shrink:0;">查看目录</button>
               </div>
               <div id="cloudDavRow" style="display:none;flex-direction:column;gap:8px;">
@@ -2665,83 +3173,151 @@
               </div>
             </div>
 
-            <div class="card" style="display:flex;flex-direction:column;gap:9px;">
+            <div class="card" id="safetyCard" style="display:flex;flex-direction:column;gap:10px;">
               <div class="card-hd">
-                <span class="card-title">🛡️ 隐私、操控与安全守护</span>
+                <span class="card-title"><span class="j-ico" data-j="Guardrails" data-js="16" data-jc="p1" data-no-i18n="1"></span><span>隐私、操控与安全守护</span></span>
               </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">🛡️ 截屏隐私马赛克防火墙（纯 CPU 10ms）</div>
-                  <div class="card-sub">看屏上传前自动在本地遮罩微信侧栏联系人与游戏右下角 UID，隐私绝不出电脑</div>
+
+              <!-- 6 卡活体视觉 Bento（Apple × Nothing 极简白瓷仪，全部直连真实设置状态，6 皮肤原生适配） -->
+              <div class="sb-bento">
+                <!-- 卡 1（2 列）：本地免费耳朵 -->
+                <div class="sb-tile span2">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Mic" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>本地免费耳朵</span></span>
+                    <span class="sb-sub" id="gEarTag" style="color:var(--accent-deep);font-weight:800;">0 显存 · 离线</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <span class="safety-eq"><i></i><i></i><i></i><i></i></span>
+                    <div style="text-align:left;min-width:0;">
+                      <div class="sb-num" id="gEarNum">80ms</div>
+                      <div class="sb-sub" id="gEarSub">0 显存 · 闲时自动归 0 MB · 录音不出本机</div>
+                    </div>
+                  </div>
+                  <div class="sb-ft">
+                    <span class="sb-sub">适合国产 / DeepSeek / Ollama</span>
+                    <button class="btn sm primary" id="safetyGaugeEar" type="button">前往设置</button>
+                  </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                  <select class="sel" id="privacyStyleSel" style="width:136px;height:30px;padding:0 10px;font-size:11.8px;">
-                    <option value="pixel">复古马赛克</option>
-                    <option value="blur">柔焦毛玻璃</option>
-                    <option value="solid">盾牌遮罩条</option>
-                  </select>
-                  <button class="switch" id="privacyMaskSwitch" type="button" role="switch" aria-checked="false"></button>
+
+                <!-- 卡 2（1 列）：专注番茄钟 -->
+                <div class="sb-tile">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Timer" data-js="15" data-jc="c2" data-no-i18n="1"></span><span>专注钟</span></span>
+                    <span class="safety-qtip" data-tip="纯本地进程守护：25 分钟专注期偷刷 B站/抖音超 2 分钟软萌提醒（0 Token）">?</span>
+                  </div>
+                  <svg class="sb-pomo-svg" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle class="sb-pomo-bg" cx="32" cy="32" r="25"/>
+                    <circle class="sb-pomo-fg" id="gFocusRing" cx="32" cy="32" r="25" stroke-dasharray="157" stroke-dashoffset="38"/>
+                    <text class="sb-pomo-txt" id="gFocusNum" x="32" y="32">25:00</text>
+                  </svg>
+                  <div class="sb-ft center">
+                    <button class="btn sm primary" id="focusToggleBtn" type="button">开启专注</button>
+                  </div>
+                  <div class="card-sub" id="focusStatusSub" style="display:none;"></div>
+                </div>
+
+                <!-- 卡 3（1 列）：灵动气泡位 -->
+                <div class="sb-tile">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Compass" data-js="15" data-jc="c4" data-no-i18n="1"></span><span>气泡位</span></span>
+                    <span class="safety-qtip" data-tip="默认按屏幕象限四向智能避让任务栏，也可固定在右上角通知位">?</span>
+                  </div>
+                  <div class="sb-desk" id="sbDeskAnim"><div class="sb-orb"></div><div class="sb-bub">避让</div></div>
+                  <div class="sb-ft center" style="gap:4px;">
+                    <button class="btn sm primary js-bpos-opt" data-bpos="smart" type="button">避让</button>
+                    <button class="btn sm js-bpos-opt" data-bpos="corner" type="button">右上角</button>
+                  </div>
+                </div>
+
+                <!-- 卡 4（1 列）：隐私盾 -->
+                <div class="sb-tile">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Lock" data-js="15" data-jc="p1" data-no-i18n="1"></span><span>隐私盾</span></span>
+                    <button class="switch" id="privacyMaskSwitch" type="button" role="switch" aria-checked="false"></button>
+                  </div>
+                  <div class="sb-chat m-pixel" id="sbChatAnim">
+                    <div class="sb-cside"><i></i><i></i><i></i></div>
+                    <div class="sb-cmain"><div class="sb-cbar"></div><div class="sb-cuid">UID</div></div>
+                    <div class="sb-scan"></div>
+                  </div>
+                  <div class="sb-ft">
+                    <span class="sb-sub"><b style="color:var(--accent-deep);">10ms</b> 遮罩</span>
+                    <select class="sel" id="privacyStyleSel" style="width:84px;height:24px;padding:0 5px;font-size:10.8px;">
+                      <option value="pixel">马赛克</option>
+                      <option value="blur">毛玻璃</option>
+                      <option value="solid">盾牌条</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- 卡 5（2 列）：4 色涂鸦指令盘 -->
+                <div class="sb-tile span2">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Palette" data-js="15" data-jc="c3" data-no-i18n="1"></span><span>4 色涂鸦指令盘</span></span>
+                    <button class="switch on" id="sketchSemanticSwitch" type="button" role="switch" aria-checked="true"></button>
+                  </div>
+                  <div class="sb-brushes" id="sbBrushRow">
+                    <button class="sb-bdot on" style="background:#ef5350" data-blbl="红圈 · 找茬纠错" type="button">纠</button>
+                    <button class="sb-bdot" style="background:#42a5f5" data-blbl="蓝框 · 提取表格" type="button">表</button>
+                    <button class="sb-bdot" style="background:#f5b400" data-blbl="黄线 · 润色改写" type="button">润</button>
+                    <button class="sb-bdot" style="background:#2ea884" data-blbl="绿笔 · 对比差异" type="button">比</button>
+                  </div>
+                  <span class="sb-btag" id="sbBrushTag">红圈 · 找茬纠错</span>
+                </div>
+
+                <!-- 卡 6（1 列）：安全操控 -->
+                <div class="sb-tile">
+                  <div class="sb-hd">
+                    <span class="sb-ttl"><span class="j-ico" data-j="Cursor" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>操控</span></span>
+                    <span class="safety-qtip" id="ctrlModeTip" data-tip="极速混合：安全软件秒开精准定位，微信/企微/QQ/钉钉/游戏默认零 UIA">?</span>
+                  </div>
+                  <div class="sb-num" id="sbCtrlNum" style="font-size:19px;">零 UIA</div>
+                  <div class="sb-ft center" style="gap:4px;" id="ctrlModeGroup">
+                    <button class="btn sm primary js-cmode-opt" data-cmode="hybrid_fast" type="button">极速</button>
+                    <button class="btn sm js-cmode-opt" data-cmode="pure_vision" type="button">纯视觉</button>
+                  </div>
+                  <div class="card-sub" id="ctrlModeHint" style="display:none;"></div>
                 </div>
               </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">🖱️ 桌面操控引擎（微信/企微/QQ/钉钉/游戏默认零 UIA）</div>
-                  <div class="card-sub" id="ctrlModeHint">极速混合模式：安全软件走毫秒秒开＋UIA 精准定位，高敏通讯与游戏自动静默零 UIA 探测</div>
+
+              <!-- 下方 5 项轻量常规开关（单行极简 2 列，绝不重复） -->
+              <div class="safety-grid" id="safetyGrid">
+                <div class="toggle-row">
+                  <div>
+                    <div class="toggle-ttl-ico"><span class="j-ico" data-j="Translate" data-js="15" data-jc="p1" data-no-i18n="1"></span><span>界面语言</span><span class="safety-qtip" data-tip="切换菜单、气泡、涂鸦条与 AI 回复语言（支持随时热切）">?</span></div>
+                    <div class="card-sub">切换菜单、气泡、涂鸦条与 AI 回复语言</div>
+                  </div>
+                  <div style="display:flex;gap:4px;flex-shrink:0;" id="langSegRow">
+                    <button class="btn sm js-lang-opt" data-lang-opt="auto" type="button">跟随</button>
+                    <button class="btn sm js-lang-opt" data-lang-opt="zh-CN" type="button" data-no-i18n="1">中文</button>
+                    <button class="btn sm js-lang-opt" data-lang-opt="en" type="button" data-no-i18n="1">EN</button>
+                  </div>
                 </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;" id="ctrlModeGroup">
-                  <button class="btn sm primary js-cmode-opt" data-cmode="hybrid_fast" type="button">⚡ 极速混合</button>
-                  <button class="btn sm js-cmode-opt" data-cmode="pure_vision" type="button">👁️ 纯视觉模拟</button>
+                <div class="toggle-row">
+                  <div>
+                    <div class="toggle-ttl-ico"><span class="j-ico" data-j="ReadAloud" data-js="15" data-jc="p2" data-no-i18n="1"></span><span>交互微音效</span><span class="safety-qtip" data-tip="唤醒说话、气泡回复、保存记忆与操控完成时轻脆提示（全屏游戏静音自动闭嘴）">?</span></div>
+                    <div class="card-sub">唤醒说话与完成时轻脆提示</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button class="btn sm" id="uiSfxPreviewBtn" type="button">试听</button>
+                    <button class="switch on" id="uiSfxSwitch" type="button" role="switch" aria-checked="true"></button>
+                  </div>
                 </div>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">🎨 6 色涂鸦画笔即指令（画圈即干活）</div>
-                  <div class="card-sub">红圈找茬纠错 / 蓝框提取表格 / 黄线润色改写 / 绿笔对比差异（开口明确提问时仍优先听你的话）</div>
+                <div class="toggle-row">
+                  <div>
+                    <div class="toggle-ttl-ico"><span class="j-ico" data-j="Incognito" data-js="15" data-jc="c5" data-no-i18n="1"></span><span>录屏隐身</span><span class="safety-qtip" data-tip="自己桌面清晰可见 POYO，但在录屏、腾讯会议共享及看屏截图中自动隐身">?</span></div>
+                    <div class="card-sub">录屏和共享屏幕时自动隐身</div>
+                  </div>
+                  <button class="switch" id="stealthSwitch" type="button" role="switch" aria-checked="false"></button>
                 </div>
-                <button class="switch on" id="sketchSemanticSwitch" type="button" role="switch" aria-checked="true"></button>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">🍅 25 分钟零 Token 专注番茄钟</div>
-                  <div class="card-sub" id="focusStatusSub">纯本地进程守护：专注期偷刷 B站/抖音超 2 分钟软萌提醒（0 Token 消耗）</div>
+                <div class="toggle-row">
+                  <div><div class="toggle-ttl-ico"><span class="j-ico" data-j="Rocket" data-js="15" data-jc="c1" data-no-i18n="1"></span><span>开机自启</span><span class="safety-qtip" data-tip="开机后静默出现在桌面角落，随时等你喊话">?</span></div><div class="card-sub">开机后静默出现在桌面角落</div></div>
+                  <button class="switch" id="autostartSwitch" type="button" role="switch" aria-checked="false"></button>
                 </div>
-                <button class="btn sm primary" id="focusToggleBtn" type="button">开启专注</button>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">气泡弹出位置</div>
-                  <div class="card-sub">默认按屏幕象限四向智能避让（下半屏自动上翻不挡任务栏），也可固定在右上角通知位</div>
+                <div class="toggle-row" style="grid-column:span 2;">
+                  <div><div class="toggle-ttl-ico"><span class="j-ico" data-j="History" data-js="15" data-jc="c2" data-no-i18n="1"></span><span>恢复默认设置</span><span class="safety-qtip" data-tip="还原默认皮肤、配色与快捷键；密钥、记忆卡和麦克风都会安全保留">?</span></div><div class="card-sub">还原默认皮肤、配色与快捷键；密钥和记忆卡安全保留</div></div>
+                  <button class="btn sm danger" id="resetSettingsBtn" type="button">恢复默认</button>
                 </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
-                  <button class="btn sm primary js-bpos-opt" data-bpos="smart" type="button">智能避让</button>
-                  <button class="btn sm js-bpos-opt" data-bpos="corner" type="button">固定右上角</button>
-                </div>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">界面语言</div>
-                  <div class="card-sub">切换菜单、气泡、涂鸦条与 AI 回复语言（支持随时热切）</div>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;" id="langSegRow">
-                  <button class="btn sm js-lang-opt" data-lang-opt="auto" type="button">跟随系统</button>
-                  <button class="btn sm js-lang-opt" data-lang-opt="zh-CN" type="button" data-no-i18n="1">简体中文</button>
-                  <button class="btn sm js-lang-opt" data-lang-opt="en" type="button" data-no-i18n="1">English</button>
-                </div>
-              </div>
-              <div class="toggle-row">
-                <div>
-                  <div style="font-size:13px;font-weight:700;">录屏 / 共享屏幕自动隐身</div>
-                  <div class="card-sub">开启后你自己桌面清晰可见 POYO，但在录屏、腾讯会议共享及看屏截图中会自动隐身</div>
-                </div>
-                <button class="switch" id="stealthSwitch" type="button" role="switch" aria-checked="false"></button>
-              </div>
-              <div class="toggle-row">
-                <div><div style="font-size:13px;font-weight:700;">开机自动启动 POYO</div><div class="card-sub">开机后静默出现在桌面角落，随时等你喊话</div></div>
-                <button class="switch" id="autostartSwitch" type="button" role="switch" aria-checked="false"></button>
-              </div>
-              <div class="toggle-row">
-                <div><div style="font-size:13px;font-weight:700;">一键恢复默认设置</div><div class="card-sub">还原默认皮肤、配色与快捷键；你存好的钥匙、记忆卡和麦克风都会安全保留</div></div>
-                <button class="btn sm danger" id="resetSettingsBtn" type="button">恢复默认</button>
               </div>
             </div>
           </section>
@@ -2750,7 +3326,7 @@
           <section class="tab-pane" id="pane-guide">
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">30 秒看懂悬浮球</span>
+                <span class="card-title"><span class="j-ico" data-j="Lightbulb" data-js="16" data-jc="c1" data-no-i18n="1"></span><span>30 秒看懂悬浮球</span></span>
                 <span class="card-sub">拖动任意角落自动记住位置</span>
               </div>
               <div style="background:rgba(255,255,255,.88);border:1px solid rgba(24,24,34,.08);border-radius:16px;padding:8px 12px;">
@@ -2777,7 +3353,7 @@
 
             <div class="card">
               <div class="card-hd">
-                <span class="card-title">常用玩法速查（点一下直接复制试说）</span>
+                <span class="card-title"><span class="j-ico" data-j="Compass" data-js="16" data-jc="c5" data-no-i18n="1"></span><span>常用玩法速查（点一下直接复制试说）</span></span>
                 <span class="card-sub">按场景分组，不眼花</span>
               </div>
               <div class="guide-pills" id="guidePills">
@@ -3064,6 +3640,8 @@
         showToast('已切换皮肤：' + (SKIN_NAMES[skin] || skin));
       }).catch(function () { });
     }
+    if (window.__poyoSettingsJellySync) window.__poyoSettingsJellySync(skin);
+    if (persist && window.__poyoSettingsSfx) window.__poyoSettingsSfx('playStarBounce');
   }
 
   function switchTab(tab) {
@@ -3099,7 +3677,12 @@
     if (!st) return;
     var act = st.active_summary || {};
     var modeMap = { fast: '极速日常', auto: '智能自动', deep: '深度靠谱' };
-    var eng = act.provider_label || st.provider || 'Google Gemini';
+    var engRaw = act.provider_label || st.provider || 'Google Gemini';
+    // 顶部状态胶囊使用精简短名，防止超长前缀挤折「智能自动」等胶囊标签
+    var eng = String(engRaw)
+      .replace(/^(?:海外旗舰全能|国内全能合集|国产大厂看屏|本机免费离线|Global Flagship|CN All-in-One|CN Vision|Local Offline)\s*·\s*/i, '')
+      .replace(/（纯文本写作）|\(Text-Only\)/gi, '')
+      .trim() || engRaw;
     var modeTxt = modeMap[act.mode || st.mode] || '智能自动';
     var calls = Number(act.today_calls || 0);
     var toks = Number(act.today_total_tokens || 0);
@@ -3319,6 +3902,10 @@
         if (sw) { sw.classList.toggle('on', !!st.autostart); sw.setAttribute('aria-checked', String(!!st.autostart)); }
         var stw = document.getElementById('stealthSwitch');
         if (stw) { stw.classList.toggle('on', !!st.stealth_capture); stw.setAttribute('aria-checked', String(!!st.stealth_capture)); }
+        var sfxSw = document.getElementById('uiSfxSwitch');
+        var sfxOn = (st.ui_sfx !== undefined) ? !!st.ui_sfx : true;
+        window.__poyoUiSfxOn = sfxOn;
+        if (sfxSw) { sfxSw.classList.toggle('on', sfxOn); sfxSw.setAttribute('aria-checked', String(sfxOn)); }
         var gsw = document.getElementById('gameCompSwitch');
         if (gsw) { gsw.classList.toggle('on', !!st.game_companion); gsw.setAttribute('aria-checked', String(!!st.game_companion)); }
         var gwsw = document.getElementById('gameWakeSwitch');
@@ -3668,7 +4255,8 @@
         mode: (document.getElementById('asrModeSel') && document.getElementById('asrModeSel').value) || 'auto',
         base_url: (document.getElementById('asrUrlInp') && document.getElementById('asrUrlInp').value.trim()) || '',
         model: (document.getElementById('asrModelInp') && document.getElementById('asrModelInp').value.trim()) || '',
-        api_key: (document.getElementById('asrKeyInp') && document.getElementById('asrKeyInp').value.trim()) || ''
+        api_key: (document.getElementById('asrKeyInp') && document.getElementById('asrKeyInp').value.trim()) || '',
+        local_unload_min: Number((document.getElementById('localAsrUnloadSel') && document.getElementById('localAsrUnloadSel').value) || 10)
       },
       tts: {
         mode: (document.getElementById('ttsModeSel') && document.getElementById('ttsModeSel').value) || 'edge',
@@ -3884,6 +4472,20 @@
     var od = (document.getElementById('audioCustomOutInp') && document.getElementById('audioCustomOutInp').value.trim()) || (document.getElementById('audioOutSel') ? document.getElementById('audioOutSel').value : '');
     showToast('正在向所选输出设备试听语音…');
     callApi('tts_test', [v, od]).catch(function (e) { showToast(e.message); });
+  });
+  var sfxSwBtn = document.getElementById('uiSfxSwitch');
+  if (sfxSwBtn) sfxSwBtn.addEventListener('click', function () {
+    var next = !this.classList.contains('on');
+    this.classList.toggle('on', next); this.setAttribute('aria-checked', String(next));
+    window.__poyoUiSfxOn = next;
+    callApi('settings_save', [{ ui_sfx: next }]).then(function () {
+      if (next && window.__poyoSettingsSfx) window.__poyoSettingsSfx('playToggleOn');
+      showToast(next ? '已开启轻触交互微音效' : '已关闭轻触交互微音效');
+    }).catch(function () { });
+  });
+  var sfxPrevBtn = document.getElementById('uiSfxPreviewBtn');
+  if (sfxPrevBtn) sfxPrevBtn.addEventListener('click', function () {
+    if (window.__poyoSettingsSfxForce) window.__poyoSettingsSfxForce('playStarBounce');
   });
   var stSw = document.getElementById('stealthSwitch');
   if (stSw) stSw.addEventListener('click', function () {
@@ -4385,6 +4987,11 @@
       return /(vl|vision|llava|bakllava|moondream|minicpm-v|minicpm-o|gemma3|gemma-3|llama-4|llama4|pixtral|mistral-small-3\.1|internvl|cogvlm|smolvlm|janus|gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|gpt-4-turbo|o4-mini|claude-3|claude-4|claude-sonnet-4|claude-opus-4|claude-haiku-4|gemini|grok-2-vision|grok-4|glm-4v|glm-4\.1v|glm-4\.5v|glm-4\.6v|doubao-1-5-vision|doubao-1\.5-vision|doubao-vision|doubao-seed|qvq|omni|kimi-k2\.5|kimi-latest|step-1v|step-1o)/.test(low);
     }
 
+    function looksLikeAudioModel(m) {
+      var low = String(m || '').trim().toLowerCase();
+      return /(qwen[\w.-]*omni|omni|gpt-[\w.-]*audio|audio-preview|minicpm-o|step-1o)/.test(low);
+    }
+
     function refreshOrganStage() {
       var meta = PRESET_META[V11.activePreset] || PRESET_META.gemini;
       var fm = (document.getElementById('fastModelInp') && document.getElementById('fastModelInp').value.trim()) || meta.fast_model;
@@ -4394,7 +5001,9 @@
       var asrMod = (document.getElementById('asrModelInp') && document.getElementById('asrModelInp').value.trim()) || '';
 
       var visionOn = !!(vm || (meta.provider === 'gemini') || looksLikeVisionModel(fm) || looksLikeVisionModel(dm));
-      var earOn = !!(meta.can_ear || (asrMode === 'custom' && asrMod) || (asrMode === 'auto' && (V11.activePreset === 'siliconflow' || V11.activePreset === 'gemini' || V11.activePreset === 'openai')));
+      var nativeAudio = looksLikeAudioModel(fm) || looksLikeAudioModel(dm);
+      var localEarOn = (asrMode === 'local' && !!V11.localAsrInstalled);
+      var earOn = !!(meta.can_ear || nativeAudio || localEarOn || (asrMode === 'custom' && asrMod) || (asrMode === 'auto' && (V11.activePreset === 'siliconflow' || V11.activePreset === 'gemini' || V11.activePreset === 'openai')));
       var cnt = 2 + (visionOn ? 1 : 0) + (earOn ? 1 : 0);
 
       var setNode = function (id, on, pillOn, pillOff, subTxt, silkId, dotId) {
@@ -4411,7 +5020,7 @@
       };
       setNode('orgNodeBrain', true, '已点亮', '待命', fm || '已就绪', 'silkBrain', 'dotBrain');
       setNode('orgNodeVision', visionOn, '已点亮', '打瞌睡', visionOn ? (vm || '原生高清看屏与涂鸦') : '点我单独装看屏眼睛', 'silkVision', 'dotVision');
-      setNode('orgNodeEar', earOn, '已点亮', '打瞌睡', earOn ? (asrMod || 'F9 说话与免键陪玩') : '点我 1 秒补免费 SenseVoice', 'silkEar', 'dotEar');
+      setNode('orgNodeEar', earOn, '已点亮', '打瞌睡', earOn ? (localEarOn ? '本地 SenseVoice · 80ms 离线' : (nativeAudio ? '原生音频直通' : (asrMod || 'F9 说话与免键陪玩'))) : '点我 1 秒补免费/本地耳朵', 'silkEar', 'dotEar');
       setNode('orgNodeMouth', true, '免费自带', '免费自带', '微软神经语音 · 离线兜底', 'silkMouth', 'dotMouth');
 
       var tag = document.getElementById('brainOrbTag');
@@ -4445,6 +5054,7 @@
       if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.getElementById('pane-brain'));
       syncOrganSilkLines();
       requestAnimationFrame(syncOrganSilkLines);
+      if (window.__poyoSettingsJellySync) window.__poyoSettingsJellySync(S.selectedSkin || 'a1');
     }
 
     var qfBtn = document.getElementById('organQuickFixBtn');
@@ -4455,7 +5065,7 @@
         showToast('已切换到国内全能合集（硅基流动），1 把 Key 全亮！');
       } else {
         openOrganDrawer('ear');
-        document.getElementById('asrModeSel').value = 'custom';
+        if (window.__poyoSetEarModeUI) window.__poyoSetEarModeUI('custom');
         document.getElementById('asrUrlInp').value = 'https://api.siliconflow.cn/v1';
         document.getElementById('asrModelInp').value = 'FunAudioLLM/SenseVoiceSmall';
         refreshOrganStage();
@@ -4533,6 +5143,7 @@
       }
       renderSoulSlotBar();
       refreshOrganStage();
+    if (userClicked && window.__poyoSettingsSfx) window.__poyoSettingsSfx('playSoftTap');
     }
 
     document.querySelectorAll('#soulCardGrid .soul-card').forEach(function (card) {
@@ -4553,12 +5164,180 @@
     });
     var asrSfBtn = document.getElementById('asrPresetSfBtn');
     if (asrSfBtn) asrSfBtn.addEventListener('click', function () {
-      document.getElementById('asrModeSel').value = 'custom';
+      setEarModeUI('custom');
       document.getElementById('asrUrlInp').value = 'https://api.siliconflow.cn/v1';
       document.getElementById('asrModelInp').value = 'FunAudioLLM/SenseVoiceSmall';
       refreshOrganStage();
       showToast('已填入硅基流动免费 SenseVoiceSmall，填上 Key 点保存即可用 F9 语音！');
     });
+
+    var localAsrPollTimer = null;
+    function setEarModeUI(mode) {
+      var m = (mode === 'local' || mode === 'custom' || mode === 'off') ? mode : 'auto';
+      var sel = document.getElementById('asrModeSel');
+      if (sel) sel.value = m;
+      document.querySelectorAll('#earModeCards .ear-mode-card').forEach(function (c) {
+        c.classList.toggle('active', c.getAttribute('data-earmode') === m);
+      });
+      var lbox = document.getElementById('localEarBox');
+      var cbox = document.getElementById('asrCustomFields');
+      if (lbox) lbox.classList.toggle('show', m === 'local');
+      if (cbox) cbox.style.display = (m === 'custom') ? 'flex' : 'none';
+      if (m === 'local') refreshLocalAsrStatus();
+      refreshOrganStage();
+    }
+    document.querySelectorAll('#earModeCards .ear-mode-card').forEach(function (c) {
+      c.addEventListener('click', function () {
+        setEarModeUI(c.getAttribute('data-earmode'));
+        if (window.__poyoSettingsSfx) window.__poyoSettingsSfx('playSoftTap');
+      });
+    });
+
+    function setBtnJelly(btn, iconName, size, slot, text) {
+      btn.innerHTML = '';
+      var sp = document.createElement('span');
+      sp.className = 'j-ico';
+      sp.setAttribute('data-j', iconName);
+      sp.setAttribute('data-js', String(size || 14));
+      sp.setAttribute('data-jc', slot || 'p1');
+      sp.setAttribute('data-no-i18n', '1');
+      var tx = document.createElement('span');
+      tx.textContent = text;
+      btn.appendChild(sp);
+      btn.appendChild(tx);
+    }
+
+    function pickTopicJelly(t) {
+      var id = String((t && t.id) || '').toLowerCase();
+      var nm = String((t && t.name) || '').toLowerCase();
+      if (id === 'global' || nm.indexOf('全局') >= 0) return ['Star', 'c2'];
+      if (id === 'work' || nm.indexOf('工作') >= 0 || nm.indexOf('公文') >= 0) return ['Briefcase', 'p2'];
+      if (id === 'game' || nm.indexOf('游戏') >= 0 || nm.indexOf('陪玩') >= 0) return ['Trophy', 'p1'];
+      if (id === 'life' || nm.indexOf('日常') >= 0 || nm.indexOf('兴趣') >= 0) return ['HeartPulse', 'c3'];
+      return ['File', 'c4'];
+    }
+
+    function renderLocalAsrUI(st) {
+      st = st || {};
+      V11.localAsrInstalled = !!st.installed;
+      var state = st.state || 'not_installed';
+      var dl = st.download || {};
+      var ttl = document.getElementById('localEarStatusTitle');
+      var sub = document.getElementById('localEarStatusSub');
+      var btns = document.getElementById('localEarBtns');
+      var prog = document.getElementById('localEarProg');
+      var pPhase = document.getElementById('localEarProgPhase');
+      var pPct = document.getElementById('localEarProgPct');
+      var pFill = document.getElementById('localEarProgFill');
+      if (!ttl || !btns) return;
+      btns.innerHTML = '';
+      if (prog) prog.classList.toggle('show', state === 'downloading');
+
+      if (state === 'downloading') {
+        setBtnJelly(ttl, 'Download', 15, 'p1', tr('正在按需下载本地极速免费耳朵…', 'Downloading Local Fast Free Ear…'));
+        sub.textContent = tr('下载期间可照常使用 POYO，完成后自动校验并启用', 'You can keep using POYO while downloading');
+        var pct = Math.max(2, Math.min(100, Number(dl.percent || 0)));
+        if (pPhase) pPhase.textContent = dl.phase || tr('正在下载…', 'Downloading…');
+        if (pPct) pPct.textContent = pct + '%';
+        if (pFill) pFill.style.width = pct + '%';
+        var cb = document.createElement('button');
+        cb.type = 'button'; cb.className = 'btn sm'; cb.textContent = tr('取消下载', 'Cancel');
+        cb.addEventListener('click', function () {
+          callApi('local_asr_cancel', []).then(function (r) { renderLocalAsrUI((r && r.status) || {}); }).catch(onApiErr);
+        });
+        btns.appendChild(cb);
+        if (!localAsrPollTimer) {
+          localAsrPollTimer = setInterval(refreshLocalAsrStatus, 900);
+        }
+      } else {
+        if (localAsrPollTimer) { clearInterval(localAsrPollTimer); localAsrPollTimer = null; }
+        if (state === 'not_installed') {
+          ttl.textContent = tr('尚未下载本地耳朵模型（当前占用 0 MB）', 'Local Ear not downloaded yet (0 MB used)');
+          sub.textContent = dl.error
+            ? (tr('上次下载未完成：', 'Last download error: ') + dl.error)
+            : tr('按需下载 sherpa-onnx + SenseVoiceSmall int8（~240 MB），随时可一键卸载', 'On-demand sherpa-onnx + SenseVoiceSmall int8 (~240 MB), uninstall anytime');
+          var db = document.createElement('button');
+          db.type = 'button'; db.className = 'btn sm primary';
+          setBtnJelly(db, 'Download', 14, 'btn', tr('一键下载并启用 (~240 MB)', 'Download & Enable (~240 MB)'));
+          db.addEventListener('click', function () {
+            callApi('local_asr_download', []).then(function (r) {
+              renderLocalAsrUI((r && r.status) || { state: 'downloading', download: { percent: 2 } });
+              if (!localAsrPollTimer) localAsrPollTimer = setInterval(refreshLocalAsrStatus, 900);
+            }).catch(onApiErr);
+          });
+          btns.appendChild(db);
+        } else if (state === 'ready') {
+          setBtnJelly(ttl, 'Check', 15, 'p1', tr('本地 SenseVoice 已就绪 · 热待机中（~80ms）', 'Local SenseVoice Ready · Hot Standby (~80ms)'));
+          sub.textContent = tr('纯 CPU 离线转写 · 硬盘 ' + (st.disk_mb || 228) + ' MB · 显存 0 MB · 录音不出电脑', 'CPU-only offline ASR · ' + (st.disk_mb || 228) + ' MB disk · 0 VRAM');
+          var tb = document.createElement('button');
+          tb.type = 'button'; tb.className = 'btn sm';
+          setBtnJelly(tb, 'Mic', 14, 'p1', tr('测速自检', 'Speed Test'));
+          tb.addEventListener('click', function () {
+            tb.textContent = tr('测速中…', 'Testing…');
+            callApi('local_asr_test', []).then(function (r) {
+              showToast((r && r.note) || tr('测速完成', 'Done'));
+              if (r && r.status) renderLocalAsrUI(r.status);
+            }).catch(onApiErr);
+          });
+          var ub = document.createElement('button');
+          ub.type = 'button'; ub.className = 'btn sm';
+          setBtnJelly(ub, 'Snooze', 14, 'c4', tr('释放内存', 'Free RAM'));
+          ub.addEventListener('click', function () {
+            callApi('local_asr_unload', []).then(function (r) {
+              showToast((r && r.note) || tr('已释放内存', 'RAM freed'));
+              if (r && r.status) renderLocalAsrUI(r.status);
+            }).catch(onApiErr);
+          });
+          var rb = document.createElement('button');
+          rb.type = 'button'; rb.className = 'btn sm danger';
+          setBtnJelly(rb, 'Trash', 14, 'p2', tr('卸载', 'Uninstall'));
+          rb.addEventListener('click', function () {
+            callApi('local_asr_uninstall', []).then(function (r) {
+              showToast((r && r.note) || tr('已卸载本地模型', 'Uninstalled'));
+              if (r && r.status) renderLocalAsrUI(r.status);
+            }).catch(onApiErr);
+          });
+          btns.append(tb, ub, rb);
+        } else {
+          setBtnJelly(ttl, 'Snooze', 15, 'c4', tr('本地耳朵已下载 · 空闲休眠中（内存 0 MB）', 'Local Ear Installed · Idle Sleep (0 MB RAM)'));
+          sub.textContent = tr('硬盘 ' + (st.disk_mb || 228) + ' MB，下次按 F9 或喊啵啵自动 0.5 秒唤醒！', (st.disk_mb || 228) + ' MB on disk — wakes in 0.5s when you speak!');
+          var wb = document.createElement('button');
+          wb.type = 'button'; wb.className = 'btn sm primary';
+          setBtnJelly(wb, 'Bolt', 14, 'btn', tr('预热唤醒', 'Warm Up'));
+          wb.addEventListener('click', function () {
+            callApi('local_asr_warmup', []).then(function (r) {
+              if (r && r.status) renderLocalAsrUI(r.status);
+              if (r && r.ok) showToast(tr('本地耳朵预热完成（' + r.ms + ' ms）', 'Warmed up (' + r.ms + ' ms)'));
+            }).catch(onApiErr);
+          });
+          var rb2 = document.createElement('button');
+          rb2.type = 'button'; rb2.className = 'btn sm danger';
+          setBtnJelly(rb2, 'Trash', 14, 'p2', tr('卸载', 'Uninstall'));
+          rb2.addEventListener('click', function () {
+            callApi('local_asr_uninstall', []).then(function (r) {
+              showToast((r && r.note) || tr('已卸载本地模型', 'Uninstalled'));
+              if (r && r.status) renderLocalAsrUI(r.status);
+            }).catch(onApiErr);
+          });
+          btns.append(wb, rb2);
+        }
+      }
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(document.getElementById('localEarBox'));
+      var gEarSub = document.getElementById('gEarSub');
+      if (gEarSub) {
+        gEarSub.textContent = (state === 'ready') ? tr('已就绪 · 纯 CPU 热待机', 'Ready · CPU hot standby')
+          : (state === 'idle' ? tr('空闲休眠 · 内存 0 MB', 'Idle sleep · 0 MB RAM') : tr('0 显存 · 按需下载 ~240MB', '0 VRAM · ~240MB on-demand'));
+      }
+      refreshOrganStage();
+    }
+
+    function refreshLocalAsrStatus() {
+      callApi('local_asr_status', []).then(function (r) {
+        if (r && r.ok) renderLocalAsrUI(r);
+      }).catch(function () { });
+    }
+    window.__poyoSetEarModeUI = setEarModeUI;
+    window.__poyoRenderLocalAsr = renderLocalAsrUI;
     ['fastModelInp', 'deepModelInp', 'visionModelInp', 'asrModelInp'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('input', refreshOrganStage);
@@ -4638,11 +5417,47 @@
       });
     });
 
+    function syncPrivacyGauge() {
+      var sw = document.getElementById('privacyMaskSwitch');
+      var sel = document.getElementById('privacyStyleSel');
+      var chat = document.getElementById('sbChatAnim');
+      if (chat) {
+        var on = !!(sw && sw.classList.contains('on'));
+        var st = (sel && sel.value) || 'pixel';
+        chat.className = 'sb-chat ' + (on ? ('m-' + st) : 'm-off');
+      }
+    }
+    document.querySelectorAll('#sbBrushRow .sb-bdot').forEach(function (dot) {
+      dot.addEventListener('click', function () {
+        document.querySelectorAll('#sbBrushRow .sb-bdot').forEach(function (x) { x.classList.remove('on'); });
+        dot.classList.add('on');
+        var tag = document.getElementById('sbBrushTag');
+        if (tag) tag.textContent = dot.getAttribute('data-blbl') || '';
+        if (window.__poyoSettingsSfx) window.__poyoSettingsSfx('playSoftTap');
+      });
+    });
+    document.querySelectorAll('.js-bpos-opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var desk = document.getElementById('sbDeskAnim');
+        if (desk) desk.classList.toggle('corner', b.getAttribute('data-bpos') === 'corner');
+      });
+    });
+    var gEarTile = document.getElementById('safetyGaugeEar');
+    if (gEarTile) gEarTile.addEventListener('click', function () {
+      var bTab = document.querySelector('.js-tab[data-tab="brain"]');
+      if (bTab) bTab.click();
+      var studioBtn = document.querySelector('#brainViewSeg [data-bview="studio"]');
+      if (studioBtn) studioBtn.click();
+      var earNode = document.getElementById('orgNodeEar');
+      if (earNode) earNode.click();
+    });
+
     function savePrivacyMask() {
       var sw = document.getElementById('privacyMaskSwitch');
       var sel = document.getElementById('privacyStyleSel');
       var on = !!(sw && sw.classList.contains('on'));
       var st = (sel && sel.value) || 'pixel';
+      syncPrivacyGauge();
       callApi('settings_save', [{ privacy_mask: { enabled: on, style: st, mask_wechat_sidebar: true, mask_game_uid: true } }]).then(function () {
         showToast(on ? tr('🛡️ 截屏隐私防火墙已开启', '🛡️ Screen privacy firewall enabled') : tr('截屏隐私防火墙已关闭', 'Screen privacy firewall disabled'));
       }).catch(onApiErr);
@@ -4678,11 +5493,23 @@
       focusRunning = !!(st && st.active);
       var btn = document.getElementById('focusToggleBtn');
       var sub = document.getElementById('focusStatusSub');
+      var gNum = document.getElementById('gFocusNum');
+      var gTag = document.getElementById('gFocusTag');
       if (btn) {
         btn.textContent = focusRunning ? tr('结束专注', 'Stop Focus') : tr('开启专注', 'Start Focus');
         btn.classList.toggle('danger', focusRunning);
         btn.classList.toggle('primary', !focusRunning);
       }
+      if (gNum) {
+        if (focusRunning) {
+          var remMin = Math.max(1, Math.ceil((st.remaining_s || 0) / 60));
+          gNum.textContent = remMin + 'm';
+        } else {
+          gNum.textContent = '25:00';
+        }
+      }
+      if (gTag) gTag.textContent = focusRunning ? tr('守护中', 'Active') : '0 Token';
+      syncPrivacyGauge();
       if (sub) {
         if (focusRunning) {
           var rem = Math.max(1, Math.ceil((st.remaining_s || 0) / 60));
@@ -4774,6 +5601,11 @@
       if (document.getElementById('asrModeSel')) document.getElementById('asrModeSel').value = asr.mode || 'auto';
       if (document.getElementById('asrUrlInp')) document.getElementById('asrUrlInp').value = asr.base_url || '';
       if (document.getElementById('asrModelInp')) document.getElementById('asrModelInp').value = asr.model || '';
+      if (document.getElementById('localAsrUnloadSel') && asr.local_unload_min !== undefined) {
+        document.getElementById('localAsrUnloadSel').value = String(asr.local_unload_min);
+      }
+      if (asr.local_status && window.__poyoRenderLocalAsr) window.__poyoRenderLocalAsr(asr.local_status);
+      if (window.__poyoSetEarModeUI) window.__poyoSetEarModeUI(asr.mode || 'auto');
       if (document.getElementById('asrKeyInp')) {
         document.getElementById('asrKeyInp').placeholder = asr.key_configured ? '已安全保存（留空不改）' : '留空不改或复用同平台主密钥';
       }
@@ -4841,7 +5673,7 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'topic-tab' + (t.id === cur.id ? ' active' : '');
-        b.textContent = (t.icon || '📌') + ' ' + t.name + ' (' + (t.count || 0) + ')' + (t.pinned && !t.always_on ? ' 📌' : '') + (t.enabled === false ? ' [停]' : '');
+        b.textContent = t.name + ' (' + (t.count || 0) + ')' + (t.pinned && !t.always_on ? ' · 钉' : '') + (t.enabled === false ? ' [停]' : '');
         b.addEventListener('click', function () {
           V11.curTopicId = t.id;
           V11.pendingCompress = null;
@@ -4861,7 +5693,7 @@
       var pinBtn = document.getElementById('topicPinBtn');
       var togBtn = document.getElementById('topicToggleBtn');
       var delBtn = document.getElementById('topicDelBtn');
-      if (pinBtn) { pinBtn.style.display = isGlobal ? 'none' : 'inline-flex'; pinBtn.textContent = cur.pinned ? '取消钉选' : '📌 钉选常驻'; }
+      if (pinBtn) { pinBtn.style.display = isGlobal ? 'none' : 'inline-flex'; pinBtn.textContent = cur.pinned ? '取消钉选' : '钉选常驻'; }
       if (togBtn) { togBtn.style.display = isGlobal ? 'none' : 'inline-flex'; togBtn.textContent = cur.enabled === false ? '已停用' : '启用中'; }
       if (delBtn) { delBtn.style.display = isGlobal ? 'none' : 'inline-flex'; }
 
@@ -4918,13 +5750,14 @@
       var curNameEn = (window.POYO_I18N && POYO_I18N.translatePhrase(cur.name || '')) || (cur.name || '');
       listEl.style.display = isRevealed ? '' : 'none';
       if (privTxt) {
-        privTxt.textContent = isRevealed
-          ? tr('🔓 当前已展开「' + cur.name + '」（共 ' + shown.length + ' 条），用完可随时收起防旁人窥屏', '🔓 Showing "' + curNameEn + '" (' + shown.length + ' items) — fold anytime for privacy')
-          : tr('🔒 隐私保护：「' + cur.name + '」共 ' + rawItems.length + ' 条记忆已隐藏，点右侧按钮展开查看/编辑', '🔒 Privacy lock: "' + curNameEn + '" (' + rawItems.length + ' memories hidden) — click to reveal/edit');
+        setBtnJelly(privTxt, isRevealed ? 'Eye' : 'Lock', 14, isRevealed ? 'p1' : 'p2', isRevealed
+          ? tr('当前已展开「' + cur.name + '」（共 ' + shown.length + ' 条），用完可随时收起防旁人窥屏', 'Showing "' + curNameEn + '" (' + shown.length + ' items) — fold anytime for privacy')
+          : tr('隐私保护：「' + cur.name + '」共 ' + rawItems.length + ' 条记忆已隐藏，点右侧按钮展开查看/编辑', 'Privacy lock: "' + curNameEn + '" (' + rawItems.length + ' memories hidden) — click to reveal/edit'));
       }
       if (revBtn) {
-        revBtn.textContent = isRevealed ? tr('🙈 收起隐私记忆', '🙈 Hide Memories') : tr('👁️ 展开查看记忆', '👁️ Reveal Memories');
+        setBtnJelly(revBtn, isRevealed ? 'Lock' : 'Eye', 14, 'btn', isRevealed ? tr('收起隐私记忆', 'Hide Memories') : tr('展开查看记忆', 'Reveal Memories'));
       }
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(document.getElementById('personalMemSection'));
       if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(document.getElementById('personalMemSection') || document.body);
       if (!isRevealed) return;
       if (!shown.length) {
@@ -4993,7 +5826,8 @@
         acts.className = 'mem-card-acts';
 
         var editBtn = document.createElement('button');
-        editBtn.className = 'btn sm'; editBtn.type = 'button'; editBtn.textContent = tr('✏️ 编辑', '✏️ Edit');
+        editBtn.className = 'btn sm'; editBtn.type = 'button';
+        setBtnJelly(editBtn, 'Edit', 13, 'p1', tr('编辑', 'Edit'));
         editBtn.addEventListener('click', function () { V11.editingIdx = idx; renderTopicsUI(); });
         acts.appendChild(editBtn);
 
@@ -5001,12 +5835,12 @@
           var mvSel = document.createElement('select');
           mvSel.className = 'mem-move-sel';
           var opt0 = document.createElement('option');
-          opt0.value = ''; opt0.textContent = tr('📁 移至主题 ▾', '📁 Move to ▾');
+          opt0.value = ''; opt0.textContent = tr('移至主题 ▾', 'Move to ▾');
           mvSel.appendChild(opt0);
           topics.forEach(function (t2) {
             if (t2.id === cur.id) return;
             var op = document.createElement('option');
-            op.value = t2.id; op.textContent = (t2.icon || '') + ' ' + t2.name;
+            op.value = t2.id; op.textContent = t2.name;
             mvSel.appendChild(op);
           });
           mvSel.addEventListener('change', function () {
@@ -5042,6 +5876,7 @@
         card.appendChild(barRow);
         listEl.appendChild(card);
       });
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(listEl);
       if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(listEl.parentElement || document.body);
     }
 
@@ -5212,6 +6047,7 @@
       document.querySelectorAll('.js-mmode-opt').forEach(function (b) {
         b.classList.toggle('primary', b.getAttribute('data-mmode') === curMemMode);
       });
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(document.getElementById('memModeGroup'));
       var sopPanel = document.getElementById('sopCardsPanel');
       var memSec = document.getElementById('personalMemSection');
       if (sopPanel) sopPanel.style.display = (curMemMode === 'pure_sop') ? 'flex' : 'none';
@@ -5241,6 +6077,9 @@
       document.querySelectorAll('.js-cmode-opt').forEach(function (b) {
         b.classList.toggle('primary', b.getAttribute('data-cmode') === curCtrlMode);
       });
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(document.getElementById('ctrlModeGroup'));
+      var ctrlNum = document.getElementById('sbCtrlNum');
+      if (ctrlNum) ctrlNum.textContent = (curCtrlMode === 'pure_vision') ? tr('纯视觉', 'Vision') : tr('零 UIA', 'Zero-UIA');
       var hint = document.getElementById('ctrlModeHint');
       if (hint) {
         hint.textContent = curCtrlMode === 'pure_vision'
@@ -5374,7 +6213,7 @@
         tSpan.className = 'j-card-t';
         tSpan.setAttribute('data-no-i18n', '1');
         var chSuffix = (j.chapters && j.chapters.length > 1) ? tr(' · ' + j.chapters.length + ' 幕', ' · ' + j.chapters.length + ' ch.') : '';
-        tSpan.textContent = '📖 ' + (j.title || tr('陪看手帐', 'Watch Journal')) + chSuffix;
+        setBtnJelly(tSpan, 'Bookmark', 15, 'p1', (j.title || tr('陪看手帐', 'Watch Journal')) + chSuffix);
         var rSpan = document.createElement('span');
         rSpan.className = 'card-sub';
         rSpan.setAttribute('data-no-i18n', '1');
@@ -5414,9 +6253,9 @@
         }
         if (j.closing) {
           var cl = document.createElement('div');
-          cl.className = 'j-close';
+          cl.className = 'j-close j-close-row';
           cl.setAttribute('data-no-i18n', '1');
-          cl.textContent = '🐾 ' + j.closing;
+          setBtnJelly(cl, 'Sparkles', 14, 'p2', j.closing);
           card.appendChild(cl);
         }
         if (j.pending_memories && j.pending_memories.length) {
@@ -5429,7 +6268,7 @@
             pb.setAttribute('data-no-i18n', '1');
             var snippet = String(pm.text || '').slice(0, 22);
             pb.textContent = pm.saved
-              ? tr('✅ 已收进记忆：' + snippet, '✅ Saved: ' + snippet)
+              ? tr('已收进记忆：' + snippet, 'Saved: ' + snippet)
               : tr('+ 收进[' + (pm.topic || 'game') + ']记忆：' + snippet, '+ Save to [' + (pm.topic || 'game') + ']: ' + snippet);
             if (!pm.saved) {
               pb.addEventListener('click', function () {
@@ -5456,17 +6295,20 @@
           tplSel.appendChild(op);
         });
         var pngBtn = document.createElement('button');
-        pngBtn.className = 'btn sm primary'; pngBtn.type = 'button'; pngBtn.textContent = '🖼️ 导出长图';
+        pngBtn.className = 'btn sm primary'; pngBtn.type = 'button';
+        setBtnJelly(pngBtn, 'Image', 14, 'btn', tr('导出长图', 'Export PNG'));
         pngBtn.addEventListener('click', function () {
           callApi('journal_export_png', [j.id, tplSel.value]).then(function (r) { showToast((r && r.note) || tr('已导出长图到桌面', 'Long PNG exported to Desktop')); }).catch(onApiErr);
         });
         var xhsBtn = document.createElement('button');
-        xhsBtn.className = 'btn sm'; xhsBtn.type = 'button'; xhsBtn.textContent = '📱 小红书 3:4 套图';
+        xhsBtn.className = 'btn sm'; xhsBtn.type = 'button';
+        setBtnJelly(xhsBtn, 'Smartphone', 14, 'p2', tr('小红书 3:4 套图', '3:4 Cards'));
         xhsBtn.addEventListener('click', function () {
           callApi('journal_export_xhs', [j.id, tplSel.value]).then(function (r) { showToast((r && r.note) || tr('已导出 3:4 套图到桌面', '3:4 cards exported to Desktop')); }).catch(onApiErr);
         });
         var edBtn = document.createElement('button');
-        edBtn.className = 'btn sm'; edBtn.type = 'button'; edBtn.textContent = '✏️ 改标题';
+        edBtn.className = 'btn sm'; edBtn.type = 'button';
+        setBtnJelly(edBtn, 'Edit', 14, 'c2', tr('改标题', 'Rename'));
         edBtn.addEventListener('click', function () {
           poyoDialog({
             title: '修改手帐标题',
@@ -5483,13 +6325,14 @@
           });
         });
         var mdBtn = document.createElement('button');
-        mdBtn.className = 'btn sm'; mdBtn.type = 'button'; mdBtn.textContent = '📋 复制 MD';
+        mdBtn.className = 'btn sm'; mdBtn.type = 'button';
+        setBtnJelly(mdBtn, 'Copy', 14, 'c4', tr('复制 MD', 'Copy MD'));
         mdBtn.addEventListener('click', function () {
           var md = '# ' + (j.title || '') + '\n\n' + (j.highlights || []).map(function (x) { return '- ' + x; }).join('\n') + '\n\n> ' + (j.closing || '');
           callApi('copy_text', [md]).then(function () { showToast(tr('已复制手帐 Markdown', 'Copied journal Markdown')); }).catch(onApiErr);
         });
         var delBtn = document.createElement('button');
-        delBtn.className = 'btn sm danger'; delBtn.type = 'button'; delBtn.textContent = '删除';
+        delBtn.className = 'btn sm danger'; delBtn.type = 'button'; delBtn.textContent = tr('删除', 'Delete');
         delBtn.addEventListener('click', function () {
           callApi('journal_delete', [j.id]).then(function (r) {
             if (r && r.entries) { V11.journals = r.entries; renderJournalsUI(); showToast(tr('已删除手帐', 'Journal deleted')); }
@@ -5504,6 +6347,7 @@
         card.appendChild(bar);
         box.appendChild(card);
       });
+      if (window.__poyoMountInlineJelly) window.__poyoMountInlineJelly(box);
       if (window.POYO_I18N && POYO_I18N.isEn()) POYO_I18N.applyDOM(box.parentElement || document.body);
     }
 
@@ -5530,6 +6374,335 @@
 
   loadSettings(true);
   loadMemory();
+})();
+</script>
+<script type="module">
+import { JellyBrain } from '/vendor/jelly/vanilla/JellyBrain.js';
+import { JellyEye } from '/vendor/jelly/vanilla/JellyEye.js';
+import { JellyMic } from '/vendor/jelly/vanilla/JellyMic.js';
+import { JellyReadAloud } from '/vendor/jelly/vanilla/JellyReadAloud.js';
+import { JellySparkles } from '/vendor/jelly/vanilla/JellySparkles.js';
+import { JellyAgent } from '/vendor/jelly/vanilla/JellyAgent.js';
+import { JellyGlobe } from '/vendor/jelly/vanilla/JellyGlobe.js';
+import { JellyHardDrive } from '/vendor/jelly/vanilla/JellyHardDrive.js';
+import { JellyLightbulb } from '/vendor/jelly/vanilla/JellyLightbulb.js';
+import { JellyBookmark } from '/vendor/jelly/vanilla/JellyBookmark.js';
+import { JellyWand } from '/vendor/jelly/vanilla/JellyWand.js';
+import { JellyCommand } from '/vendor/jelly/vanilla/JellyCommand.js';
+import { JellyCompass } from '/vendor/jelly/vanilla/JellyCompass.js';
+import { JellyBolt } from '/vendor/jelly/vanilla/JellyBolt.js';
+import { JellySprout } from '/vendor/jelly/vanilla/JellySprout.js';
+import { JellyTarget } from '/vendor/jelly/vanilla/JellyTarget.js';
+import { JellyCloudSync } from '/vendor/jelly/vanilla/JellyCloudSync.js';
+import { JellySliders } from '/vendor/jelly/vanilla/JellySliders.js';
+import { JellyTrophy } from '/vendor/jelly/vanilla/JellyTrophy.js';
+import { JellySnooze } from '/vendor/jelly/vanilla/JellySnooze.js';
+import { JellyLock } from '/vendor/jelly/vanilla/JellyLock.js';
+import { JellyCheck } from '/vendor/jelly/vanilla/JellyCheck.js';
+import { JellyDownload } from '/vendor/jelly/vanilla/JellyDownload.js';
+import { JellyBriefcase } from '/vendor/jelly/vanilla/JellyBriefcase.js';
+import { JellyStar } from '/vendor/jelly/vanilla/JellyStar.js';
+import { JellyFile } from '/vendor/jelly/vanilla/JellyFile.js';
+import { JellyHeartPulse } from '/vendor/jelly/vanilla/JellyHeartPulse.js';
+import { JellyFolder } from '/vendor/jelly/vanilla/JellyFolder.js';
+import { JellyMail } from '/vendor/jelly/vanilla/JellyMail.js';
+import { JellyImage } from '/vendor/jelly/vanilla/JellyImage.js';
+import { JellySmartphone } from '/vendor/jelly/vanilla/JellySmartphone.js';
+import { JellyEdit } from '/vendor/jelly/vanilla/JellyEdit.js';
+import { JellyCopy } from '/vendor/jelly/vanilla/JellyCopy.js';
+import { JellyTrash } from '/vendor/jelly/vanilla/JellyTrash.js';
+import { JellyGuardrails } from '/vendor/jelly/vanilla/JellyGuardrails.js';
+import { JellyCursor } from '/vendor/jelly/vanilla/JellyCursor.js';
+import { JellyTimer } from '/vendor/jelly/vanilla/JellyTimer.js';
+import { JellyPalette } from '/vendor/jelly/vanilla/JellyPalette.js';
+import { JellySticker } from '/vendor/jelly/vanilla/JellySticker.js';
+import { JellyRocket } from '/vendor/jelly/vanilla/JellyRocket.js';
+import { JellyFlame } from '/vendor/jelly/vanilla/JellyFlame.js';
+import { JellyTranslate } from '/vendor/jelly/vanilla/JellyTranslate.js';
+import { JellyIncognito } from '/vendor/jelly/vanilla/JellyIncognito.js';
+import { JellyHistory } from '/vendor/jelly/vanilla/JellyHistory.js';
+import { JellyKeyboard } from '/vendor/jelly/vanilla/JellyKeyboard.js';
+import { JellyWorkflow } from '/vendor/jelly/vanilla/JellyWorkflow.js';
+import * as PoyoSfx from '/vendor/jelly/sounds/poyo_sfx.js';
+
+const INLINE_JELLY_MAP = {
+  Brain: JellyBrain, Eye: JellyEye, Mic: JellyMic, ReadAloud: JellyReadAloud,
+  Sparkles: JellySparkles, Agent: JellyAgent, Globe: JellyGlobe, HardDrive: JellyHardDrive,
+  Lightbulb: JellyLightbulb, Bookmark: JellyBookmark, Wand: JellyWand, Command: JellyCommand,
+  Compass: JellyCompass, Bolt: JellyBolt, Sprout: JellySprout, Target: JellyTarget,
+  CloudSync: JellyCloudSync, Sliders: JellySliders, Trophy: JellyTrophy, Snooze: JellySnooze,
+  Lock: JellyLock, Check: JellyCheck, Download: JellyDownload, Briefcase: JellyBriefcase,
+  Star: JellyStar, File: JellyFile, HeartPulse: JellyHeartPulse, Folder: JellyFolder,
+  Mail: JellyMail, Image: JellyImage, Smartphone: JellySmartphone, Edit: JellyEdit,
+  Copy: JellyCopy, Trash: JellyTrash, Guardrails: JellyGuardrails, Cursor: JellyCursor,
+  Timer: JellyTimer, Palette: JellyPalette, Sticker: JellySticker, Rocket: JellyRocket,
+  Flame: JellyFlame, Translate: JellyTranslate, Incognito: JellyIncognito, History: JellyHistory,
+  Keyboard: JellyKeyboard, Workflow: JellyWorkflow
+};
+
+const SKIN_JELLY_PAL = {
+  a1: { p1: '#2ea884', p2: '#e878a5', c1: '#2ea884', c2: '#e8a838', c3: '#e878a5', c4: '#4ba3e3', c5: '#967ae8' },
+  b1: { p1: '#d97736', p2: '#5b8c5a', c1: '#d97736', c2: '#c9932e', c3: '#c85a6a', c4: '#4d7c8a', c5: '#5b8c5a' },
+  b2: { p1: '#4c9a83', p2: '#d97b97', c1: '#4c9a83', c2: '#cfa052', c3: '#d97b97', c4: '#668fb8', c5: '#8e78b5' },
+  b3: { p1: '#8a6ff0', p2: '#f072ad', c1: '#8a6ff0', c2: '#e89b4c', c3: '#f072ad', c4: '#5da6f0', c5: '#4cc4a4' },
+  c1: { p1: '#5b7bfa', p2: '#e878a5', c1: '#2ea884', c2: '#e89b38', c3: '#e878a5', c4: '#5b7bfa', c5: '#8a6ff0' },
+  d1: { p1: '#2858f0', p2: '#ff5d9e', c1: '#29b389', c2: '#f2b705', c3: '#ff5d9e', c4: '#2858f0', c5: '#8b5cf6' }
+};
+
+const inlineMounted = new WeakMap();
+function mountInlineJelly(root, skin) {
+  const sh = document.getElementById('appShell');
+  const sk = skin || (sh && sh.getAttribute('data-skin')) || 'a1';
+  const pal = SKIN_JELLY_PAL[sk] || SKIN_JELLY_PAL.a1;
+  const scope = root || document;
+  scope.querySelectorAll('.persona-ico[data-pslot]').forEach((box) => {
+    const sl = box.getAttribute('data-pslot') || 'p1';
+    box.style.background = hexToRgba(pal[sl] || pal.p1, 0.14);
+  });
+  scope.querySelectorAll('.j-ico[data-j]').forEach((el) => {
+    const nm = el.getAttribute('data-j');
+    const fn = INLINE_JELLY_MAP[nm];
+    if (!fn) return;
+    const sz = parseInt(el.getAttribute('data-js') || '15', 10) || 15;
+    const slot = el.getAttribute('data-jc') || 'p1';
+    const inPrimary = !!(el.closest && el.closest('.btn.primary'));
+    let col;
+    if (slot === 'white' || slot === 'btn' || inPrimary) {
+      col = (sk === 'b1') ? '#221d28' : '#ffffff';
+    } else {
+      col = pal[slot] || pal.p1;
+    }
+    const prevKey = el.getAttribute('data-jkey');
+    const nextKey = sk + ':' + nm + ':' + sz + ':' + col;
+    if (prevKey === nextKey && el.querySelector('svg')) return;
+    const old = inlineMounted.get(el);
+    if (old) { try { old.destroy(); } catch (_) { } }
+    el.innerHTML = '';
+    const api = fn(el, { size: sz, color: col, trigger: 'hover', sound: 'off' });
+    inlineMounted.set(el, api);
+    el.setAttribute('data-jkey', nextKey);
+  });
+}
+window.__poyoMountInlineJelly = (root) => mountInlineJelly(root);
+
+const TARGETS = [
+  { sel: '#orgNodeBrain .organ-ico', nodeSel: '#orgNodeBrain', fn: JellyBrain, size: 20, slot: 'p1' },
+  { sel: '#orgNodeVision .organ-ico', nodeSel: '#orgNodeVision', fn: JellyEye, size: 20, slot: 'p1' },
+  { sel: '#orgNodeEar .organ-ico', nodeSel: '#orgNodeEar', fn: JellyMic, size: 20, slot: 'p2' },
+  { sel: '#orgNodeMouth .organ-ico', nodeSel: '#orgNodeMouth', fn: JellyReadAloud, size: 20, slot: 'p2' },
+  { sel: '#soulCardGrid .soul-card[data-soul="cn_all"] .soul-ico', fn: JellySparkles, size: 21, slot: 'p1' },
+  { sel: '#soulCardGrid .soul-card[data-soul="cn_vision"] .soul-ico', fn: JellyAgent, size: 21, slot: 'p2' },
+  { sel: '#soulCardGrid .soul-card[data-soul="global_all"] .soul-ico', fn: JellyGlobe, size: 21, slot: 'p1' },
+  { sel: '#soulCardGrid .soul-card[data-soul="local_off"] .soul-ico', fn: JellyHardDrive, size: 21, slot: 'p2' },
+  // 图一：左侧 5 个导航 Tab（零撞车自选组合，32px 饱满比例）
+  { sel: '.a1-dock .isle-app[data-tab="brain"] .isle-tile', fn: JellyLightbulb, size: 32, slot: 'c1', isTile: true },
+  { sel: '.a1-dock .isle-app[data-tab="memory"] .isle-tile', fn: JellyBookmark, size: 32, slot: 'c2', isTile: true, keepBadge: '.isle-cnt' },
+  { sel: '.a1-dock .isle-app[data-tab="theme"] .isle-tile', fn: JellyWand, size: 32, slot: 'c3', isTile: true },
+  { sel: '.a1-dock .isle-app[data-tab="general"] .isle-tile', fn: JellyCommand, size: 32, slot: 'c4', isTile: true },
+  { sel: '.a1-dock .isle-app[data-tab="guide"] .isle-tile', fn: JellyCompass, size: 32, slot: 'c5', isTile: true },
+  // 图二：思考节奏与省流档位 3 张卡片（跟随 6 套皮肤配色）
+  { sel: '#modeGrid .mode-card[data-mode="fast"] .mode-ico', fn: JellyBolt, size: 20, slot: 'c2', isMode: true },
+  { sel: '#modeGrid .mode-card[data-mode="auto"] .mode-ico', fn: JellySprout, size: 20, slot: 'c1', isMode: true },
+  { sel: '#modeGrid .mode-card[data-mode="deep"] .mode-ico', fn: JellyTarget, size: 20, slot: 'c3', isMode: true }
+];
+
+const mounted = new Map();
+let lastSkinKey = '';
+
+function hexToRgba(hex, alpha) {
+  const h = String(hex || '#2ea884').replace('#', '');
+  if (h.length !== 6) return 'rgba(46,168,132,' + alpha + ')';
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
+
+function playSettingsSfx(name, force) {
+  if (!force && window.__poyoUiSfxOn === false) return;
+  const fn = PoyoSfx[name];
+  if (typeof fn === 'function') {
+    try { fn(); } catch (_) { }
+  }
+}
+window.__poyoSettingsSfx = (name) => playSettingsSfx(name, false);
+window.__poyoSettingsSfxForce = (name) => playSettingsSfx(name, true);
+
+function syncSettingsJelly(skin) {
+  const sh = document.getElementById('appShell');
+  const sk = skin || (sh && sh.getAttribute('data-skin')) || 'a1';
+  const pal = SKIN_JELLY_PAL[sk] || SKIN_JELLY_PAL.a1;
+  const sleepKey = TARGETS.map(t => {
+    const n = t.nodeSel ? document.querySelector(t.nodeSel) : null;
+    return n && n.classList.contains('sleep') ? '0' : '1';
+  }).join('');
+  const key = sk + ':' + sleepKey;
+  mountInlineJelly(document, sk);
+  if (key === lastSkinKey && mounted.size === TARGETS.length) return;
+  lastSkinKey = key;
+
+  for (const t of TARGETS) {
+    const box = document.querySelector(t.sel);
+    if (!box) continue;
+    const old = mounted.get(t.sel);
+    if (old) { try { old.destroy(); } catch (_) { } mounted.delete(t.sel); }
+    const savedBadge = t.keepBadge ? box.querySelector(t.keepBadge) : null;
+    const nd = t.nodeSel ? document.querySelector(t.nodeSel) : null;
+    const isSleep = !!(nd && nd.classList.contains('sleep'));
+    const col = isSleep ? '#9aa0ae' : pal[t.slot];
+    if (t.isTile) box.classList.add('jelly-tile');
+    if (t.isMode) {
+      box.style.background = hexToRgba(col, sk === 'c1' ? 0.18 : 0.14);
+      box.style.color = col;
+    }
+    box.innerHTML = '';
+    const api = t.fn(box, { size: t.size, color: col, trigger: 'hover', sound: 'off' });
+    if (savedBadge) box.appendChild(savedBadge);
+    mounted.set(t.sel, api);
+  }
+}
+window.__poyoSettingsJellySync = syncSettingsJelly;
+
+const dailyOrbEl = document.getElementById('dailyCapOrb');
+if (dailyOrbEl) {
+  dailyOrbEl.addEventListener('click', () => playSettingsSfx('playStarBounce', false));
+}
+
+['saveBrainBtn', 'saveGeneralBtn'].forEach((id) => {
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', () => playSettingsSfx('playSuccess', false));
+});
+['topicAddBtn', 'memAddBtn'].forEach((id) => {
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', () => playSettingsSfx('playSoftTap', false));
+});
+
+syncSettingsJelly();
+
+// ---- 轻量 Ctrl+K 快捷搜设置（全 5 Tab · 6 皮肤零干扰） ----
+(() => {
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.className = 'cmdk-fab';
+  fab.id = 'poyoCmdkFab';
+  fab.setAttribute('aria-label', '快捷搜索设置');
+  fab.innerHTML = '<span class="j-ico" data-j="Command" data-js="13" data-jc="p1" data-no-i18n="1"></span><span>搜设置</span><span class="cmdk-kbd" data-no-i18n="1">Ctrl+K</span>';
+
+  const mask = document.createElement('div');
+  mask.className = 'cmdk-mask';
+  mask.id = 'poyoCmdkMask';
+  mask.setAttribute('role', 'dialog');
+  mask.setAttribute('aria-modal', 'true');
+  mask.setAttribute('aria-label', '快捷搜索设置');
+  mask.innerHTML =
+    '<div class="cmdk-box">' +
+      '<div class="cmdk-hd">' +
+        '<span class="j-ico" data-j="Command" data-js="15" data-jc="p1" data-no-i18n="1"></span>' +
+        '<input class="cmdk-inp" id="poyoCmdkInp" placeholder="搜设置：耳朵 / 打码 / 鸣潮 / 手帐 / 角色卡 / 密钥 / 皮肤…" autocomplete="off">' +
+        '<span class="cmdk-kbd" data-no-i18n="1">ESC</span>' +
+      '</div>' +
+      '<div class="cmdk-list" id="poyoCmdkList"></div>' +
+    '</div>';
+  document.body.appendChild(fab);
+  document.body.appendChild(mask);
+  mountInlineJelly(fab);
+  mountInlineJelly(mask);
+
+  const ITEMS = [
+    { label: '本地极速免费耳朵（80ms · 0 显存）', tab: 'brain', sel: '#orgNodeEar', ear: true, kw: '耳朵 本地 语音 离线 80ms sensevoice asr ear voice' },
+    { label: 'AI 灵魂卡与 API 密钥配置', tab: 'brain', sel: '#soulCardGrid', studio: true, kw: '大脑 灵魂卡 密钥 key api gemini deepseek 硅基 阿里 智谱 ollama' },
+    { label: '思考节奏与省流档位', tab: 'brain', sel: '#modeGrid', kw: '思考 省流 极速 智能 深度 模型 mode fast deep' },
+    { label: 'POYO 说话性格', tab: 'memory', sel: '#personaGrid', kw: '性格 语气 人设 温柔 学霸 吐槽 persona' },
+    { label: '分主题长期记忆与纯净工作模式（角色卡）', tab: 'memory', sel: '#memModeGroup', kw: '记忆 主题 纯净 工作 角色卡 sop 隐私 折叠 memory' },
+    { label: 'POYO 陪看手帐本与每周明信片', tab: 'memory', sel: '#journalList', kw: '手帐 陪看 明信片 导出 小红书 长图 journal postcard' },
+    { label: '待办与定时提醒', tab: 'memory', sel: '#remContentInp', kw: '待办 提醒 定时 闹钟 reminder' },
+    { label: '悬浮球造型、材质与配色', tab: 'theme', sel: '#pane-theme .card', kw: '悬浮球 外观 颜色 造型 材质 orb theme color' },
+    { label: '6 套桌面皮肤切换', tab: 'theme', sel: '#pane-theme .card:nth-of-type(2)', kw: '皮肤 动森 薄荷 像素 手帐 扭蛋 极光 波普 skin' },
+    { label: '快捷键与麦克风设备', tab: 'general', sel: '#pane-general .card', kw: '快捷键 f9 麦克风 录音 涂鸦键 hotkey mic' },
+    { label: '一键场景口令', tab: 'general', sel: '#pane-general .card:nth-of-type(2)', kw: '场景 口令 一键 快捷 macro' },
+    { label: '安全游戏陪玩模式（鸣潮免按键说话）', tab: 'general', sel: '#gameCompSwitch', kw: '游戏 陪玩 鸣潮 唤醒 语音 game companion' },
+    { label: '自带网盘云存档（双通道同步）', tab: 'general', sel: '#cloudModeSel', kw: '云存档 网盘 同步 webdav 坚果云 onedrive sync' },
+    { label: '截屏隐私打码防火墙（10ms）', tab: 'general', sel: '#privacyMaskSwitch', kw: '打码 隐私 马赛克 毛玻璃 微信 uid 防火墙 privacy mask' },
+    { label: '桌面操控引擎（极速 / 纯视觉零 UIA）', tab: 'general', sel: '#ctrlModeGroup', kw: '操控 引擎 uia 纯视觉 鼠标 微信 监控 control' },
+    { label: '专注番茄钟、气泡位置、语言与隐身', tab: 'general', sel: '#safetyGrid', kw: '番茄钟 专注 摸鱼 气泡 位置 语言 英文 音效 录屏 隐身 开机 自启 恢复默认 focus bubble lang sfx stealth' }
+  ];
+
+  const inp = document.getElementById('poyoCmdkInp');
+  const list = document.getElementById('poyoCmdkList');
+  const TAB_NAME = { brain: '大脑', memory: '记忆', theme: '外观', general: '按键', guide: '说明' };
+  let selIdx = 0;
+  let curHits = ITEMS.slice();
+
+  function renderList(q) {
+    q = String(q || '').trim().toLowerCase();
+    curHits = ITEMS.filter(it => !q || it.label.toLowerCase().includes(q) || it.kw.includes(q));
+    selIdx = 0;
+    list.innerHTML = '';
+    if (!curHits.length) {
+      list.innerHTML = '<div style="padding:16px;text-align:center;font-size:12px;color:#7a8396;">没有找到匹配的设置项，换个关键词试试～</div>';
+      return;
+    }
+    curHits.forEach((it, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cmdk-item' + (idx === 0 ? ' sel' : '');
+      b.innerHTML = '<span>' + it.label + '</span><span class="cmdk-tab-tag">' + (TAB_NAME[it.tab] || '') + ' ↵</span>';
+      b.addEventListener('click', () => runJump(it));
+      list.appendChild(b);
+    });
+  }
+
+  function highlightSel() {
+    list.querySelectorAll('.cmdk-item').forEach((el, i) => {
+      el.classList.toggle('sel', i === selIdx);
+      if (i === selIdx) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openCmdk() {
+    mask.classList.add('open');
+    inp.value = '';
+    renderList('');
+    setTimeout(() => inp.focus(), 20);
+    playSettingsSfx('playSoftTap', false);
+  }
+  function closeCmdk() { mask.classList.remove('open'); }
+
+  function runJump(it) {
+    closeCmdk();
+    const tabBtn = document.querySelector('.js-tab[data-tab="' + it.tab + '"]');
+    if (tabBtn) tabBtn.click();
+    if (it.studio || it.ear) {
+      const stBtn = document.querySelector('#brainViewSeg [data-bview="studio"]');
+      if (stBtn) stBtn.click();
+    }
+    if (it.ear) {
+      const earNd = document.getElementById('orgNodeEar');
+      if (earNd) earNd.click();
+    }
+    setTimeout(() => {
+      const target = document.querySelector(it.sel);
+      const card = (target && target.closest && target.closest('.card')) || target;
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('cmdk-flash');
+        setTimeout(() => card.classList.remove('cmdk-flash'), 1200);
+      }
+    }, 80);
+    playSettingsSfx('playSoftTap', false);
+  }
+
+  fab.addEventListener('click', openCmdk);
+  mask.addEventListener('click', (e) => { if (e.target === mask) closeCmdk(); });
+  inp.addEventListener('input', () => renderList(inp.value));
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (curHits.length) { selIdx = (selIdx + 1) % curHits.length; highlightSel(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (curHits.length) { selIdx = (selIdx - 1 + curHits.length) % curHits.length; highlightSel(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (curHits[selIdx]) runJump(curHits[selIdx]); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCmdk(); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
+    else if (e.key === 'Escape' && mask.classList.contains('open')) closeCmdk();
+  });
 })();
 </script>
 </body>

@@ -358,6 +358,23 @@ function startShellServer() {
         });
         return;
       }
+      if (url.startsWith('/vendor/jelly/')) {
+        const rel = url.slice('/vendor/jelly/'.length);
+        if (!/^[a-zA-Z0-9._/-]+\.js$/.test(rel) || rel.includes('..')) {
+          res.writeHead(404); res.end('not found'); return;
+        }
+        const baseDir = path.resolve(RENDERER_DIR, 'vendor', 'jelly');
+        const fpath = path.resolve(baseDir, rel);
+        if (!fpath.startsWith(baseDir + path.sep)) {
+          res.writeHead(403); res.end('forbidden'); return;
+        }
+        fs.readFile(fpath, (err, data) => {
+          if (err) { res.writeHead(404); res.end('not found'); return; }
+          res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+          res.end(data);
+        });
+        return;
+      }
       const files = {
         '/': 'index.html',
         '/index.html': 'index.html',

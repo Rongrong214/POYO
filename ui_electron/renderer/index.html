@@ -430,18 +430,24 @@
   html[lang="en"] .ctx-menu { width: 320px; }
   .ctx-item {
     width: 100%; border: none; background: transparent;
-    padding: 8px 11px; border-radius: 11px;
+    padding: 7.5px 10px; border-radius: 11px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    font: 600 12.8px/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    font: 600 12.6px/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif;
     color: #18181b; cursor: pointer; text-align: left;
-    transition: background .14s ease, color .14s ease;
+    transition: background .15s cubic-bezier(.22, 1, .36, 1), color .15s ease, transform .14s ease;
   }
-  .ctx-item > span:first-child { white-space: nowrap; }
-  .ctx-item:hover { background: rgba(var(--accent-rgb), .20); color: #09090b; }
-  .ctx-item .ctx-k { font-size: 11px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
+  .ctx-l { display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+  .ctx-ico {
+    width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; line-height: 0;
+  }
+  .ctx-item:hover { background: rgba(var(--accent-rgb), .18); color: #09090b; transform: translateX(1.5px); }
+  .ctx-item .ctx-k { font-size: 10.8px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
   .ctx-item.danger { color: #e11d48; }
   .ctx-item.danger:hover { background: rgba(225, 29, 72, .10); color: #be123c; }
   .ctx-sep { height: 1px; background: rgba(24, 24, 34, .08); margin: 3px 8px; }
+  .bubble-tools button { transition: transform .15s cubic-bezier(.22, 1, .36, 1), background .15s ease, border-color .15s ease; }
+  .bubble-tools button:hover { transform: translateY(-1px); }
 
   body[data-icon-style="matte_dark"] .ctx-item,
   body[data-icon-style="velvet_dark"] .ctx-item { color: #f4f4f6; }
@@ -665,19 +671,19 @@
   </div>
 
   <div class="ctx-menu" id="ctxMenu" role="menu">
-    <button class="ctx-item" data-menu="ask" type="button"><span>打字提问</span><span class="ctx-k">回车发送</span></button>
-    <button class="ctx-item" data-menu="magic" type="button"><span>翻译 / 解释选中文字</span><span class="ctx-k">Ctrl+Shift+Q</span></button>
-    <button class="ctx-item" data-menu="toggle_view" type="button"><span id="ctxToggleLbl">展开快捷工具条</span><span class="ctx-k">单击单圆</span></button>
-    <button class="ctx-item" data-menu="doodle" type="button"><span>涂鸦画板</span><span class="ctx-k" id="ctxDoodleKey">Ctrl+Shift+D</span></button>
-    <button class="ctx-item" data-menu="game_companion" type="button"><span>游戏陪玩模式</span><span class="ctx-k" id="ctxGameLbl">已关闭</span></button>
-    <button class="ctx-item" data-menu="watch" type="button"><span>自动陪看（剧情 / 视频）</span><span class="ctx-k" id="ctxWatchLbl">已关闭</span></button>
-    <button class="ctx-item" data-menu="focus" type="button"><span>专注番茄钟（防摸鱼）</span><span class="ctx-k" id="ctxFocusLbl">25分钟</span></button>
-    <button class="ctx-item" data-menu="memory_mode" type="button"><span>纯净工作模式（不带记忆）</span><span class="ctx-k" id="ctxMemModeLbl">已关闭</span></button>
-    <button class="ctx-item" data-menu="cycle_style" type="button"><span>换个球球质感 ↻</span><span class="ctx-k" id="ctxStyleLbl">瓷白</span></button>
-    <button class="ctx-item" data-menu="settings" type="button"><span>打开后台设置</span><span class="ctx-k">皮肤 / 记忆</span></button>
-    <button class="ctx-item" data-menu="toggle_lang" type="button"><span id="ctxLangLbl">切换语言 (EN)</span><span class="ctx-k" id="ctxLangKey">中文 / EN</span></button>
+    <button class="ctx-item" data-menu="ask" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="PenTool" data-no-i18n="1"></span><span>打字提问</span></span><span class="ctx-k">回车发送</span></button>
+    <button class="ctx-item" data-menu="magic" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Translate" data-no-i18n="1"></span><span>翻译 / 解释选中文字</span></span><span class="ctx-k">Ctrl+Shift+Q</span></button>
+    <button class="ctx-item" data-menu="toggle_view" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Bolt" data-no-i18n="1"></span><span id="ctxToggleLbl">展开快捷工具条</span></span><span class="ctx-k">单击单圆</span></button>
+    <button class="ctx-item" data-menu="doodle" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Paintbrush" data-no-i18n="1"></span><span>涂鸦画板</span></span><span class="ctx-k" id="ctxDoodleKey">Ctrl+Shift+D</span></button>
+    <button class="ctx-item" data-menu="game_companion" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Trophy" data-no-i18n="1"></span><span>游戏陪玩模式</span></span><span class="ctx-k" id="ctxGameLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="watch" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Eye" data-no-i18n="1"></span><span>自动陪看（剧情 / 视频）</span></span><span class="ctx-k" id="ctxWatchLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="focus" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Timer" data-no-i18n="1"></span><span>专注番茄钟（防摸鱼）</span></span><span class="ctx-k" id="ctxFocusLbl">25分钟</span></button>
+    <button class="ctx-item" data-menu="memory_mode" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Briefcase" data-no-i18n="1"></span><span>纯净工作模式（不带记忆）</span></span><span class="ctx-k" id="ctxMemModeLbl">已关闭</span></button>
+    <button class="ctx-item" data-menu="cycle_style" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Wand" data-no-i18n="1"></span><span>换个球球质感</span></span><span class="ctx-k" id="ctxStyleLbl">瓷白</span></button>
+    <button class="ctx-item" data-menu="settings" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Settings" data-no-i18n="1"></span><span>打开后台设置</span></span><span class="ctx-k">皮肤 / 记忆</span></button>
+    <button class="ctx-item" data-menu="toggle_lang" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Globe" data-no-i18n="1"></span><span id="ctxLangLbl">切换语言 (EN)</span></span><span class="ctx-k" id="ctxLangKey">中文 / EN</span></button>
     <div class="ctx-sep"></div>
-    <button class="ctx-item danger" data-menu="exit" type="button"><span>退出 POYO</span></button>
+    <button class="ctx-item danger" data-menu="exit" type="button"><span class="ctx-l"><span class="ctx-ico" data-ctx-j="Snooze" data-no-i18n="1"></span><span>退出 POYO</span></span></button>
   </div>
 
   <div class="bubble" id="bubble">
@@ -712,11 +718,11 @@
       <button class="chip-btn" id="onboardTryFocusBtn" type="button">先开番茄钟</button>
     </div>
     <div class="bubble-chips-bar bubble-card-bar" id="bubbleCardBar">
-      <button class="chip-btn primary" id="poyoCardApplyBtn" type="button">✨ 咔哒吃下卡带</button>
+      <button class="chip-btn primary" id="poyoCardApplyBtn" type="button">咔哒吃下卡带</button>
       <button class="chip-btn" id="poyoCardSkipBtn" type="button">暂不换魂</button>
     </div>
     <div class="bubble-chips-bar bubble-journal-bar" id="bubbleJournalBar">
-      <button class="chip-btn primary" id="journalWriteBtn" type="button">✨ 写一页手帐</button>
+      <button class="chip-btn primary" id="journalWriteBtn" type="button">写一页手帐</button>
       <button class="chip-btn" id="journalSkipBtn" type="button">这次不用</button>
     </div>
     <div class="bubble-tools" id="bubbleTools">
@@ -937,7 +943,10 @@
     watchActive: false,
     autoCloseSec: 20,
     autoCloseGameOnly: false,
-    bubblePosMode: 'smart'
+    bubblePosMode: 'smart',
+    orbColor: '#ff9ec0',
+    uiSfx: true,
+    gameQuiet: false
   };
   window.__buddyState = S;
 
@@ -1130,9 +1139,13 @@
       var wantMuted = !S.speak;
       if (speakBtn.dataset.muted !== String(wantMuted)) {
         speakBtn.dataset.muted = String(wantMuted);
-        speakBtn.innerHTML = wantMuted
-          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>'
-          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18.2 7a8 8 0 0 1 0 10"/></svg>';
+        if (window.__poyoJellySyncSpeak) {
+          window.__poyoJellySyncSpeak(wantMuted);
+        } else {
+          speakBtn.innerHTML = wantMuted
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18.2 7a8 8 0 0 1 0 10"/></svg>';
+        }
       }
     }
     scheduleLayout();
@@ -1494,8 +1507,12 @@
     ttsQueue.sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
     pumpTtsQueue();
   };
+  window.buddySetGameQuiet = function (active) { S.gameQuiet = !!active; };
+  window.buddySetUiSfx = function (on) { S.uiSfx = !!on; };
   window.buddySetGameCompanion = function (on) {
+    var prev = !!S.gameCompanion;
     S.gameCompanion = !!on;
+    if (!prev && S.gameCompanion && window.__poyoSfx) window.__poyoSfx('playToggleOn');
     document.body.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
     if (ctxGameLbl) ctxGameLbl.textContent = S.gameCompanion
       ? (window.POYO_I18N && POYO_I18N.isEn() ? 'ON' : '陪玩中')
@@ -1505,7 +1522,9 @@
     if (S.panel === 'bubble') scheduleLayout();
   };
   window.buddySetWatch = function (on) {
+    var prev = !!S.watchActive;
     S.watchActive = !!on;
+    if (!prev && S.watchActive && window.__poyoSfx) window.__poyoSfx('playToggleOn');
     document.body.classList.toggle('compact-bubble', !!(S.gameCompanion || S.watchActive));
     if (ctxWatchLbl) ctxWatchLbl.textContent = S.watchActive
       ? (window.POYO_I18N && POYO_I18N.isEn() ? 'ON' : '陪看中')
@@ -1558,6 +1577,8 @@
   function applyTheme(theme) {
     var col = (theme && theme.color) || '#ff9ec0';
     var base = parseHex(col);
+    var hex6 = '#' + base.map(function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    S.orbColor = hex6;
     var deep = mixRgb(base, [28, 22, 32], 0.28);
     var inkCol = mixRgb(base, [32, 24, 34], 0.56);
     var v2 = mixRgb(base, [186, 168, 255], 0.58);
@@ -1570,6 +1591,7 @@
     rs.setProperty('--accent-ink', 'rgb(' + inkCol.join(',') + ')');
     rs.setProperty('--velvet-2', 'rgb(' + v2.join(',') + ')');
     rs.setProperty('--velvet-3', 'rgb(' + v3.join(',') + ')');
+    if (window.__poyoJellySetOrbColor) window.__poyoJellySetOrbColor(hex6);
   }
   window.buddySetTheme = applyTheme;
 
@@ -1659,7 +1681,11 @@
     var ml = document.getElementById('ctxMemModeLbl');
     if (ml) ml.textContent = (S.memoryMode === 'pure_sop') ? trUi('已开启', 'ON') : trUi('已关闭', 'OFF');
   };
-  window.buddySetTaskActive = function (active) { setState({ taskActive: !!active }); };
+  window.buddySetTaskActive = function (active) {
+    var was = !!S.taskActive;
+    setState({ taskActive: !!active });
+    if (was && !active && window.__poyoSfx) window.__poyoSfx('playAIFinished');
+  };
   window.buddySetTaskProgress = function (info) {
     setState({ taskProgress: info || null, taskActive: !!(info && info.active) });
   };
@@ -1674,8 +1700,10 @@
   };
   window.buddyHostState = function (m) {
     if (!m) return;
-    if (m.mode === 'listening') setState({ activity: 'listening' });
-    else if (m.mode === 'thinking') {
+    if (m.mode === 'listening') {
+      setState({ activity: 'listening' });
+      if (window.__poyoSfx) window.__poyoSfx('playHeartPop');
+    } else if (m.mode === 'thinking') {
       setState({ activity: 'thinking', panel: 'bubble', bubble: '思考中…' });
       armWatchdog();
     } else if (m.mode === 'error') {
@@ -2111,6 +2139,7 @@
             if (r.bubble_font_size) window.buddySetBubbleFontSize(r.bubble_font_size);
             if (typeof r.bubble_auto_close_s === 'number') window.buddySetAutoClose(r.bubble_auto_close_s, !!r.bubble_auto_close_game_only);
             if (r.bubble_pos_mode) window.buddySetBubblePosMode(r.bubble_pos_mode);
+            if (typeof r.ui_sfx === 'boolean') window.buddySetUiSfx(r.ui_sfx);
             if (r.lang) window.buddySetLang(r.lang);
             if (r.hotkeys) window.buddyReloadHotkeys(r.hotkeys);
             if (typeof r.game_companion === 'boolean') window.buddySetGameCompanion(r.game_companion);
@@ -2132,6 +2161,124 @@
 
   render();
 })();
+</script>
+<script type="module">
+import { JellyMic } from '/vendor/jelly/vanilla/JellyMic.js';
+import { JellyPenTool } from '/vendor/jelly/vanilla/JellyPenTool.js';
+import { JellyPaintbrush } from '/vendor/jelly/vanilla/JellyPaintbrush.js';
+import { JellyVolume } from '/vendor/jelly/vanilla/JellyVolume.js';
+import { JellyMute } from '/vendor/jelly/vanilla/JellyMute.js';
+import { JellySettings } from '/vendor/jelly/vanilla/JellySettings.js';
+import { JellyTranslate } from '/vendor/jelly/vanilla/JellyTranslate.js';
+import { JellyBolt } from '/vendor/jelly/vanilla/JellyBolt.js';
+import { JellyTrophy } from '/vendor/jelly/vanilla/JellyTrophy.js';
+import { JellyEye } from '/vendor/jelly/vanilla/JellyEye.js';
+import { JellyTimer } from '/vendor/jelly/vanilla/JellyTimer.js';
+import { JellyBriefcase } from '/vendor/jelly/vanilla/JellyBriefcase.js';
+import { JellyWand } from '/vendor/jelly/vanilla/JellyWand.js';
+import { JellyGlobe } from '/vendor/jelly/vanilla/JellyGlobe.js';
+import { JellySnooze } from '/vendor/jelly/vanilla/JellySnooze.js';
+import * as PoyoSfx from '/vendor/jelly/sounds/poyo_sfx.js';
+
+const CTX_MAP = {
+  PenTool: JellyPenTool, Translate: JellyTranslate, Bolt: JellyBolt,
+  Paintbrush: JellyPaintbrush, Trophy: JellyTrophy, Eye: JellyEye,
+  Timer: JellyTimer, Briefcase: JellyBriefcase, Wand: JellyWand,
+  Settings: JellySettings, Globe: JellyGlobe, Snooze: JellySnooze
+};
+const ctxHandles = new WeakMap();
+
+const CAP_SPECS = [
+  { act: 'ptt', fn: JellyMic },
+  { act: 'ask', fn: JellyPenTool },
+  { act: 'doodle', fn: JellyPaintbrush },
+  { act: 'speak', fn: null },
+  { act: 'settings', fn: JellySettings }
+];
+const capHandles = new Map();
+let curOrbHex = (window.__buddyState && window.__buddyState.orbColor) || '#ff9ec0';
+let lastSfxTs = 0;
+
+function mountCtxIcons(colorHex) {
+  document.querySelectorAll('#ctxMenu .ctx-ico[data-ctx-j]').forEach((el) => {
+    const nm = el.getAttribute('data-ctx-j');
+    const fn = CTX_MAP[nm];
+    if (!fn) return;
+    const old = ctxHandles.get(el);
+    if (old) { try { old.destroy(); } catch (_) { } }
+    const col = (nm === 'Snooze') ? '#e11d48' : colorHex;
+    el.innerHTML = '';
+    ctxHandles.set(el, fn(el, { size: 15, color: col, trigger: 'hover', sound: 'off' }));
+  });
+}
+
+function playSfx(name) {
+  const st = window.__buddyState || {};
+  if (st.uiSfx === false || st.gameQuiet) return;
+  const now = Date.now();
+  if (now - lastSfxTs < 140) return;
+  lastSfxTs = now;
+  const fn = PoyoSfx[name];
+  if (typeof fn === 'function') {
+    try { fn(); } catch (_) { }
+  }
+}
+window.__poyoSfx = playSfx;
+
+function mountCapsuleBtn(act, fn, colorHex) {
+  const btn = document.querySelector('.capsule .gbtn[data-act="' + act + '"]');
+  if (!btn || typeof fn !== 'function') return;
+  const old = capHandles.get(act);
+  if (old) { try { old.destroy(); } catch (_) { } capHandles.delete(act); }
+  btn.innerHTML = '';
+  const api = fn(btn, { size: 19, color: colorHex, trigger: 'hover', sound: 'off' });
+  capHandles.set(act, api);
+}
+
+function remountAllCapsule(hex) {
+  if (/^#[0-9a-f]{6}$/i.test(String(hex || ''))) curOrbHex = hex;
+  const muted = !(window.__buddyState && window.__buddyState.speak);
+  for (const sp of CAP_SPECS) {
+    const fn = sp.act === 'speak' ? (muted ? JellyMute : JellyVolume) : sp.fn;
+    mountCapsuleBtn(sp.act, fn, curOrbHex);
+  }
+  mountCtxIcons(curOrbHex);
+}
+
+window.__poyoJellySetOrbColor = function (hex) { remountAllCapsule(hex); };
+window.__poyoJellySyncSpeak = function (isMuted) {
+  mountCapsuleBtn('speak', isMuted ? JellyMute : JellyVolume, curOrbHex);
+};
+
+// 监听胶囊快捷键点击与气泡弹出轻触音效
+document.querySelectorAll('.capsule .gbtn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const act = btn.getAttribute('data-act');
+    if (act === 'ptt') playSfx('playHeartPop');
+    else playSfx('playSoftTap');
+  });
+});
+const magicBar = document.getElementById('bubbleMagicBar');
+if (magicBar) {
+  magicBar.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-magic]');
+    if (b) playSfx('playSoftTap');
+  });
+}
+const origBuddySetBubble = window.buddySetBubble;
+if (typeof origBuddySetBubble === 'function') {
+  window.buddySetBubble = function (text) {
+    const prev = (window.__buddyState && window.__buddyState.bubble) || '';
+    const res = origBuddySetBubble.apply(this, arguments);
+    const t = String(text || '').trim();
+    if (t && t !== prev && t !== '思考中…' && t !== '整理中…' && t.indexOf('正在') !== 0) {
+      playSfx('playMessageIn');
+    }
+    return res;
+  };
+}
+
+remountAllCapsule(curOrbHex);
 </script>
 </body>
 </html>

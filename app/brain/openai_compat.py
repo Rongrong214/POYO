@@ -65,6 +65,16 @@ def _looks_like_vision_model(model_name):
     return False
 
 
+def _looks_like_audio_model(model_name):
+    """识别支持标准 OpenAI /chat/completions 原生 input_audio 直传的多模态音频模型（兼容 GPT 各代 audio 与 Qwen-Omni 等）。"""
+    low = str(model_name or "").strip().lower()
+    if not low:
+        return False
+    if any(k in low for k in ("qwen-omni", "qwen2.5-omni", "qwen3-omni", "omni", "minicpm-o", "step-1o")):
+        return True
+    return bool(re.search(r"(?:^|[/:_-])(?:gpt-[\w.-]*audio|audio-preview)", low))
+
+
 class OpenAICompatProvider(BrainProvider):
     capabilities = {"audio_in": False, "vision": True, "text": True}
 
@@ -102,10 +112,12 @@ class OpenAICompatProvider(BrainProvider):
         self.key = override_key or (get_api_key(self.api_key_env) if self.api_key_env else "")
         if self.name != "local" and not self.key:
             raise BrainError("还没有配置「%s」的 API 密钥，请在设置「灵魂卡 · 器官装配台」里填一次即可" % self.display_label)
-        # 按实际供应商、独立视觉模型与独立 ASR 配置如实声明能力
+        # 按实际供应商、独立视觉模型、原生多模态音频模型与独立 ASR 配置如实声明能力
         self._asr_resolved = asr_client.resolve_asr_config(
             self.cfg.get("asr"), main_base_url=self.base, main_key=self.key, main_provider=self.name
         )
+        self._native_audio = _looks_like_audio_model(self.fast_model) or _looks_like_audio_model(self.deep_model)
+        self.last_stream_stats = {}
         if self.vision_model:
             has_vision = True
         elif self.name == "deepseek":
@@ -113,7 +125,7 @@ class OpenAICompatProvider(BrainProvider):
         else:
             has_vision = _looks_like_vision_model(self.fast_model) or _looks_like_vision_model(self.deep_model)
         self.capabilities = {
-            "audio_in": bool(self._asr_resolved),
+            "audio_in": bool(self._asr_resolved or self._native_audio),
             "vision": has_vision,
             "text": True,
         }
@@ -173,14 +185,193 @@ class OpenAICompatProvider(BrainProvider):
                 return self._call_with_model(self.fast_model, user_content, system, timeout, max_tokens, temperature)
             raise
 
+    def _pick_audio_model(self):
+        if _looks_like_audio_model(self.fast_model):
+            return self.fast_model
+        if _looks_like_audio_model(self.deep_model):
+            return self.deep_model
+        return self.fast_model
+
+    def _audio_part(self, audio_wav):
+        b64 = base64.b64encode(audio_wav).decode("ascii")
+        return {"type": "input_audio", "input_audio": {"data": b64, "format": "wav"}}
+
     def transcribe(self, audio_wav=None, memory=""):
-        """通过独立 ASR（如硅基流动免费 SenseVoiceSmall / OpenAI Whisper）把录音转为纯文字。"""
-        if not audio_wav or not self._asr_resolved:
+        """支持两路听觉：① 原生多模态音频模型（Omni / GPT-4o-audio）直接 input_audio 单跳直传；
+        ② 独立 ASR（硅基流动免费 SenseVoiceSmall / Whisper 等）转文字。"""
+        if not audio_wav:
+            return None
+        if self._native_audio:
+            try:
+                prompt = "请逐字准确听写这段中文/英文语音，只输出用户说的话本身，不要加引号、解释或标点修饰。"
+                if memory:
+                    prompt = "常用专有名词参考（防听错，不要复述）：\n%s\n\n%s" % (memory[:600], prompt)
+                content = [self._audio_part(audio_wav), {"type": "text", "text": prompt}]
+                out = self._call_with_model(
+                    self._pick_audio_model(), content,
+                    "你是精准语音听写器，只输出听到的原话。", 25, 256, 0.0
+                )
+                if out and out.strip():
+                    return out.strip()
+            except Exception:
+                pass
+        if not self._asr_resolved:
             return None
         try:
             return asr_client.transcribe_wav(audio_wav, self._asr_resolved)
         except Exception:
             return None
+
+    def transcribe_route_answer(self, audio_wav=None, image_png=None, has_selection=False,
+                                now_str="", memory="", context="", on_answer_delta=None,
+                                game_companion_vad=False, wakeword_only=False):
+        """原生音频多模态模型（Qwen-Omni / GPT-4o-audio 等）单跳直通：一次请求听声＋看屏＋直答，
+        完全跳过云端 ASR 往返；非原生音频模型直接返回 None 交由串行 ASR + 流式 LLM 链执行。"""
+        if not self._native_audio or not audio_wav:
+            return None
+        parts = [self._audio_part(audio_wav)]
+        if image_png and self.capabilities.get("vision"):
+            parts.append(self._image_part(image_png))
+        ctx_hint = []
+        if memory:
+            ctx_hint.append("背景记忆卡（供理解，不要复述）：\n" + str(memory))
+        if context:
+            ctx_hint.append(str(context))
+        if game_companion_vad and wakeword_only:
+            ctx_hint.append("当前为游戏陪玩免热键模式：若音频里只是游戏音效/背景噪音或未呼唤「啵啵/POYO」，请返回 {\"route\":\"ignore\",\"text\":\"\",\"answer\":\"\"}。")
+        instr = (
+            ("当前时间：%s\n" % now_str if now_str else "")
+            + ("\n\n".join(ctx_hint) + "\n\n" if ctx_hint else "")
+            + "请听音频并结合屏幕内容，只输出严格 JSON（不要代码块）："
+              "{\"text\":\"用户原话\",\"route\":\"screen_explain|computer_use|dictate|polish|ocr|reminder|ignore\","
+              "\"arg\":\"\",\"answer\":\"若 route 为 screen_explain 请直接给出简短自然回答，不用 Markdown 符号\"}"
+        )
+        parts.append({"type": "text", "text": instr})
+        try:
+            raw_out = self._call_with_model(
+                self._pick_audio_model(), parts,
+                "你是多模态桌面语音助手 POYO，先听清用户原话再判断意图并回答。", 45, 768, 0.2
+            )
+            data = json.loads(raw_out[raw_out.index("{"):raw_out.rindex("}") + 1])
+            route = str(data.get("route") or "screen_explain").strip()
+            ans = str(data.get("answer") or "").strip()
+            if route == "screen_explain" and ans and callable(on_answer_delta):
+                try:
+                    on_answer_delta(ans)
+                except Exception:
+                    pass
+            return {
+                "text": str(data.get("text") or "").strip(),
+                "route": route,
+                "arg": str(data.get("arg") or "").strip(),
+                "answer": ans,
+            }
+        except Exception:
+            return None
+
+    def _call_stream(self, user_content, system, timeout=90, max_tokens=1024, temperature=0.2,
+                     tier="fast", vision=False, on_delta=None):
+        """标准 OpenAI 兼容 SSE 真流式调用：每吐出增量即回调 on_delta(full_text)，
+        配合 audio_io.StreamSpeaker 实现「首句抢跑播报 TTS」，大幅降低国产模型语音首字延迟；
+        若中转站不支持 SSE，零报错自动回退普通整段调用。"""
+        use_model = self._pick_model(tier, vision=vision)
+        body = {
+            "model": use_model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user_content},
+            ],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": True,
+        }
+        payload = json.dumps(body).encode("utf-8")
+        headers = self._headers()
+        headers["Accept"] = "text/event-stream"
+        req = urllib.request.Request(self._chat_url(), data=payload, headers=headers, method="POST")
+        t0 = time.time()
+        acc = []
+        chunks = 0
+        t_first_ms = None
+        usage_obj = {}
+        try:
+            with self._urlopen(req, timeout=timeout) as resp:
+                ctype = str(resp.headers.get("Content-Type") or "").lower()
+                if "application/json" in ctype and "event-stream" not in ctype:
+                    # 某些中转站忽略 stream=True 直接回整段 JSON
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    out = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                    out = out.strip()
+                    if out and callable(on_delta):
+                        try:
+                            on_delta(out)
+                        except Exception:
+                            pass
+                    usage_obj = data.get("usage") or {}
+                    chunks = 1 if out else 0
+                    t_first_ms = int((time.time() - t0) * 1000)
+                else:
+                    for raw_line in resp:
+                        line = raw_line.decode("utf-8", errors="replace").strip()
+                        if not line or line.startswith(":"):
+                            continue
+                        if line.startswith("data:"):
+                            chunk_str = line[5:].strip()
+                            if chunk_str == "[DONE]":
+                                break
+                            try:
+                                obj = json.loads(chunk_str)
+                            except Exception:
+                                continue
+                            if isinstance(obj.get("usage"), dict):
+                                usage_obj = obj["usage"]
+                            ch0 = (obj.get("choices") or [{}])[0]
+                            delta = (ch0.get("delta") or {}).get("content")
+                            if delta is None and isinstance(ch0.get("message"), dict):
+                                delta = ch0["message"].get("content")
+                            if delta:
+                                acc.append(delta)
+                                chunks += 1
+                                if t_first_ms is None:
+                                    t_first_ms = int((time.time() - t0) * 1000)
+                                if callable(on_delta):
+                                    try:
+                                        on_delta("".join(acc))
+                                    except Exception:
+                                        pass
+                    out = "".join(acc).strip()
+        except Exception as e:
+            if acc:
+                out = "".join(acc).strip()
+            else:
+                # 握手阶段不支持流式时平滑回退整段调用
+                out = self._call(user_content, system, timeout=timeout, max_tokens=max_tokens,
+                                 temperature=temperature, tier=tier, vision=vision)
+                if out and callable(on_delta):
+                    try:
+                        on_delta(out)
+                    except Exception:
+                        pass
+                t_first_ms = int((time.time() - t0) * 1000)
+                chunks = 1 if out else 0
+                self.last_stream_stats = {"chunks": chunks, "t_first_ms": t_first_ms, "fallback": str(e)[:60]}
+                return out
+
+        ms = int((time.time() - t0) * 1000)
+        self.last_stream_stats = {"chunks": chunks, "t_first_ms": t_first_ms}
+        pt = int(usage_obj.get("prompt_tokens") or 0)
+        ot = int(usage_obj.get("completion_tokens") or 0)
+        tt = int(usage_obj.get("total_tokens") or (pt + ot))
+        if tt == 0 and out:
+            ot = len(out)
+            tt = ot
+        usage_store.record_usage(
+            self.name, use_model,
+            prompt_tokens=pt, output_tokens=ot, total_tokens=tt, latency_ms=ms,
+        )
+        if not out:
+            raise BrainError("%s 返回空正文" % self.display_label)
+        return out
 
     def _call_with_model(self, use_model, user_content, system, timeout, max_tokens, temperature):
         body = {
@@ -239,7 +430,7 @@ class OpenAICompatProvider(BrainProvider):
         return self._call(txt, TIDY_SYSTEM, max_tokens=2048)
 
     def selection_magic(self, action="explain", text="", memory="", on_delta=None):
-        """划词轻魔法（解释/翻译/润色/改写）：所有 OpenAI 兼容、国产厂商、DeepSeek 与本地 Ollama 全支持。"""
+        """划词轻魔法（解释/翻译/润色/改写）：所有 OpenAI 兼容、国产接口、DeepSeek 与本地 Ollama 全支持真流式。"""
         act_prompts = {
             "explain": "请用最通俗简短的大白话直接解释这段文字的意思（1~4 句话，不废话、不用 Markdown 符号）：",
             "translate": "请把下面内容精准自然地翻译成中文（如果本身是中文则翻译成自然地道的英文；只给译文本身，不用 Markdown 符号）：",
@@ -251,13 +442,26 @@ class OpenAICompatProvider(BrainProvider):
             ("背景记忆卡（不要复述）：\n%s\n\n" % memory if memory else "")
             + prompt + "\n\n" + str(text or "").strip()
         )
-        ans = self._call(user_txt, TEXT_ONLY_SYSTEM, max_tokens=1024)
-        if callable(on_delta) and ans:
+        return self._call_stream(user_txt, TEXT_ONLY_SYSTEM, max_tokens=1024, on_delta=on_delta)
+
+    def see_and_answer_stream(self, image_png=None, question="", memory="", context="", on_delta=None):
+        """真流式看屏问答：边收 SSE 增量边推气泡＋首句抢跑播报 TTS，让国内兼容 API 也能秒出声。"""
+        prefix = []
+        if memory:
+            prefix.append("背景记忆卡：\n" + memory)
+        if context:
+            prefix.append(context)
+        can_see = bool(self.capabilities.get("vision"))
+        q_txt = ("\n\n".join(prefix) + "\n\n" if prefix else "") + (
+            question or ("屏幕上现在是什么内容？简短说明。" if can_see else "你好，有什么可以帮我？")
+        )
+        if image_png and can_see:
+            content = [self._image_part(image_png), {"type": "text", "text": q_txt}]
             try:
-                on_delta(ans)
-            except Exception:
-                pass
-        return ans
+                return self._call_stream(content, SEE_SYSTEM, max_tokens=512, vision=True, on_delta=on_delta)
+            except BrainError:
+                return self._call_stream(q_txt, TEXT_ONLY_SYSTEM, max_tokens=512, on_delta=on_delta)
+        return self._call_stream(q_txt, TEXT_ONLY_SYSTEM, max_tokens=512, on_delta=on_delta)
 
     def see_and_answer(self, image_png=None, question="", memory="", context=""):
         prefix = []
@@ -309,7 +513,7 @@ class OpenAICompatProvider(BrainProvider):
                 self._image_part(file_info["data_bytes"]),
                 {"type": "text", "text": "%s文件名：%s\n用户的问题：%s" % (hdr, fname, q)},
             ]
-            ans = self._call(content, sys_p, timeout=45, max_tokens=900, tier="fast", vision=True)
+            return self._call_stream(content, sys_p, timeout=45, max_tokens=900, tier="fast", vision=True, on_delta=on_delta)
         elif kind == "pdf" and not (file_info.get("text") or "").strip():
             ans = "这份 PDF 似乎是纯图片扫描件，「%s」当前暂不支持直接读原生 PDF 图像；切到设置「海外旗舰全能 · Google Gemini」即可直接看懂扫描 PDF 哦～" % self.display_label
         else:
@@ -317,7 +521,7 @@ class OpenAICompatProvider(BrainProvider):
             if not body_txt.strip():
                 raise BrainError("文件里没有提取到可读文字")
             prompt = "%s文件名：%s\n文件内容：\n%s\n\n用户的问题：%s" % (hdr, fname, body_txt, q)
-            ans = self._call(prompt, sys_p, timeout=45, max_tokens=900, tier="fast")
+            return self._call_stream(prompt, sys_p, timeout=45, max_tokens=900, tier="fast", on_delta=on_delta)
         if on_delta and ans:
             try:
                 on_delta(ans)

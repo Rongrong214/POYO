@@ -48,7 +48,7 @@ CSS_INPUT_H = 134
 CSS_PILL_TOP = 82
 CSS_PILL_H = 46
 
-from app import app_aware, asr_client, audio_io, clipboard_writer as cw, cloud_sync, computer_use, docx_writer, file_ingest, focus_companion, game_guard, game_vad, journal_store, memory_store, poyo_card, privacy_mask, screen as screen_mod, sketch_actions, sys_probe, uia_tree, usage_store, watch_mode  # noqa: E402
+from app import app_aware, asr_client, audio_io, clipboard_writer as cw, cloud_sync, computer_use, docx_writer, file_ingest, focus_companion, game_guard, game_vad, journal_store, local_asr, memory_store, poyo_card, privacy_mask, screen as screen_mod, sketch_actions, sys_probe, uia_tree, usage_store, watch_mode  # noqa: E402
 from app.brain import make_brain, BrainError, normalize_provider_id, friendly_provider_label, infer_soul_preset_id  # noqa: E402
 
 # 启动即开启 Per-Monitor V2 DPI 感知，确保 125%/150%/200% 高分屏下 UIA/鼠标/指路坐标 100% 物理像素对齐
@@ -519,6 +519,7 @@ class BuddyCore:
         self.push_game_companion = lambda active: None
         self.push_watch_state = lambda active: None
         self.push_stealth_capture = lambda active: None
+        self.push_ui_sfx = lambda active: None
         self.push_reload_hotkeys = lambda hk: None
         self.push_theme = lambda theme: None
         self.push_skin = lambda skin: None
@@ -1362,14 +1363,27 @@ class BuddyCore:
             "Current Soul Card (%s) is text-only and does not support %s yet. Open Settings -> Organ Assembly Console -> Eyes to add a vision model, or switch to CN All-in-One (SiliconFlow), CN Vision Direct, or Global Flagship!" % (lbl_en, feature_en),
         )
 
+    def _barge_in(self, reason=""):
+        """全链路 0ms 硬打断（Barge-in）：用户重新开口或发新指令瞬间，
+        ① 0ms 立刻掐停当前 TTS 播报并清零回声窗；② 递增 _voice_gen 使所有在途旧 ASR / LLM / 流式播报立刻作废。"""
+        try:
+            audio_io.stop_speaking()
+        except Exception:
+            pass
+        self._tts_until = 0.0
+        self._voice_gen += 1
+        if reason:
+            log("barge_in 硬打断生效 (%s) -> voice_gen=%d" % (reason, self._voice_gen))
+        return self._voice_gen
+
     def _ptt_start(self):
         """开始录音（热键按住/F9/麦克风键/ctl 共用）：记台前窗、钉设备开录，
         并挂最长录音自动停计时器（config hotkeys.max_record_s，默认 60 秒）。
-        注意：不再在开录瞬间提前递增 _voice_gen，避免误触静音停录后把正在返回的上一条回答静默丢弃！"""
+        注意：开录瞬间立刻 0ms 掐停在播 TTS 并递增 _voice_gen 硬打断旧流式/ASR，彻底防串台！"""
         if self._recorder is not None:
             return {"ok": True, "recording": True, "note": "已在录音中"}
         # 能力前置拦截：非音频大脑（DeepSeek / OpenAI 兼容 / 本地 Ollama）零崩溃拦住，
-        # 不白录一分钟再报错，立刻友好引导改用打字提问或切换 Gemini！
+        # 不白录一分钟再报错，立刻友好引导改用打字提问或补配耳朵！
         caps, prov = self._brain_caps()
         if not caps.get("audio_in"):
             msg = self._no_audio_msg(prov)
@@ -1378,6 +1392,7 @@ class BuddyCore:
             self.push_bubble(msg)
             self.push_activity("idle")
             return {"ok": False, "recording": False, "unsupported": "audio_in", "note": msg}
+        self._barge_in("ptt_start")
         if self._task_running:
             self._task_gen += 1
             self._cancel.set()
@@ -2069,7 +2084,9 @@ class BuddyCore:
                 )
 
                 def _on_merged_delta(partial):
-                    if self._cancel.is_set() or from_game_vad:
+                    if self._cancel.is_set() or from_game_vad or (my_vgen != self._voice_gen):
+                        if my_vgen != self._voice_gen:
+                            stream_spk.cancel()
                         return
                     ptxt = _plain_text(partial or "")
                     if ptxt:
@@ -2109,8 +2126,9 @@ class BuddyCore:
                     log("voice_dispatch 合并调用异常，回退串行链: %r" % (e,))
                 log("voice_seg combined ms=%d ok=%s vad=%s"
                     % (int((time.time() - t0) * 1000), bool(m), from_game_vad))
-                if (not from_game_vad) and (my_vgen != self._voice_gen):
-                    log("voice_dispatch 旧语音请求(gen=%d)已被新一轮(gen=%d)覆盖，安全丢弃" % (my_vgen, self._voice_gen))
+                if my_vgen != self._voice_gen:
+                    stream_spk.cancel()
+                    log("voice_dispatch 旧语音请求(gen=%d)已被新一轮(gen=%d)硬打断，安全丢弃" % (my_vgen, self._voice_gen))
                     return
                 if m and m.get("route") == "ignore":
                     if from_game_vad:
@@ -2198,6 +2216,9 @@ class BuddyCore:
                         log("voice_dispatch 转写失败: %r" % (e,))
                 log("voice_seg transcribe ms=%d"
                     % int((time.time() - t0) * 1000))
+                if my_vgen != self._voice_gen:
+                    log("voice_dispatch 旧 ASR(gen=%d)已被新一轮(gen=%d)硬打断，安全丢弃" % (my_vgen, self._voice_gen))
+                    return
             if from_game_vad:
                 if not (raw or "").strip():
                     log("game_vad 未识别出有效对话，静默返回")
@@ -2237,16 +2258,20 @@ class BuddyCore:
                     if self._last_wav:
                         self.push_retry(True)
                 return
-            if self._cancel.is_set():
-                log("voice_dispatch 收到实时取消信号，中止本轮处理 raw=%r" % ((raw or "")[:40],))
-                self.push_bubble("")
-                self.push_activity("idle")
+            if self._cancel.is_set() or my_vgen != self._voice_gen:
+                log("voice_dispatch 收到实时取消/打断信号，中止本轮处理 raw=%r" % ((raw or "")[:40],))
+                if my_vgen == self._voice_gen:
+                    self.push_bubble("")
+                    self.push_activity("idle")
                 return
             if cls is None:
                 t0 = time.time()
                 cls = self._classify(raw, target_hwnd)
                 log("voice_seg classify ms=%d"
                     % int((time.time() - t0) * 1000))
+                if my_vgen != self._voice_gen:
+                    log("voice_dispatch 旧 classify(gen=%d)已被新一轮(gen=%d)硬打断，安全丢弃" % (my_vgen, self._voice_gen))
+                    return
             if cls is None:
                 cls = {"route": "screen_explain", "arg": raw}
             # 游戏陪玩防封号保险丝：免热键语音若命中游戏前台，严禁走 computer_use 注入键鼠，自动转看屏讲解
@@ -2680,8 +2705,9 @@ class BuddyCore:
             self.push_activity("error")
             return {"ok": False, "note": "翻看前文失败", "route": "scroll_read"}
         finally:
-            self._busy = False
-            self.push_activity("idle")
+            if my_vgen == self._voice_gen:
+                self._busy = False
+                self.push_activity("idle")
 
     def ask_attached(self, question=""):
         """直接针对刚刚拖进来的文件提问（流式推送气泡＋记入最近对话）。"""
@@ -2860,8 +2886,9 @@ class BuddyCore:
             self.push_activity("error")
             return {"ok": False, "note": "处理失败"}
         finally:
-            self._busy = False
-            self.push_activity("idle")
+            if my_vgen == self._voice_gen:
+                self._busy = False
+                self.push_activity("idle")
 
     def ask(self, question):
         """看屏问答（2026-12-22 阿米埋点版 ask_with_stats 合入）：
@@ -2907,6 +2934,7 @@ class BuddyCore:
                 self.push_activity("idle")
                 return {"ok": True, "answer": msg, "unsupported": "vision",
                         "seq": self.ui_store.snapshot()["seq"], "activity": "idle"}
+        my_vgen = self._voice_gen
         self._cancel.clear()
         self._busy = True
         self.push_activity("thinking")
@@ -2934,7 +2962,8 @@ class BuddyCore:
                 last_push = [0.0]
 
                 def _on_delta(partial):
-                    if self._cancel.is_set():
+                    if self._cancel.is_set() or (my_vgen != self._voice_gen):
+                        ask_spk.cancel()
                         return
                     ptxt = _plain_text(partial or "")
                     if ptxt:
@@ -2998,11 +3027,12 @@ class BuddyCore:
                 except TypeError:
                     ans = (brain.see_and_answer(image_png=img, question=question,
                                                 memory=self.memory) or "").strip()
-            if self._cancel.is_set():
+            if self._cancel.is_set() or (my_vgen != self._voice_gen):
                 ask_spk.cancel()
-                self.push_bubble("")
+                if my_vgen == self._voice_gen:
+                    self.push_bubble("")
                 return {"ok": False, "cancelled": True,
-                        "note": "任务已取消，回答作废", "stats": stats}
+                        "note": "任务已取消或被新对话打断，回答作废", "stats": stats}
             ans = _plain_text(ans)
             self.last_answer = ans
             self._record_chat_turn(question, ans)
@@ -3040,8 +3070,9 @@ class BuddyCore:
                                         "note": "指路失败: %r" % (e,)}
             return out
         finally:
-            self._busy = False
-            self.push_activity("idle")
+            if my_vgen == self._voice_gen:
+                self._busy = False
+                self.push_activity("idle")
 
     # ---------- skills/game-avatar-roster：纯 CPU 本地游戏角色头像图鉴（零显卡/零版权风险/零注入）
     def _needs_game_web_search(self, text="", from_game_vad=False):
@@ -3288,6 +3319,7 @@ class BuddyCore:
         text = (text or "").strip()
         if not text:
             return {"ok": False, "note": "输入是空的"}
+        self._barge_in("type_input")
         self._cancel.clear()
         # 打字问答一律现抓屏，不消费语音停录的预截屏（防旧图答新问）
         self._voice_shot = None
@@ -4651,8 +4683,13 @@ class BuddyCore:
     def _on_game_vad_utterance(self, wav):
         if not self.game_companion or not wav:
             return
-        if self._busy or self._recorder is not None:
+        if self._recorder is not None:
             return
+        # 工程级类双工硬打断（Barge-in）：哪怕上一轮还在播报或思考，新开口立刻 0ms 掐停旧流程并接管新一轮！
+        my_vgen = self._barge_in("game_vad")
+        if self._busy:
+            self._cancel.set()
+            time.sleep(0.05)
         self._cancel.clear()
         self._busy = True
         try:
@@ -4662,10 +4699,12 @@ class BuddyCore:
             self._voice_dispatch(0, wav, from_game_vad=True)
         except Exception as e:
             log("game_vad 语音处理异常: %r" % (e,))
-            self.push_activity("idle")
+            if my_vgen == self._voice_gen:
+                self.push_activity("idle")
         finally:
-            self._voice_shot = None
-            self._busy = False
+            if my_vgen == self._voice_gen:
+                self._voice_shot = None
+                self._busy = False
 
     def set_game_companion(self, active, silent=False):
         want = bool(active)
@@ -4788,12 +4827,16 @@ class BuddyCore:
             }
         asr_cfg = dict(bcfg.get("asr") or {})
         asr_env = str(asr_cfg.get("api_key_env") or "POYO_ASR_API_KEY").strip()
+        if asr_cfg.get("local_unload_min") is not None:
+            local_asr.ENGINE.set_idle_unload_min(asr_cfg.get("local_unload_min"))
         asr_out = {
             "mode": str(asr_cfg.get("mode") or "auto").strip().lower(),
             "base_url": str(asr_cfg.get("base_url") or "").strip(),
             "model": str(asr_cfg.get("model") or "").strip(),
             "api_key_env": asr_env,
             "key_configured": usage_store.has_api_key(asr_env),
+            "local_unload_min": int(asr_cfg.get("local_unload_min") if asr_cfg.get("local_unload_min") is not None else 10),
+            "local_status": local_asr.status(),
         }
         cs_cfg = dict(self.cfg.get("cloud_sync") or {})
         wd_env = str(cs_cfg.get("webdav_pass_env") or "POYO_WEBDAV_PASS").strip()
@@ -4874,6 +4917,7 @@ class BuddyCore:
             "audio_device": audio_dev,
             "audio_output_device": audio_out,
             "stealth_capture": bool(uicfg.get("stealth_capture", False)),
+            "ui_sfx": bool(uicfg.get("ui_sfx", True)),
             "skin": skin,
             "shape": shape,
             "icon_style": icon_style,
@@ -4983,8 +5027,15 @@ class BuddyCore:
         asr_touched = False
         if isinstance(asr_in, dict):
             asr_cfg = bcfg.setdefault("asr", {})
-            if asr_in.get("mode") in ("auto", "custom", "off"):
+            if asr_in.get("mode") in ("auto", "local", "custom", "off"):
                 asr_cfg["mode"] = asr_in["mode"]
+            if asr_in.get("local_unload_min") is not None:
+                try:
+                    mins = int(asr_in.get("local_unload_min"))
+                    asr_cfg["local_unload_min"] = mins
+                    local_asr.ENGINE.set_idle_unload_min(mins)
+                except Exception:
+                    pass
             if asr_in.get("base_url") is not None:
                 asr_cfg["base_url"] = str(asr_in.get("base_url") or "").strip().rstrip("/")
             if asr_in.get("model") is not None:
@@ -5122,6 +5173,10 @@ class BuddyCore:
             self.cfg.setdefault("ui", {})["stealth_capture"] = bool(payload["stealth_capture"])
             stealth_changed = True
             log("settings 录屏/共享隐身已设为 %s" % bool(payload["stealth_capture"]))
+        sfx_changed = False
+        if payload.get("ui_sfx") is not None:
+            self.cfg.setdefault("ui", {})["ui_sfx"] = bool(payload["ui_sfx"])
+            sfx_changed = True
         if payload.get("edge_voice"):
             ev = str(payload.get("edge_voice") or "").strip()
             if ev:
@@ -5263,6 +5318,11 @@ class BuddyCore:
                 self.push_stealth_capture(bool(self.cfg["ui"].get("stealth_capture", False)))
             except Exception:
                 pass
+        if sfx_changed:
+            try:
+                self.push_ui_sfx(bool(self.cfg["ui"].get("ui_sfx", True)))
+            except Exception:
+                pass
         persona_in = payload.get("persona")
         if isinstance(persona_in, dict):
             pr = str(persona_in.get("preset") or "warm").strip().lower()
@@ -5398,6 +5458,39 @@ class BuddyCore:
         log("settings 已一键恢复默认（保留密钥与记忆卡）")
         return {"ok": True, "note": "已恢复默认设置（密钥与记忆卡已保留）",
                 "settings": self.get_settings()}
+
+    def local_asr_status(self):
+        return local_asr.status()
+
+    def local_asr_download(self):
+        return local_asr.ENGINE.start_download()
+
+    def local_asr_cancel(self):
+        return local_asr.ENGINE.cancel_download()
+
+    def local_asr_warmup(self):
+        r = local_asr.ENGINE.warmup()
+        if r.get("ok"):
+            self._reload_brain_quiet()
+        return r
+
+    def local_asr_unload(self):
+        return local_asr.ENGINE.unload()
+
+    def local_asr_test(self):
+        return local_asr.ENGINE.self_test()
+
+    def local_asr_uninstall(self):
+        r = local_asr.ENGINE.uninstall()
+        self._reload_brain_quiet()
+        return r
+
+    def _reload_brain_quiet(self):
+        try:
+            self.brain = make_brain(self.cfg.get("brain") or {})
+            self.brain_error = ""
+        except Exception as e:
+            self.brain_error = str(e)
 
     def detect_system_specs(self):
         local_url = (((self.cfg.get("brain") or {}).get("providers") or {}).get("local") or {}).get(
@@ -6971,6 +7064,7 @@ class _Bridge:
                 "bubble_auto_close_s": max(0, min(180, int(uicfg.get("bubble_auto_close_s") if uicfg.get("bubble_auto_close_s") is not None else 20))),
                 "bubble_auto_close_game_only": bool(uicfg.get("bubble_auto_close_game_only", False)),
                 "bubble_pos_mode": str(uicfg.get("bubble_pos_mode") or "smart").strip().lower(),
+                "ui_sfx": bool(uicfg.get("ui_sfx", True)),
                 "memory_mode": getattr(self.core, "memory_mode", "enabled"),
                 "control_mode": getattr(self.core, "control_mode", "hybrid_fast"),
                 "needs_key_setup": needs_key,
@@ -7046,6 +7140,13 @@ def _api_lookup(core, bridge, name):
         "settings_close_ui": lambda *a: (PUSH.push("buddyCloseSettings"), {"ok": True})[1],
         "settings_tab_ui": lambda *a: (PUSH.push("buddySettingsTab", str(a[0] if a else "brain")), {"ok": True})[1],
         "system_specs": lambda *a: core.detect_system_specs(),
+        "local_asr_status": lambda *a: core.local_asr_status(),
+        "local_asr_download": lambda *a: core.local_asr_download(),
+        "local_asr_cancel": lambda *a: core.local_asr_cancel(),
+        "local_asr_warmup": lambda *a: core.local_asr_warmup(),
+        "local_asr_unload": lambda *a: core.local_asr_unload(),
+        "local_asr_test": lambda *a: core.local_asr_test(),
+        "local_asr_uninstall": lambda *a: core.local_asr_uninstall(),
         "models_list": lambda *a: core.list_provider_models(
             a[0] if len(a) > 0 else None,
             a[1] if len(a) > 1 else None,
@@ -7356,6 +7457,8 @@ def main():
         "buddySetWatch", bool(active))
     core.push_stealth_capture = lambda active: PUSH.push(
         "buddySetStealthCapture", bool(active))
+    core.push_ui_sfx = lambda active: PUSH.push(
+        "buddySetUiSfx", bool(active))
     audio_io.set_playback_sink(
         play_fn=lambda fname, gen, seq, dev: PUSH.push(
             "buddyPlayTtsAudio",
